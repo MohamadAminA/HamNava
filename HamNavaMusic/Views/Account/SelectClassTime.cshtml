@@ -1,0 +1,56 @@
+@model HamNavaMusic.Models.ViewModels.SelectClassTimeViewModel
+@{
+    ViewData["Title"] = "انتخاب زمان کلاس | آکادمی موسیقی هم نوا";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true"/>
+}
+
+@await Html.PartialAsync("_Header")
+
+<div class="auth-page">
+    <div class="auth-backdrop" aria-hidden="true">
+        <img src="/assets/media/img/hero-background.png" alt="" class="auth-backdrop-img"/>
+        <div class="auth-backdrop-scrim"></div>
+        <img src="/assets/media/img/left-elegant-brown-musical-&-botanical-flourishes.png" alt="" class="auth-flourish auth-flourish--left"/>
+    </div>
+
+    <main class="onboarding-card">
+        <h1 class="auth-heading">انتخاب زمان کلاس</h1>
+        <p class="auth-subtext">از میان زمان‌های فعال دارای ظرفیت، زمان پیشنهادی خود را انتخاب کنید یا گزینه «فعلاً انتخاب نمی‌کنم» را بزنید.</p>
+
+        <form asp-action="SelectClassTime" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="auth-error" role="alert"></div>
+
+            @if (!Model.Slots.Any())
+            {
+                <p class="auth-subtext">در حال حاضر زمان کلاس فعالی با ظرفیت خالی ثبت نشده است.</p>
+            }
+            else
+            {
+                <div class="selectable-grid">
+                    @foreach (var slot in Model.Slots)
+                    {
+                        <label class="select-card">
+                            <input type="radio" name="SelectedClassTimeId" value="@slot.Id" @(slot.IsSelected ? "checked" : null)/>
+                            <div class="select-card-placeholder" aria-hidden="true">🕒</div>
+                            <span class="select-card-title">@slot.Title</span>
+                            <span class="select-card-sub">@slot.DayOfWeekLabel — @slot.TimeRangeLabel</span>
+                            <span class="select-card-sub">ظرفیت باقی‌مانده: @slot.RemainingCapacity نفر</span>
+                        </label>
+                    }
+                </div>
+            }
+
+            <div class="onboarding-actions">
+                <button type="submit" name="actionType" value="skip" class="auth-btn-secondary">فعلاً انتخاب نمی‌کنم</button>
+                @if (Model.Slots.Any())
+                {
+                    <button type="submit" name="actionType" value="save" class="auth-btn-primary" style="max-width: 240px;">ثبت زمان و ورود به پنل</button>
+                }
+            </div>
+        </form>
+    </main>
+</div>

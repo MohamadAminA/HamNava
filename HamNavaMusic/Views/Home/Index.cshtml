@@ -1,1037 +1,912 @@
-﻿@{
-    var baseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
-    var canonicalUrl = $"{baseUrl}/";
-    var pageTitle = "آموزشگاه موسیقی هم نوا اصفهان | یادگیری رایگان اولین قطعه با تضمین بازگشت وجه";
-    var pageDescription = "آموزشگاه موسیقی هم نوا اصفهان: آموزش پیانو، گیتار، ویولن و ارگ. اولین قطعه را کاملاً رایگان یاد بگیرید. تضمین بازگشت شهریه و پنل اختصاصی والدین و هنرجو.";
-    var pageKeywords = "آموزش موسیقی اصفهان, آموزشگاه موسیقی اصفهان, کلاس پیانو اصفهان, آموزش گیتار اصفهان, آموزش ویولن اصفهار, آموزش آنلاین موسیقی, کلاس خصوصی موسیقی اصفهان, آموزش موسیقی کودکان اصفهان, آموزش ارگ اصفهان, بهترین آموزشگاه موسیقی اصفهان";
+@{
+    ViewData["Title"] = "آکادمی موسیقی هم نوا | صفحه اصلی";
 }
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@pageTitle</title>
-    <meta name="description" content="@pageDescription">
-    <meta name="keywords" content="@pageKeywords">
-    <meta name="author" content="آموزشگاه موسیقی هم نوا">
-    <meta name="language" content="fa">
-    <meta name="geo.region" content="IR-03">
-    <meta name="geo.placename" content="Isfahan">
-    <meta name="geo.position" content="32.6546;51.6680">
-    <meta name="ICBM" content="32.6546, 51.6680">
-    <meta name="theme-color" content="#1b1a17">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="هم نوا">
-    <meta property="og:title" content="@pageTitle">
-    <meta property="og:description" content="@pageDescription">
-    <meta property="og:image" content="@($"{baseUrl}/assets/img/logo.webp")">
-    <meta property="og:url" content="@canonicalUrl">
-    <meta property="og:locale" content="fa_IR">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="@pageTitle">
-    <meta name="twitter:description" content="@pageDescription">
-    <meta name="twitter:image" content="@($"{baseUrl}/assets/img/logo.webp")">
-    <link rel="preload" href="assets/fonts/vazirmatn/Vazirmatn-RD-Regular.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="assets/fonts/vazirmatn/Vazirmatn-RD-Medium.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="assets/fonts/vazirmatn/Vazirmatn-RD-Bold.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="assets/css/templatemo-606-string-master.css">
-    <base href="/" />
-    <link href="assets/img/favicon.ico" rel="icon">
-    <link href="assets/img/favicon.ico" rel="apple-touch-icon">
-    <link rel="canonical" href="@canonicalUrl">
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-    <meta name="googlebot" content="index, follow">
 
-    <script type="application/ld+json">
-    {
-      "@@context": "https://schema.org",
-      "@@type": "MusicSchool",
-      "name": "آموزشگاه موسیقی هم نوا",
-      "alternateName": ["Ham Nava", "همنوا"],
-      "url": "@canonicalUrl",
-      "image": "@($"{baseUrl}/assets/img/logo.webp")",
-      "description": "@pageDescription",
-      "address": {
-        "@@type": "PostalAddress",
-        "streetAddress": "دروازه دولت، چهارباغ پایین، جنب هتل پیروزی، واحد ۴",
-        "addressLocality": "اصفهان",
-        "addressCountry": "IR"
-      },
-      "geo": { "@@type": "GeoCoordinates", "latitude": 32.6546, "longitude": 51.6680 },
-      "telephone": "+989013348988",
-      "email": "a.aghakabiri@gmail.com",
-      "priceRange": "$$",
-      "areaServed": "Isfahan",
-      "sameAs": ["https://eitaa.com/maminma", "https://ble.ir/maminma"],
-      "hasOfferCatalog": {
-        "@@type": "OfferCatalog",
-        "name": "دوره‌های آموزشی موسیقی",
-        "itemListElement": [
-          { "@@type": "Offer", "itemOffered": { "@@type": "Course", "name": "آموزش پیانو اصفهان" } },
-          { "@@type": "Offer", "itemOffered": { "@@type": "Course", "name": "آموزش گیتار اصفهان" } },
-          { "@@type": "Offer", "itemOffered": { "@@type": "Course", "name": "آموزش ویولن اصفهان" } }
-        ]
-      }
-    }
-    </script>
-</head>
-
-<body class="rtl">
-
-<!-- ─── CONTACT MODAL ─── -->
-<div class="modal-overlay" id="contactModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal-box">
-        <button class="modal-close" id="modalClose" aria-label="بستن">✕</button>
-        <div class="modal-title" id="modalTitle">رزرو جلسه رایگان</div>
-        <div class="modal-subtitle">اطلاعات خود را وارد کنید — ظرف ۲۴ ساعت با شما تماس می‌گیریم.</div>
-        <form class="modal-form" id="contactForm" novalidate>
-            @Html.AntiForgeryToken()
-            <input type="hidden" id="cf-subject" name="Subject" value="رزرو جلسه رایگان">
-
-            <div class="modal-field" data-field="Name">
-                <label for="cf-name">نام شما *</label>
-                <input type="text" id="cf-name" name="Name" placeholder="مثلاً علی احمدی" maxlength="200">
-                <div class="field-error">نام الزامی است</div>
-            </div>
-
-            <div class="modal-field" data-field="Phone">
-                <label for="cf-phone">شماره تماس *</label>
-                <input type="tel" id="cf-phone" name="Phone" placeholder="۰۹۱۲۳۴۵۶۷۸۹" maxlength="14" inputmode="numeric">
-                <div class="field-error">شماره تماس معتبر نیست (مثال: ۰۹۱۲۳۴۵۶۷۸۹)</div>
-            </div>
-
-            <div class="modal-field">
-                <label for="cf-instrument">ساز مورد نظر</label>
-                <select id="cf-instrument" name="Instrument">
-                    <option value="">انتخاب کنید (اختیاری)</option>
-                    <option>پیانو</option>
-                    <option>گیتار آکوستیک</option>
-                    <option>گیتار الکتریک</option>
-                    <option>گیتار نایلون</option>
-                    <option>گیتار بیس</option>
-                    <option>ویولن</option>
-                    <option>ارگ</option>
-                    <option>ملودیکا</option>
-                    <option>بلز</option>
-                    <option>کالیمبا</option>
-                    <option>مطمئن نیستم</option>
-                </select>
-            </div>
-
-            <div class="modal-field" data-field="Message">
-                <label for="cf-message">توضیحات (سن، سطح، هدف)</label>
-                <textarea id="cf-message" name="Message" maxlength="2000" placeholder="مثلاً: برای فرزند ۸ ساله‌ام دنبال پیانو هستم، مبتدی کامل..."></textarea>
-                <div class="field-error">توضیحات نباید بیشتر از ۲۰۰۰ کاراکتر باشد</div>
-            </div>
-
-            <div id="modalMsg" class="modal-msg" role="alert" aria-live="polite"></div>
-            <button type="submit" class="modal-submit" id="modalSubmit">ارسال و رزرو جلسه</button>
-        </form>
-        <div class="modal-note">
-            یا مستقیم تماس بگیرید:
-            <a href="tel:09013348988">۰۹۰۱۳۳۴۸۹۸۸</a> ·
-            <a href="https://ble.ir/maminma" target="_blank" rel="noopener" class="social-link-bale">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="12" cy="12" r="11" fill="#1AA1DC"/>
-                    <path d="M17.6 7.2 6.9 11.4c-.7.3-.7.7 0 1l2.7.9 1 3.3c.1.4.5.5.8.2l1.5-1.4 2.6 1.9c.5.4 1 .1 1.1-.4L18 7.8c.1-.5-.2-.8-.4-.6Z" fill="#fff"/>
-                </svg>
-                بله
-            </a> ·
-            <a href="https://eitaa.com/maminma" target="_blank" rel="noopener" class="social-link-eitaa">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="12" cy="12" r="11" fill="#149945"/>
-                    <path d="M17.6 7.2 6.9 11.4c-.7.3-.7.7 0 1l2.7.9 1 3.3c.1.4.5.5.8.2l1.5-1.4 2.6 1.9c.5.4 1 .1 1.1-.4L18 7.8c.1-.5-.2-.8-.4-.6Z" fill="#fff"/>
-                </svg>
-                ایتا
-            </a>
-        </div>
-    </div>
-</div>
-
-<!-- ─── NAVIGATION ─── -->
-<nav>
-    <div class="nav-container">
-        <a href="#home" class="logo">
-            <div class="logo-icon">♪</div>
-            <div class="logo-text">
-                <span class="logo-title">هم نوا</span>
-                <span class="logo-tagline">باهم بنوازیم</span>
-            </div>
+<!-- ======================================================================
+SECTION 1 — HEADER / NAVIGATION
+====================================================================== -->
+<header class="site-header">
+    <nav class="header-capsule" aria-label="منوی اصلی">
+        <a href="#hero" class="header-logo" data-decorative="true" aria-label="آکادمی موسیقی هم نوا">
+            <img src="/assets/media/logo/logo%20header.png"
+                 alt="لوگوی آکادمی موسیقی هم نوا"
+                 loading="eager"
+                 fetchpriority="high"
+                 decoding="async"/>
         </a>
-        <ul class="nav-links">
-            <li><a href="#home">صفحه اصلی</a></li>
-            <li><a href="#guarantees">تضمین‌های ویژه</a></li>
-            <li><a href="#private-classes">انواع کلاس‌ها</a></li>
-            <li><a href="#instruments">سازها</a></li>
-            <li><a href="#pricing">شهریه</a></li>
-            <li><a href="#faq">سؤالات متداول</a></li>
+
+        <ul class="header-nav">
+            <li>
+                <a href="#hero" class="nav-link nav-link--active" data-decorative="true">صفحه اصلی</a>
+            </li>
+            <li>
+                <a href="#teachers" class="nav-link" data-decorative="true">اساتید</a>
+            </li>
+            <li>
+                <a href="#students" class="nav-link" data-decorative="true">هنرجویان</a>
+            </li>
+            <li>
+                <a href="#blog" class="nav-link" data-decorative="true">وبلاگ</a>
+            </li>
+            <li>
+                <a href="#about" class="nav-link" data-decorative="true">درباره ما</a>
+            </li>
+            <li>
+                <a href="#contact" class="nav-link" data-decorative="true">تماس با ما</a>
+            </li>
         </ul>
-        <div class="contact-inline">
-            <a href="tel:09013348988" class="contact-phone">تماس: <strong>۰۹۰۱۳۳۴۸۹۸۸</strong></a>
-            <a href="https://ble.ir/maminma" class="contact-link contact-bale" aria-label="بله">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="12" cy="12" r="11" fill="#1AA1DC"/>
-                    <path d="M17.6 7.2 6.9 11.4c-.7.3-.7.7 0 1l2.7.9 1 3.3c.1.4.5.5.8.2l1.5-1.4 2.6 1.9c.5.4 1 .1 1.1-.4L18 7.8c.1-.5-.2-.8-.4-.6Z" fill="#fff"/>
-                </svg>
-            </a>
-            <a href="https://eitaa.com/maminma" class="contact-link contact-eitaa" aria-label="ایتا">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="12" cy="12" r="11" fill="#149945"/>
-                    <path d="M17.6 7.2 6.9 11.4c-.7.3-.7.7 0 1l2.7.9 1 3.3c.1.4.5.5.8.2l1.5-1.4 2.6 1.9c.5.4 1 .1 1.1-.4L18 7.8c.1-.5-.2-.8-.4-.6Z" fill="#fff"/>
-                </svg>
-            </a>
-        </div>
-        <button class="btn-primary nav-cta open-modal" data-subject="رزرو جلسه رایگان"><span>شروع رایگان</span></button>
-        <button class="mobile-menu-btn" aria-label="باز کردن منو">☰</button>
-    </div>
-</nav>
 
-<!-- ─── HERO ─── -->
-<section class="hero" id="home">
-    <div class="hero-container">
+        <div class="header-actions">
+            <a href="/Account/Login" class="auth-pill">
+                <span>ثبت نام / ورود</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2c0 .55.45 1 1 1h18c.55 0 1-.45 1-1v-2c0-3.33-6.67-5-10-5z"/>
+                </svg>
+            </a>
+
+            <button type="button" class="mobile-menu-btn" data-decorative="true" aria-label="منو">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="4" y1="7" x2="20" y2="7"/>
+                    <line x1="4" y1="12" x2="20" y2="12"/>
+                    <line x1="4" y1="17" x2="20" y2="17"/>
+                </svg>
+            </button>
+        </div>
+    </nav>
+</header>
+
+<main>
+<!-- ==================================================================
+SECTION 2 — HERO / MAIN BANNER
+================================================================== -->
+<section class="hero-section" id="hero">
+    <div class="hero-bg-wrap">
+        <img src="/assets/media/img/hero-background.png"
+             alt="نمای داخلی استودیو و پیانوی آکادمی موسیقی هم نوا"
+             class="hero-bg-img"
+             loading="eager"
+             fetchpriority="high"
+             decoding="async"/>
+        <div class="hero-scrim" aria-hidden="true"></div>
+    </div>
+
+    <div class="container hero-inner">
         <div class="hero-content">
-            <div class="hero-badge"><span>●</span> متخصص آموزش موسیقی به کودکان ، نوجوانان و بزرگسالان</div>
-            <h1>لذت نواختن اولین قطعه موسیقی <br><span class="text-primary">مهمان هم‌نوا باشید</span></h1>
-            <p class="hero-description">
-                یادگیری موسیقی نباید سخت یا ریسکی باشد. در هم‌نوا، ما تا اجرای اولین آهنگ واقعی در کنار شما هستیم؛ کاملاً رایگان و بدون هیچ تعهدی. همین امروز استعداد خود را شکوفا کنید.
+            <h1 class="hero-title">آکادمی موسیقی هم نوا</h1>
+            <p class="hero-subtitle">
+                خوش اومدی، اینجا هم نواست.
+                <br/>
+                جایی برای یادگیری موسیقی، آشنایی با سازها و پیدا کردن مسیر خودت.
             </p>
-            <div class="hero-buttons">
-                <button class="btn-primary open-modal" data-subject="رزرو جلسه رایگان و شروع یادگیری">همین حالا رایگان شروع کنید</button>
-                <a href="#guarantees" class="btn-secondary">چرا هم‌نوا متفاوت است؟</a>
-            </div>
-            <div class="hero-highlights">
-                <span>✨ آموزش حضوری و آنلاین</span>
-                <span>✨ پنل هوشمند مدیریت هنرجو</span>
-                <span>✨ اساتید مجرب و دلسوز</span>
-            </div>
-            <div class="hero-stats">
-                <div class="stat">
-                    <div class="stat-value">+۱۰۰۰</div>
-                    <div class="stat-label">هنرجوی مشتاق</div>
+
+            <a href="#free-session" class="hero-cta-btn" data-decorative="true">شروع جلسه رایگان</a>
+
+            <div class="hero-stats" aria-label="آمار آکادمی">
+                <div class="hero-stat-card">
+                    <span class="hero-stat-label">هنرجو</span>
+                    <span class="hero-stat-value ltr-num">+۱۲۵</span>
                 </div>
-                <div class="stat">
-                    <div class="stat-value">۱۰۰٪</div>
-                    <div class="stat-label">تضمین بازگشت وجه</div>
+                <div class="hero-stat-card">
+                    <span class="hero-stat-label">استاد</span>
+                    <span class="hero-stat-value ltr-num">+۱۵</span>
                 </div>
-                <div class="stat">
-                    <div class="stat-value">۱۰+</div>
-                    <div class="stat-label">ساز تخصصی</div>
+                <div class="hero-stat-card">
+                    <span class="hero-stat-label">ساز</span>
+                    <span class="hero-stat-value ltr-num">+۱۰</span>
                 </div>
             </div>
         </div>
     </div>
-</section>
 
-<!-- ─── GUARANTEES ─── -->
-<section class="features" id="guarantees" style="background:#0d0f14;">
-    <div class="section-container">
-        <div class="section-header">
-            <div class="section-label">اولویت ما، نتیجه شماست</div>
-            <h2 class="section-title">تضمین‌های بی‌قید و شرط هم‌نوا</h2>
-            <p class="section-description">ما به متد آموزشی خود ایمان داریم؛ به همین دلیل تمام ریسک شروع یادگیری را ما بر عهده می‌گیریم.</p>
-        </div>
-        <div class="features-grid" style="grid-template-columns: repeat(2, 1fr);">
-            <div class="feature-card">
-                <div class="feature-icon">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                </div>
-                <h3>یادگیری اولین قطعه؛ ۱۰۰٪ رایگان</h3>
-                <p>تا زمانی که نتوانید اولین قطعه موسیقی خود را به طور کامل و زیبا بنوازید، هیچ هزینه‌ای از شما دریافت نمی‌شود. این فرصتی است تا با اطمینان کامل مسیر هنری خود را انتخاب کنید.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                </div>
-                <h3>هدیه ویژه: بازگشت کامل شهریه</h3>
-                <p>ما برای پیشرفت شما پاداش در نظر گرفته‌ایم! اگر در پایان ماه اول به هدف آموزشی تعیین شده توسط مدرس برسید، تمام شهریه آن ماه به عنوان هدیه و تشویق به شما بازگردانده می‌شود.</p>
-            </div>
-        </div>
+    <div class="hero-wave-bottom" aria-hidden="true">
+        <svg viewBox="0 620 1440 106" preserveAspectRatio="none">
+            <path d="M-91 744C76.6446 661.333 564.056 537.565 1014 744H-91Z" fill="#F3E2D2"/>
+            <path d="M753 662C1086.18 728.38 1228.99 728.365 1440 676.412V746H753V662Z" fill="#F3E2D2"/>
+        </svg>
     </div>
+
+    <img src="/assets/media/img/leaf-no-bg.png"
+         alt=""
+         class="hero-leaf-decor"
+         loading="eager"
+         decoding="async"
+         aria-hidden="true"/>
 </section>
 
-<!-- ─── PRIVATE CLASSES ─── -->
-<section class="features" id="private-classes" style="background:#0b0d12;">
-    <div class="section-container">
-        <div class="section-header">
-            <div class="section-label">یادگیری بدون مرز</div>
-            <h2 class="section-title">دسترسی به بهترین اساتید؛ هر کجا که هستید</h2>
-            <p class="section-description">فرقی نمی‌کند در قلب اصفهان باشید یا کیلومترها دورتر؛ آموزش حرفه‌ای هم‌نوا همیشه در دسترس شماست.</p>
+<!-- ==================================================================
+SECTION 3 — WHY HAMNAVA?
+================================================================== -->
+<section class="why-section" aria-labelledby="why-title">
+    <div class="container why-container">
+        <div class="section-heading-wrap">
+            <span class="section-heading-line" aria-hidden="true"></span>
+            <h2 class="section-title" id="why-title">چرا هم نوا؟</h2>
+            <span class="section-heading-line section-heading-line--left" aria-hidden="true"></span>
         </div>
-        <div class="features-grid" style="grid-template-columns: repeat(2, 1fr);">
-            <div class="feature-card">
-                <div class="feature-icon">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+
+        <div class="why-grid">
+            <article class="why-item">
+                <div class="why-icon" aria-hidden="true">
+                    <svg viewBox="1120 825 90 66">
+                        <path d="M1146.63 861.266V859.067L1147.29 858.764L1165.23 866.983L1206.53 848.063L1165.23 829.143L1123.93 848.063L1142.7 856.658C1142.59 856.934 1142.53 857.227 1142.53 857.524V859.385L1139.25 857.884V864.245C1139.25 866.128 1139.76 867.819 1140.63 869.338V883.478C1140.63 888.125 1148.54 888.125 1148.54 883.478V875.83C1163.48 882.466 1191.21 878.616 1191.21 864.243V857.883L1165.23 869.784L1146.63 861.266ZM1147.16 883.48C1147.16 883.971 1146.85 884.413 1146.34 884.724V867.272L1146.07 867.457V884.874L1145.26 885.123V867.775L1144.99 867.823V885.163H1144.18V867.823L1143.91 867.775V885.125L1143.1 884.876V867.457L1142.83 867.272V884.724C1142.32 884.412 1142 883.971 1142 883.48V866.983C1142 865.405 1142.81 864.089 1143.91 863.691V857.524C1143.91 857.104 1144.12 856.79 1144.4 856.659L1165.05 847.197C1165.12 847.164 1165.2 847.145 1165.28 847.144C1165.94 847.144 1166.15 848.589 1165.41 848.928L1145.26 858.16V863.691C1146.35 864.086 1147.16 865.403 1147.16 866.983V883.48Z"/>
+                    </svg>
                 </div>
-                <h3>آموزش حضوری (اصفهان)</h3>
-                <p>در محیطی آکوستیک و استاندارد، با استفاده از بهترین آلات موسیقی، لذت یادگیری چهره‌به‌چهره را تجربه کنید. اصفهان، دروازه دولت.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-                </div>
-                <h3>آموزش آنلاین هوشمند</h3>
-                <p>بدون محدودیت جغرافیایی، با پلتفرم اختصاصی و امکان ضبط جلسات. مدرس به صورت زنده و دقیق تمام حرکات شما را زیر نظر دارد.</p>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ─── STUDENT & PARENT PANEL ─── -->
-<section class="features" id="panel">
-    <div class="section-container">
-        <div class="section-header">
-            <div class="section-label">تکنولوژی در خدمت هنر</div>
-            <h2 class="section-title">پنل هوشمند؛ تمام آموزش در جیب شما</h2>
-            <p class="section-description">برای اولین بار، مسیر یادگیری موسیقی خود یا فرزندتان را به صورت کاملاً علمی و داده‌محور مدیریت کنید.</p>
-        </div>
-        <div class="features-grid">
-            <div class="feature-card">
-                <div class="feature-icon">📊</div>
-                <h3>گزارش پیشرفت ماهانه</h3>
-                <p>تحلیل دقیق نقاط قوت و ضعف هنرجو توسط مدرس در قالب نمودار و گزارش متنی.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">📝</div>
-                <h3>تکالیف تعاملی</h3>
-                <p>دسترسی به ویدیوهای آموزشی مدرس، برگه نت‌ها و امکان ارسال ویدیوی تمرین در هر ساعت.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">📅</div>
-                <h3>شفافیت و انضباط</h3>
-                <p>اطلاع‌رسانی خودکار حضور در کلاس و تقویم آموزشی هنرجو برای برنامه‌ریزی بهتر.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">📜</div>
-                <h3>کارنامه و سوابق</h3>
-                <p>آرشیوی ماندگار از تمام قطعاتی که آموخته‌اید و پیشرفتی که در طول زمان داشته‌اید.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">💬</div>
-                <h3>ارتباط مستقیم</h3>
-                <p>امکان پرسش و پاسخ با مدرس و دریافت راهنمایی برای تمرین‌های روزانه در منزل.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">💳</div>
-                <h3>مدیریت ثبت‌نام</h3>
-                <p>پرداخت آنلاین شهریه، تمدید دوره و مشاهده سوابق مالی با چند کلیک ساده.</p>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ─── FREE TALENT ASSESSMENT ─── -->
-<section class="trust" id="talent-assessment" style="background:#0f1116;">
-    <div class="section-container trust-grid">
-        <div class="trust-content">
-            <div class="section-header align-start">
-                <div class="section-label">کشف استعداد شما</div>
-                <h2 class="section-title">بررسی تخصصی سطح و استعداد رایگان</h2>
-                <p class="section-description">ما به شما کمک می‌کنیم تا ساز مناسب و مسیر یادگیری بهینه را پیدا کنید.</p>
-            </div>
-            <ul class="trust-list">
-                <li>سنجش شنوایی، ریتم‌شناسی و هماهنگی فیزیکی</li>
-                <li>تطبیق ویژگی‌های شخصیتی با سازهای مختلف</li>
-                <li>مشاوره تخصصی برای انتخاب اولین ساز</li>
-                <li>ارائه نقشه راه آموزشی اختصاصی</li>
-            </ul>
-            <button class="btn-primary open-modal" data-subject="رزرو جلسه استعدادیابی رایگان">همین حالا استعداد خود را بسنجید</button>
-        </div>
-        <div class="trust-cards">
-            <div class="trust-card" style="text-align:center;">
-                <div style="font-size:2.5rem; margin-bottom:1rem;">🧩</div>
-                <div class="trust-card-title">بدون نیاز به دانش قبلی</div>
-                <p>حتی اگر تا به حال دست‌تان به سازی نخورده است، ما به شما کمک می‌کنیم شروع کنید.</p>
-            </div>
-            <div class="trust-card" style="text-align:center;">
-                <div style="font-size:2.5rem; margin-bottom:1rem;">🎯</div>
-                <div class="trust-card-title">تضمین انتخاب درست</div>
-                <p>جلوگیری از صرف هزینه‌های اشتباه برای خرید ساز یا کلاس نامناسب.</p>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ─── FREE CONSULTATION ─── -->
-<section class="trust" id="consultation" style="background:#0d0f14;">
-    <div class="section-container trust-grid">
-        <div class="trust-content">
-            <div class="section-header align-start">
-                <div class="section-label">همراه شما در خرید</div>
-                <h2 class="section-title">مشاوره تخصصی خرید ساز (رایگان)</h2>
-                <p class="section-description">خرید اولین ساز می‌تواند چالش‌برانگیز باشد. ما از کلاهبرداری‌های احتمالی و خرید سازهای غیراستاندارد جلوگیری می‌کنیم.</p>
-            </div>
-            <ul class="trust-list">
-                <li>کارشناسی فنی سلامت ساز (پیانو، گیتار، ویولن و...)</li>
-                <li>معرفی فروشگاه‌های معتبر و منصف</li>
-                <li>توضیح تفاوت قیمت‌ها و برندهای مختلف بازار</li>
-                <li>راهنمایی برای خرید سازهای دست‌دوم با ریسک صفر</li>
-            </ul>
-            <button class="btn-primary open-modal" data-subject="درخواست مشاوره خرید ساز">دریافت مشاوره خرید ساز</button>
-        </div>
-        <div class="trust-cards">
-            <div class="trust-card" style="text-align:center;">
-                <div style="font-size:2.5rem; margin-bottom:1rem;">💡</div>
-                <div class="trust-card-title">مشاوره هوشمندانه</div>
-                <p>انتخاب بهترین زمان‌بندی برای کلاس‌های آنلاین یا حضوری.</p>
-            </div>
-            <div class="trust-card" style="text-align:center;">
-                <div style="font-size:2.5rem; margin-bottom:1rem;">🤝</div>
-                <div class="trust-card-title">همراهی صمیمانه</div>
-                <p>تیم پشتیبانی ما در تمام مراحل یادگیری در کنار شماست.</p>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ─── INSTRUMENTS ─── -->
-<section class="instruments" id="instruments">
-    <div class="section-container">
-        <div class="section-header">
-            <div class="section-label">انتخاب ساز مورد علاقه</div>
-            <h2 class="section-title">تنوع در آموزش؛ تخصصی در اجرا</h2>
-            <p class="section-description">از پیانو تا گیتار الکتریک؛ ما با استفاده از متدهای روز دنیا، لذت نواختن ساز محبوبتان را برای شما دوچندان می‌کنیم.</p>
-        </div>
-        <div class="instruments-grid">
-            <div class="instrument-card">
-                <img src="assets/img/instruments/piano-removebg-preview.png" alt="آموزش تخصصی پیانو در اصفهان" class="instrument-img" loading="lazy">
-                <div class="instrument-name">پیانو</div>
-                <div class="instrument-meta">از مبتدی تا پیشرفته</div>
-            </div>
-            <div class="instrument-card">
-                <img src="assets/img/instruments/keyboard-removebg-preview.png" alt="آموزش ارگ و کیبورد در اصفهان" class="instrument-img" loading="lazy">
-                <div class="instrument-name">ارگ / کیبورد</div>
-                <div class="instrument-meta">تئوری موسیقی و ریتم‌شناسی</div>
-            </div>
-            <div class="instrument-card">
-                <img src="assets/img/instruments/melodika-removebg-preview.png" alt="آموزش ملودیکا برای کودکان" class="instrument-img" loading="lazy">
-                <div class="instrument-name">ملودیکا</div>
-                <div class="instrument-meta">آموزش گام‌به‌گام موسیقی</div>
-            </div>
-            <div class="instrument-card">
-                <img src="assets/img/instruments/Xylophone-removebg-preview.png" alt="دوره موسیقی ارف و بلز" class="instrument-img" loading="lazy">
-                <div class="instrument-name">بلز (گلوکن‌اشپیل)</div>
-                <div class="instrument-meta">ویژه هنرجویان خردسال</div>
-            </div>
-            <div class="instrument-card">
-                <img src="assets/img/instruments/Kalimba-removebg-preview.png" alt="آموزش کالیمبا در اصفهان" class="instrument-img" loading="lazy">
-                <div class="instrument-name">کالیمبا</div>
-                <div class="instrument-meta">ملودی‌های آرامش‌بخش</div>
-            </div>
-            <div class="instrument-card">
-                <img src="assets/img/instruments/violin-removebg-preview.png" alt="آموزش ویولن کلاسیک و ایرانی" class="instrument-img" loading="lazy">
-                <div class="instrument-name">ویولن</div>
-                <div class="instrument-meta">تکنیک‌های حرفه‌ای نوازندگی</div>
-            </div>
-            <div class="instrument-card">
-                <img src="assets/img/instruments/Handpan-removebg-preview.png" alt="آموزش هنگ درام در اصفهان" class="instrument-img" loading="lazy">
-                <div class="instrument-name">هنگ درام</div>
-                <div class="instrument-meta">سفر به اعماق صوت</div>
-            </div>
-            <div class="instrument-card">
-                <img src="assets/img/instruments/guitar-removebg-preview.png" alt="آموزش گیتار کلاسیک و پاپ" class="instrument-img" loading="lazy">
-                <div class="instrument-name">گیتار کلاسیک</div>
-                <div class="instrument-meta">آکورد و ملودی نوازی</div>
-            </div>
-            <div class="instrument-card">
-                <img src="assets/img/instruments/electric_guitar-removebg-preview.png" alt="آموزش گیتار الکتریک سبک راک و متال" class="instrument-img" loading="lazy">
-                <div class="instrument-name">گیتار الکتریک</div>
-                <div class="instrument-meta">تکنیک‌های سرعتی و بداهه‌نوازی</div>
-            </div>
-            <div class="instrument-card">
-                <img src="assets/img/instruments/guitar_bass-removebg-preview.png" alt="آموزش گیتار بیس" class="instrument-img" loading="lazy">
-                <div class="instrument-name">گیتار بیس</div>
-                <div class="instrument-meta">ستون ضرب‌آهنگ در بند</div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ─── INSTRUCTORS ─── -->
-<section class="instructors" id="instructors">
-    <div class="section-container">
-        <div class="section-header">
-            <div class="section-label">مدرسین هم‌نوا</div>
-            <h2 class="section-title">اساتیدی که روی موفقیت شما تمرکز دارند</h2>
-            <p class="section-description">ما مدرسانی را انتخاب کرده‌ایم که دغدغه اصلی‌شان شکوفایی استعدادهای شماست. در هم‌نوا، نتیجه نهایی و لذت هنرجو از نوازندگی، بزرگترین افتخار ماست.</p>
-        </div>
-        <div class="instructors-grid">
-            <div class="instructor-card">
-                <div class="instructor-image"><img src="assets/img/teachers/ahoora armanfar.jpg" alt="اهورا آرمان‌فر، مدرس گیتار بیس هم نوا" loading="lazy"></div>
-                <div class="instructor-name">اهورا آرمان‌فر</div>
-                <div class="instructor-role">مدرس گیتار بیس</div>
-                <p class="instructor-bio">عضو بند دلکوک؛ با ۹ سال سابقه نوازندگی حرفه‌ای در گروه‌های موسیقی.</p>
-            </div>
-            <div class="instructor-card">
-                <div class="instructor-image"><img src="assets/img/teachers/amir ali ebrahimi.jpg" alt="امیرعلی ابراهیمی، مدرس گیتار و گیتار الکتریک" loading="lazy"></div>
-                <div class="instructor-name">امیرعلی ابراهیمی</div>
-                <div class="instructor-role">مدرس گیتار و گیتار الکتریک</div>
-                <p class="instructor-bio">۱۲ سال سابقه نوازندگی؛ متخصص در آموزش سبک‌های مختلف گیتار کلاسیک و الکتریک.</p>
-            </div>
-            <div class="instructor-card">
-                <div class="instructor-image"><img src="assets/img/teachers/moein mirzaie.png" alt="معین میرزایی، مدرس گیتار" loading="lazy"></div>
-                <div class="instructor-name">معین میرزایی</div>
-                <div class="instructor-role">مدرس گیتار</div>
-                <p class="instructor-bio">۱۰ سال سابقه نوازندگی؛ دبیر شورای موسیقی دانشگاه اصفهان و فعال در حوزه آموزش آکادمیک.</p>
-            </div>
-            <div class="instructor-card">
-                <div class="instructor-image"><img src="assets/img/logo.webp" alt="مهدی فرزانه، مدرس ویولن" loading="lazy" style="object-fit: contain; padding: 20px; opacity: 0.6;"></div>
-                <div class="instructor-name">مهدی فرزانه</div>
-                <div class="instructor-role">مدرس ویولن</div>
-                <p class="instructor-bio">۷ سال سابقه نوازندگی و ۳ سال تجربه تدریس تخصصی با تمرکز بر تکنیک‌های نوازندگی.</p>
-            </div>
-            <div class="instructor-card">
-                <div class="instructor-image"><img src="assets/img/teachers/mohammad amin aghakabiri.png" alt="محمد امین آقاکبیری، مدرس بلز و ملودیکا" loading="lazy"></div>
-                <div class="instructor-name">محمد امین آقاکبیری</div>
-                <div class="instructor-role">مدرس بلز، ملودیکا، پیانو، ارگ و کالیمبا</div>
-                <p class="instructor-bio">نوازنده هتل عباسی؛ ۱۳ سال سابقه نوازندگی و ۴ سال سابقه تدریس در سازهای کلیدی و کوبه‌ای.</p>
-            </div>
-            <div class="instructor-card">
-                <div class="instructor-image"><img src="assets/img/instruments/Handpan-removebg-preview.png" alt="آموزش تخصصی هنگ درام" loading="lazy" style="object-fit: contain; padding: 15px;"></div>
-                <div class="instructor-name">مدرس هنگ درام</div>
-                <div class="instructor-role">آموزش تخصصی و ریتمولوژی</div>
-                <p class="instructor-bio">تجربه نواختن ساز جادویی هنگ‌درام با متدهای روز؛ تمرکز بر آرامش صوتی و تکنیک‌های بداهه‌نوازی.</p>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ─── PRICING ─── -->
-<section class="pricing" id="pricing">
-    <div class="section-container">
-        <div class="section-header">
-            <div class="section-label">سرمایه‌گذاری روی آینده</div>
-            <h2 class="section-title">شهریه و شرایط ثبت‌نام منصفانه</h2>
-            <p class="section-description">ما با ارائه پلن‌های متعددی، امکان یادگیری موسیقی را برای هر بودجه و زمانی فراهم کرده‌ایم. اول کیفیت را تجربه کنید، سپس انتخاب کنید.</p>
-        </div>
-        <div class="pricing-festival-banner">
-            🎉 جشنواره ثبت‌نام — ظرفیت محدود! &nbsp;|&nbsp; فقط برای اولین ثبت‌نام‌کنندگان اعمال می‌شود
-        </div>
-        <div class="pricing-grid">
-            <!-- VIP PLAN (Most Expensive - Right in RTL) -->
-            <div class="pricing-card vip">
-                <div class="pricing-badge">⭐ انتخاب حرفه‌ای‌ها</div>
-                <div class="pricing-name">پلن ویژه (VIP)</div>
-                <div class="pricing-price">
-                    <span class="original-price">۴,۰۰۰,۰۰۰</span>
-                    <span>۲,۰۰۰,۰۰۰</span><span class="currency">تومان</span><span class="period">/ ماهانه</span>
-                </div>
-                <div class="pricing-billed">۲ جلسه ۴۰ دقیقه‌ای در هفته (۸ جلسه)</div>
-                <p class="pricing-description">کامل‌ترین برنامه آموزشی؛ برای کسانی که می‌خواهند فراتر از یک هنرجوی معمولی باشند.</p>
-                <ul class="pricing-features">
-                    <li>پیگیری روزانه و بررسی فیلم تمرین توسط استاد</li>
-                    <li>رفع اشکال آنلاین و فوری در تمام ایام هفته</li>
-                    <li>اولویت در انتخاب زمان‌های طلایی کلاس</li>
-                    <li>دسترسی رایگان به تمامی کارگاه‌های گروهی</li>
-                    <li>آرشیو اختصاصی ضبط جلسات برای مرور ابدی</li>
-                    <li>مشاوره تخصصی خرید و ارتقای ساز در هر زمان</li>
-                </ul>
-                <button class="pricing-btn open-modal" data-subject="درخواست پلن VIP">عضویت در کلوپ VIP</button>
-            </div>
-
-            <!-- PLAN 40 min (MOST POPULAR) -->
-            <div class="pricing-card featured">
-                <div class="pricing-badge">🔥 محبوب‌ترین انتخاب</div>
-                <span class="pricing-fire">🔥</span>
-                <div class="pricing-name">پلن ۴۰ دقیقه</div>
-                <div class="pricing-price">
-                    <span class="original-price">۱,۲۰۰,۰۰۰</span>
-                    <span>۶۷۵,۰۰۰</span><span class="currency">تومان</span><span class="period">/ دوره</span>
-                </div>
-                <div class="pricing-billed">۱ جلسه در هفته (۴ جلسه ماهانه)</div>
-                <p class="pricing-description">استانداردترین زمان برای یادگیری عمیق تکنیک‌ها و اجرای قطعات کامل موسیقی.</p>
-                <ul class="pricing-features">
-                    <li>آموزش جامع تئوری و عملی همزمان</li>
-                    <li>پشتیبانی هفتگی و رفع اشکال تمرینات</li>
-                    <li>گزارش ماهانه دقیق از وضعیت پیشرفت</li>
-                    <li>آماده‌سازی برای شرکت در کنسرت‌های آنلاین</li>
-                    <li>دسترسی به جزوات و نت‌های اختصاصی مدرس</li>
-                </ul>
-                <button class="pricing-btn open-modal" data-subject="ثبت‌نام پلن ۴۰ دقیقه">انتخاب پلن هوشمند</button>
-            </div>
-
-            <!-- PLAN 20 min -->
-            <div class="pricing-card">
-                <div class="pricing-name">پلن ۲۰ دقیقه</div>
-                <div class="pricing-price">
-                    <span class="original-price">۶۰۰,۰۰۰</span>
-                    <span>۴۵۰,۰۰۰</span><span class="currency">تومان</span><span class="period">/ دوره</span>
-                </div>
-                <div class="pricing-billed">ویژه کودکان و افراد پرمشغله</div>
-                <p class="pricing-description">تمرکزی و پربازده؛ ایده‌آل برای تثبیت عادت تمرین روزانه در زمان کوتاه.</p>
-                <ul class="pricing-features">
-                    <li>آموزش فشرده و متمرکز روی قطعه</li>
-                    <li>برنامه‌ریزی تمرینات کوتاه روزانه</li>
-                    <li>دسترسی به پنل کاربری و ویدیوهای عمومی</li>
-                    <li>امکان ارتقا به پلن‌های بالاتر در هر زمان</li>
-                </ul>
-                <button class="pricing-btn open-modal" data-subject="ثبت‌نام پلن ۲۰ دقیقه">شروع یادگیری متمرکز</button>
-            </div>
-
-            <!-- PLAN FREE (first piece) -->
-            <div class="pricing-card">
-                <div class="pricing-name">پلن شروع رایگان</div>
-                <div class="pricing-price">
-                    <span style="font-size:2rem; color: var(--accent);">رایگان</span>
-                </div>
-                <div class="pricing-billed">شروع یادگیری با ریسک صفر</div>
-                <p class="pricing-description">تا وقتی که اولین قطعه واقعی را با دستان خودتان ننواختید، هزینه‌ای نپردازید.</p>
-                <ul class="pricing-features">
-                    <li>۲ جلسه آموزشی (۱ جلسه استعدادیابی + ۱ جلسه درس)</li>
-                    <li>یادگیری اولین ملودی محبوب شما — کاملاً رایگان</li>
-                    <li>تست شنوایی و سنجش فیزیکی هنرجو</li>
-                    <li>مشاوره رایگان برای نقشه راه یک‌ساله هنر</li>
-                </ul>
-                <button class="pricing-btn open-modal" data-subject="ثبت‌نام در پلن رایگان">تست رایگان استعداد</button>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ─── REFERRAL PROGRAM ─── -->
-<section class="festival festival-referral" id="referral" style="background: linear-gradient(135deg, #0e1017 0%, #141921 100%);">
-    <div class="section-container referral-grid">
-        <div class="referral-content">
-            <div class="festival-badge">🎁 پاداش معرفی دوست</div>
-            <h2 class="festival-title">با معرفی هم‌نوا به عزیزانتان، پاداش بگیرید!</h2>
-            <p class="festival-description">
-                بهترین هدیه به یک دوست، دنیای زیبای موسیقی است. ما به پاس معرفی هم‌نوا به دوستان خود، هدایای نقدی ارزشمندی برای شما در نظر گرفته‌ایم.
-            </p>
-            <div class="festival-stats" style="display:flex; gap:2rem; margin-bottom: 2rem;">
-                <div>
-                   <div style="font-size:1.5rem; font-weight:bold; color:#f0a500;">۷۰۰,۰۰۰ تومان</div>
-                   <div style="font-size:0.9rem; opacity:0.8;">هدیه نقدی برای شما</div>
-                </div>
-                <div>
-                   <div style="font-size:1.5rem; font-weight:bold; color:#f0a500;">۱ ماه کاملاً رایگان</div>
-                   <div style="font-size:0.9rem; opacity:0.8;">شهریه برای دوست شما</div>
-                </div>
-            </div>
-            <div class="festival-actions">
-                <button class="btn-primary open-modal" data-subject="معرفی دوست و دریافت پاداش ۷۰۰ هزار تومانی">دوستم را معرفی می‌کنم</button>
-            </div>
-        </div>
-        <div class="referral-card">
-            <div class="referral-tag">چایزه ویژه برای شما</div>
-            <h3>ساده‌تر از آنچه فکر می‌کنید!</h3>
-            <ul>
-                <li>فرم معرفی را در سایت پر کنید یا با ما تماس بگیرید.</li>
-                <li>ما هماهنگی‌های لازم را برای جلسه رایگان دوستتان انجام می‌دهیم.</li>
-                <li>پس از ثبت‌نام قطعی دوستتان، پاداش شما بلافاصله واریز می‌شود.</li>
-            </ul>
-        </div>
-    </div>
-</section>
-
-<!-- ─── FAQ ─── -->
-<section class="faq" id="faq">
-    <div class="section-container">
-        <div class="section-header">
-            <div class="section-label">پاسخ به سوالات شما</div>
-            <h2 class="section-title">سوالات متداول</h2>
-        </div>
-        <div class="faq-accordion" id="faqAccordion" role="list">
-
-            <article class="faq-item" role="listitem">
-                <button class="faq-trigger" type="button" aria-expanded="false" aria-controls="faq-panel-1" id="faq-trigger-1">
-                    <span class="faq-question">شرایط یادگیری اولین قطعه به صورت ۱۰۰٪ رایگان چیست؟</span>
-                    <span class="faq-icon" aria-hidden="true"></span>
-                </button>
-                <div class="faq-panel" id="faq-panel-1" role="region" aria-labelledby="faq-trigger-1">
-                    <p>هیچ پیش‌شرط یا تعهدی وجود ندارد. شما می‌توانید در جلسات ابتدایی شرکت کنید و تا زمانی که اولین آهنگ واقعی را با ساز مورد علاقه‌تان ننوازید، هیچ مبلغی پرداخت نمی‌کنید. اگر از کیفیت آموزش رضایت داشتید، می‌توانید برای ادامه مسیر ثبت‌نام کنید.</p>
-                </div>
+                <p class="why-label">اساتید مجرب</p>
             </article>
 
-            <article class="faq-item" role="listitem">
-                <button class="faq-trigger" type="button" aria-expanded="false" aria-controls="faq-panel-2" id="faq-trigger-2">
-                    <span class="faq-question">طرح "پاداش بازگشت وجه" در ماه اول چگونه کار می‌کند؟</span>
-                    <span class="faq-icon" aria-hidden="true"></span>
-                </button>
-                <div class="faq-panel" id="faq-panel-2" role="region" aria-labelledby="faq-trigger-2">
-                    <p>ما به هنرجویان کوشا پاداش می‌دهیم! در ابتدای دوره، مدرس یک هدف آموزشی مشخص برای پایان ماه اول تعیین می‌کند. اگر با تمرین و پشتکار به آن هدف برسید، شهریه پرداختی ماه اول به عنوان پاداش به شما بازگردانده (یا برای ماه‌های بعد ذخیره) می‌شود.</p>
+            <article class="why-item">
+                <div class="why-icon" aria-hidden="true">
+                    <svg viewBox="862 820 77 77">
+                        <path d="M881.663 854.921H889.281V861.998H881.663V854.921ZM881.663 869.075H889.281V876.151H881.663V869.075ZM896.899 854.921H904.517V861.998H896.899V854.921ZM896.899 869.075H904.517V876.151H896.899V869.075ZM912.135 854.921H919.753V861.998H912.135V854.921ZM912.135 869.075H919.753V876.151H912.135V869.075Z"/>
+                        <path d="M874.045 893.843H927.371C931.572 893.843 934.989 890.669 934.989 886.766V837.23C934.989 833.327 931.572 830.153 927.371 830.153H919.753V823.077H912.135V830.153H889.281V823.077H881.663V830.153H874.045C869.844 830.153 866.427 833.327 866.427 837.23V886.766C866.427 890.669 869.844 893.843 874.045 893.843ZM927.371 844.306L927.374 886.766H874.045V844.306H927.371Z"/>
+                    </svg>
                 </div>
+                <p class="why-label">برنامه‌ریزی هوشمند کلاس‌ها</p>
             </article>
 
-            <article class="faq-item" role="listitem">
-                <button class="faq-trigger" type="button" aria-expanded="false" aria-controls="faq-panel-3" id="faq-trigger-3">
-                    <span class="faq-question">آیا آموزش آنلاین واقعاً به اندازه کلاس حضوری موثر است؟</span>
-                    <span class="faq-icon" aria-hidden="true"></span>
-                </button>
-                <div class="faq-panel" id="faq-panel-3" role="region" aria-labelledby="faq-trigger-3">
-                    <p>بله، با زیرساخت‌های فعلی و پلتفرم اختصاصی هم‌نوا، مدرس به صورت زنده و با کیفیت بالا تمام جزئیات (از نحوه نگه داشتن ساز تا تکنیک‌های انگشت‌گذاری) را کنترل می‌کند. همچنین پنل هوشمند و ویدیوهای ضبط شده جلسات، یادگیری آنلاین را حتی گاهی موثرتر از حضوری می‌کند.</p>
+            <article class="why-item">
+                <div class="why-icon" aria-hidden="true">
+                    <svg viewBox="547 818 85 80">
+                        <path d="M623.791 840.474H554.676C553.455 840.474 552.285 840.959 551.422 841.822C550.559 842.685 550.075 843.855 550.075 845.075V889.717C550.075 890.937 550.559 892.107 551.422 892.97C552.285 893.833 553.455 894.318 554.676 894.318H623.791C625.012 894.318 626.182 893.833 627.045 892.97C627.908 892.107 628.392 890.937 628.392 889.717V845.075C628.392 843.855 627.908 842.685 627.045 841.822C626.182 840.959 625.012 840.474 623.791 840.474ZM623.498 889.423H554.969V845.369H623.498V889.423Z"/>
+                        <path d="M618.945 823.342C618.945 822.693 618.688 822.071 618.229 821.612C617.77 821.153 617.147 820.895 616.498 820.895H562.654C562.005 820.895 561.383 821.153 560.924 821.612C560.465 822.071 560.207 822.693 560.207 823.342V825.79H618.945V823.342Z"/>
+                        <path d="M623.791 833.132C623.791 832.483 623.533 831.86 623.074 831.401C622.615 830.942 621.993 830.685 621.344 830.685H557.711C557.061 830.685 556.439 830.942 555.98 831.401C555.521 831.86 555.263 832.483 555.263 833.132V835.579H623.791V833.132Z"/>
+                        <path d="M576.556 881.567C577.234 882.007 578.024 882.244 578.832 882.252C579.414 882.249 579.99 882.124 580.521 881.885L604.432 871.214C605.171 870.893 605.8 870.363 606.242 869.689C606.684 869.015 606.92 868.226 606.92 867.421C606.92 866.615 606.684 865.826 606.242 865.152C605.8 864.478 605.171 863.948 604.432 863.627L580.521 852.956C579.888 852.675 579.195 852.557 578.505 852.611C577.815 852.665 577.149 852.891 576.568 853.268C575.987 853.645 575.509 854.16 575.178 854.768C574.847 855.376 574.673 856.057 574.671 856.75V878.091C574.673 878.781 574.845 879.46 575.174 880.067C575.503 880.674 575.978 881.189 576.556 881.567ZM578.098 856.75C578.097 856.627 578.128 856.506 578.188 856.399C578.248 856.291 578.335 856.201 578.44 856.138C578.568 856.102 578.704 856.102 578.832 856.138C578.929 856.118 579.029 856.118 579.126 856.138L603.037 866.784C603.172 866.839 603.287 866.935 603.365 867.057C603.444 867.18 603.483 867.324 603.478 867.469C603.482 867.612 603.442 867.752 603.363 867.87C603.284 867.989 603.17 868.08 603.037 868.13L579.126 878.801C579.021 878.861 578.903 878.893 578.783 878.893C578.663 878.893 578.545 878.861 578.44 878.801C578.338 878.734 578.254 878.644 578.194 878.537C578.134 878.431 578.101 878.311 578.098 878.189V856.75Z"/>
+                    </svg>
                 </div>
+                <p class="why-label">آرشیو ویدیوهای آموزشی</p>
             </article>
 
-            <article class="faq-item" role="listitem">
-                <button class="faq-trigger" type="button" aria-expanded="false" aria-controls="faq-panel-4" id="faq-trigger-4">
-                    <span class="faq-question">برای یادگیری موسیقی باید حتماً از سنین پایین شروع کرد؟</span>
-                    <span class="faq-icon" aria-hidden="true"></span>
-                </button>
-                <div class="faq-panel" id="faq-panel-4" role="region" aria-labelledby="faq-trigger-4">
-                    <p>هرگز! موسیقی زبانی برای تمام سنین است. ما در هم‌نوا متدهای متفاوتی برای کودکان (بر پایه بازی)، نوجوانان و بزرگسالان (متد آموزش سریع) داریم. هنرجویانی داشته‌ایم که در سن ۶۰ سالگی بهترین قطعات کلاسیک را آموخته‌اند.</p>
+            <article class="why-item">
+                <div class="why-icon" aria-hidden="true">
+                    <svg viewBox="267 818 74 80">
+                        <path d="M335.082 836.431L305.823 821.746C304.795 821.232 303.547 821.232 302.519 821.746L273.26 836.431C272.122 836.981 271.388 838.083 271.241 839.331C271.204 839.735 267.716 878.869 302.629 894.435C303.101 894.652 303.615 894.765 304.134 894.765C304.654 894.765 305.167 894.652 305.639 894.435C340.552 878.833 337.101 839.698 337.028 839.331C336.969 838.715 336.753 838.124 336.399 837.616C336.045 837.108 335.566 836.7 335.009 836.431H335.082ZM300.5 870.609L290.551 860.66L295.727 855.484L300.463 860.22L312.541 848.142L317.718 853.318L300.426 870.609H300.5Z"/>
+                    </svg>
                 </div>
+                <p class="why-label">گواهینامه رسمی و شناخته‌شده</p>
             </article>
-
-            <article class="faq-item" role="listitem">
-                <button class="faq-trigger" type="button" aria-expanded="false" aria-controls="faq-panel-5" id="faq-trigger-5">
-                    <span class="faq-question">اگر در خانه ساز نداشته باشیم، می‌توانیم یادگیری را شروع کنیم؟</span>
-                    <span class="faq-icon" aria-hidden="true"></span>
-                </button>
-                <div class="faq-panel" id="faq-panel-5" role="region" aria-labelledby="faq-trigger-5">
-                    <p>بله، برای جلسات ابتدایی و استعدادیابی می‌توانید از سازهای موجود در آموزشگاه استفاده کنید. سپس با مشاوره رایگان اساتید ما، می‌توانید بهترین ساز را متناسب با بودجه و نیازتان تهیه کنید.</p>
-                </div>
-            </article>
-
         </div>
     </div>
 </section>
 
-<!-- ─── CTA ─── -->
-<section class="cta" id="cta">
-    <div class="section-container cta-content">
-        <h2>رویای موسیقایی خود را بدون ریسک آغاز کنید</h2>
-        <p>تا یادگیری اولین قطعه واقعی، هیچ هزینه‌ای پرداخت نمی‌کنید. همین حالا برای جلسه رایگان خود درخواست دهید.</p>
-        <div class="cta-benefits">
-            <span>🎸 یادگیری اولین قطعه ۱۰۰٪ رایگان</span>
-            <span>💎 پاداش بازگشت وجه در ماه اول</span>
-            <span>💰 پاداش ۷۰۰ هزار تومانی معرفی دوست</span>
+<!-- ==================================================================
+SECTION 4 — ABOUT HAMNAVA / WORLD CAROUSEL (TEST ITEMS READY FOR BACKEND)
+================================================================== -->
+<section class="about-section" id="about" aria-labelledby="about-title">
+    <div class="container">
+        <div class="section-heading-wrap">
+            <span class="section-heading-line" aria-hidden="true"></span>
+            <h2 class="section-title" id="about-title">دنیای هم نوا</h2>
+            <span class="section-heading-line section-heading-line--left" aria-hidden="true"></span>
         </div>
-        <div class="cta-actions">
-            <button class="btn-primary open-modal" data-subject="شروع یادگیری رایگان و ثبت‌نام در جلسه اول">رزرو جلسه کاملاً رایگان</button>
-            <a href="tel:09013348988" class="btn-secondary">مشاوره تلفنی با اساتید</a>
-        </div>
-    </div>
-</section>
 
-<!-- ─── CONTACT ─── -->
-<section class="contact" id="contact">
-    <div class="section-container">
-        <div class="section-header align-start">
-            <div class="section-label">ارتباط با آکادمی</div>
-            <h2 class="section-title">پاسخگوی شما در تمام لحظات هستیم</h2>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
-            <div class="contact-card">
-                <h4>واحد مشاوره و ثبت‌نام</h4>
-                <p>برای رزرو سریع‌تر می‌توانید مستقیم تماس بگیرید یا در شبکه‌های اجتماعی پیام دهید.</p>
-                <p><a href="tel:09013348988" style="font-size:1.2rem; font-weight:bold; color:#f0a500;">۰۹۰۱۳۳۴۸۹۸۸</a></p>
-                <p>
-                    <a href="https://ble.ir/maminma" target="_blank" rel="noopener" class="social-link-bale">
-                        بله: maminma
-                    </a>
-                    —
-                    <a href="https://eitaa.com/maminma" target="_blank" rel="noopener" class="social-link-eitaa">
-                        ایتا: maminma
-                    </a>
-                </p>
-            </div>
-            <div class="contact-card">
-                <h4>آدرس حضوری</h4>
-                <p>اصفهان، دروازه دولت، چهارباغ پایین، جنب هتل پیروزی، مجتمع اداری، واحد ۴</p>
-                <p>ساعات حضور: ۱۶:۰۰ الی ۲۱:۰۰ (با هماهنگی قبلی)</p>
-            </div>
-        </div>
-    </div>
-</section>
+        <div class="about-grid">
+            <div class="about-pills" role="tablist" aria-label="بخش‌های دنیای هم نوا">
+                <button type="button"
+                        class="about-pill-btn"
+                        aria-pressed="false"
+                        data-title="تدریس مدرسین"
+                        data-img="/assets/media/img/teachers/teaching-images/aef2b928-9f7c-47fc-bd1b-c4594c9f34a4.png"
+                        data-alt="جلسه آموزش پیانو با اساتید آکادمی موسیقی هم نوا">
+                    تدریس مدرسین
+                </button>
 
-<!-- ─── LOCATION / MAP ─── -->
-<section class="location" id="location">
-    <div class="section-container">
-        <div class="section-header align-start">
-            <div class="section-label">موقعیت مکانی</div>
-            <h2 class="section-title">مجموعه هم نوا را روی نقشه پیدا کنید</h2>
-            <p class="section-description">اصفهان، دروازه دولت، خیابان چهارباغ پایین، جنب هتل پیروزی، طبقه بالا، واحد ۴</p>
-        </div>
-        <div class="location-wrap">
-            <div class="location-card">
-                <div>
-                    <h3>مجموعه آموزشی هم نوا</h3>
-                    <p>
-                        برای رفت‌وآمد راحت‌تر، از مسیریاب گوگل مپ استفاده کنید یا مستقیم با ما تماس بگیرید.
-                    </p>
-                </div>
-                <div class="location-actions">
-                    <a href="https://maps.app.goo.gl/rCQB2H36VgK6nBur9" target="_blank" rel="noopener" class="btn-primary">
-                        باز کردن در گوگل مپ
-                    </a>
-                    <a href="tel:09013348988" class="btn-secondary">تماس برای مسیر</a>
-                </div>
-            </div>
-            <div class="location-map">
-                <iframe
-                    src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d2066.82143843845!2d51.66984311380224!3d32.65948929091683!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2s!4v1781094923272!5m2!1sen!2s"
-                    title="موقعیت آموزشگاه موسیقی هم نوا روی نقشه"
-                    style="border:0;"
-                    allowfullscreen=""
-                    loading="lazy"
-                    referrerpolicy="no-referrer-when-downgrade">
-                </iframe>
-            </div>
-        </div>
-    </div>
-</section>
+                <button type="button"
+                        class="about-pill-btn"
+                        aria-pressed="false"
+                        data-title="نوازندگی هنرجویان"
+                        data-img="/assets/media/img/students/makan-xylophone.png"
+                        data-alt="نوازندگی هنرجویان در آکادمی موسیقی هم نوا">
+                    نوازندگی هنرجویان
+                </button>
 
-<!-- ─── FOOTER ─── -->
-<footer>
-    <div class="footer-container">
-        <div class="footer-grid">
-            <div class="footer-brand">
-                <a href="#home" class="logo">
-                    <div class="logo-icon">♪</div>
-                    <div class="logo-text">
-                        <span class="logo-title">هم نوا</span>
-                        <span class="logo-tagline">باهم بنوازیم</span>
+                <button type="button"
+                        class="about-pill-btn"
+                        aria-pressed="false"
+                        data-title="فضای مجموعه"
+                        data-img="/assets/media/img/teachers/teaching-images/94d79c0f-59f3-47d1-85d9-e65fb803d6c7.png"
+                        data-alt="کلاس‌ها و فضای تمرین آکادمی موسیقی هم نوا">
+                    فضای مجموعه
+                </button>
+
+                <button type="button"
+                        class="about-pill-btn about-pill-btn--active"
+                        aria-pressed="true"
+                        data-title="رویداد ها و اجراها"
+                        data-img="/assets/media/img/teachers/teaching-images/cceca340-a46c-4806-84e2-58ca5a6846f4.png"
+                        data-alt="تدریس ویولن و اجراهای هنرجویی در آکادمی موسیقی هم نوا">
+                    رویداد ها و اجراها
+                </button>
+            </div>
+
+            <div class="about-flourish-col" aria-hidden="true">
+                <img src="/assets/media/img/about-flourish.png" alt="" class="about-flourish-img" loading="eager" decoding="async"/>
+            </div>
+
+            <div class="about-visual-wrap">
+                <img src="/assets/media/img/leaf-no-bg2.png"
+                     alt=""
+                     class="about-leaf-decor"
+                     loading="eager"
+                     decoding="async"
+                     aria-hidden="true"/>
+
+                <div class="about-organic-frame">
+                    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+                        <defs>
+                            <clipPath id="about-union-clip" clipPathUnits="objectBoundingBox">
+                                <path d="M0.68328 0.22612C0.59129 0.22612 0.41925 0.00000 0.25295 0.03800C0.13027 0.06732 0.05548 0.22596 0.04543 0.25934C0.03538 0.29270 0.03548 0.29229 0.03298 0.31810C0.03048 0.34390 0.03298 0.96678 0.03298 0.96678H0.99782V0.52450C0.99782 0.35351 0.90138 0.22612 0.78542 0.22612H0.68328Z"/>
+                            </clipPath>
+                        </defs>
+                    </svg>
+
+                    <svg class="about-outline-svg" viewBox="58 1060 868 515" fill="none" aria-hidden="true">
+                        <path d="M246.559 1064.55C387.731 1042.78 533.776 1167.54 611.871 1167.54C689.966 1167.54 698.58 1167.54 698.58 1167.54C797.019 1167.54 878.888 1237.28 878.888 1330.88V1573H59.831C59.831 1573 57.7092 1232.02 59.831 1217.89C61.9528 1203.77 61.8702 1203.99 70.3991 1185.72C78.9281 1167.45 142.416 1080.61 246.559 1064.55Z"
+                              stroke="#3D1F0D"
+                              stroke-width="2"/>
+                    </svg>
+
+                    <div class="about-clipped-photo">
+                        <img id="about-showcase-img"
+                             src="/assets/media/img/teachers/teaching-images/cceca340-a46c-4806-84e2-58ca5a6846f4.png"
+                             alt="تدریس ویولن و اجراهای هنرجویی در آکادمی موسیقی هم نوا"
+                             loading="eager"
+                             decoding="async"/>
+                        <div class="about-photo-overlay" aria-hidden="true"></div>
+                        <div class="about-photo-caption">
+                            <h3 id="about-showcase-title" class="about-photo-title">رویداد ها و اجراها</h3>
+                            <a href="#events" class="about-photo-link" data-decorative="true">
+                                <span>مشاهده بیشتر</span>
+                                <svg viewBox="743 1505 27 20" aria-hidden="true">
+                                    <path d="M754.668 1523.34L748.04 1518.4C745.966 1516.84 744.922 1516.07 744.922 1515.1C744.922 1514.13 745.951 1513.35 748.04 1511.8L754.668 1506.84M768.578 1515.09H745.28"
+                                          stroke-width="1.8"
+                                          stroke-linecap="round"
+                                          stroke-linejoin="round"/>
+                                </svg>
+                            </a>
+                        </div>
                     </div>
-                </a>
-                <p>آکادمی موسیقی هم‌نوا؛ پیشرو در آموزش نوین موسیقی با بهره‌گیری از تکنولوژی‌های آموزشی و اساتید تراز اول. ما متعهد به رشد هنری شما در محیطی حرفه‌ای و دوستانه هستیم.</p>
-            </div>
-            <div>
-                <h4 class="footer-title">خدمات</h4>
-                <ul class="footer-links">
-                    <li><a href="#private-classes">کلاس‌های خصوصی</a></li>
-                    <li><a href="#panel">پنل هنرجو</a></li>
-                    <li><a href="#pricing">شهریه و ثبت‌نام</a></li>
-                    <li><a href="#instruments">سازهای آموزشی</a></li>
-                </ul>
-            </div>
-            <div>
-                <h4 class="footer-title">بیشتر</h4>
-                <ul class="footer-links">
-                    <li><a href="#guarantees">تضمین‌ها</a></li>
-                    <li><a href="#referral">طرح معرفی دوست</a></li>
-                    <li><a href="#faq">سؤالات متداول</a></li>
-                </ul>
-            </div>
-            <div>
-                <h4 class="footer-title">ارتباط</h4>
-                <ul class="footer-links">
-                    <li><a href="tel:09013348988">۰۹۰۱۳۳۴۸۹۸۸</a></li>
-                    <li>
-                        <a href="https://ble.ir/maminma" target="_blank" rel="noopener" class="social-link-bale">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-left:4px;">
-                                <circle cx="12" cy="12" r="11" fill="#1AA1DC"/>
-                                <path d="M17.6 7.2 6.9 11.4c-.7.3-.7.7 0 1l2.7.9 1 3.3c.1.4.5.5.8.2l1.5-1.4 2.6 1.9c.5.4 1 .1 1.1-.4L18 7.8c.1-.5-.2-.8-.4-.6Z" fill="#fff"/>
-                            </svg>
-                            بله
-                        </a>
-                        ·
-                        <a href="https://eitaa.com/maminma" target="_blank" rel="noopener" class="social-link-eitaa">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-left:4px;">
-                                <circle cx="12" cy="12" r="11" fill="#149945"/>
-                                <path d="M17.6 7.2 6.9 11.4c-.7.3-.7.7 0 1l2.7.9 1 3.3c.1.4.5.5.8.2l1.5-1.4 2.6 1.9c.5.4 1 .1 1.1-.4L18 7.8c.1-.5-.2-.8-.4-.6Z" fill="#fff"/>
-                            </svg>
-                            ایتا
-                        </a>
-                    </li>
-                    <li>اصفهان، دروازه دولت، چهارباغ پایین</li>
-                    <li>a.aghakabiri@gmail.com</li>
-                </ul>
+                </div>
             </div>
         </div>
-        <div class="footer-bottom">
-            <span>© ۲۰۲۶ هم نوا. همه حقوق محفوظ است.</span>
-            <span>طراحی و توسعه: تیم هم نوا</span>
+    </div>
+</section>
+
+<!-- ==================================================================
+SECTION 5 — TEACHERS CAROUSEL (8 TEST ITEMS READY FOR BACKEND)
+================================================================== -->
+<section class="teachers-section" id="teachers" aria-labelledby="teachers-title">
+    <div class="container">
+        <div class="section-heading-wrap">
+            <span class="section-heading-line section-heading-line--light" aria-hidden="true"></span>
+            <h2 class="section-title section-title--light" id="teachers-title">اساتید مجموعه</h2>
+            <span class="section-heading-line section-heading-line--light-left" aria-hidden="true"></span>
+        </div>
+
+        <div class="teachers-carousel-row">
+            <button type="button" id="teachers-prev" class="carousel-arrow-btn" aria-label="استاد قبلی">
+                <svg viewBox="1315 1816 46 46" aria-hidden="true">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M1338.09 1816.12C1350.74 1816.12 1361 1826.38 1361 1839.03C1361 1851.69 1350.74 1861.95 1338.09 1861.95C1325.43 1861.95 1315.17 1851.69 1315.17 1839.03C1315.17 1826.38 1325.43 1816.12 1338.09 1816.12ZM1333.49 1832.17C1333.11 1831.78 1332.9 1831.25 1332.91 1830.71C1332.91 1830.16 1333.13 1829.64 1333.52 1829.25C1333.9 1828.87 1334.42 1828.65 1334.97 1828.64C1335.52 1828.64 1336.04 1828.85 1336.44 1829.23L1344.77 1837.56C1345.16 1837.95 1345.38 1838.48 1345.38 1839.03C1345.38 1839.59 1345.16 1840.12 1344.77 1840.51L1336.44 1848.84C1336.04 1849.22 1335.52 1849.43 1334.97 1849.42C1334.42 1849.42 1333.9 1849.2 1333.52 1848.81C1333.13 1848.43 1332.91 1847.91 1332.91 1847.36C1332.9 1846.81 1333.11 1846.29 1333.49 1845.89L1340.35 1839.03L1333.49 1832.17Z"/>
+                </svg>
+            </button>
+
+            <div class="teachers-viewport" id="teachers-viewport">
+                <div class="teachers-track" id="teachers-track">
+                    <article class="teacher-card">
+                        <div class="teacher-avatar">
+                            <img src="/assets/media/img/teachers/ahoora%20armanfar.jpg" alt="اهورا آرمان‌فر" loading="eager" decoding="async"/>
+                        </div>
+                        <h3 class="teacher-name">اهورا آرمان‌فر</h3>
+                        <p class="teacher-role">مدرس گیتار بیس</p>
+                    </article>
+
+                    <article class="teacher-card">
+                        <div class="teacher-avatar">
+                            <img src="/assets/media/img/teachers/amir%20ali%20ebrahimi.jpg" alt="امیرعلی ابراهیمی" loading="eager" decoding="async"/>
+                        </div>
+                        <h3 class="teacher-name">امیرعلی ابراهیمی</h3>
+                        <p class="teacher-role">مدرس گیتار و گیتار الکتریک</p>
+                    </article>
+
+                    <article class="teacher-card">
+                        <div class="teacher-avatar">
+                            <img src="/assets/media/img/teachers/mohammad%20amin%20aghakabiri.png" alt="محمدامین آقاکبیری" loading="eager" decoding="async"/>
+                        </div>
+                        <h3 class="teacher-name">محمدامین آقاکبیری</h3>
+                        <p class="teacher-role">مدرس بلز، ملودیکا، پیانو، ارگ و کالیمبا</p>
+                    </article>
+
+                    <article class="teacher-card">
+                        <div class="teacher-avatar">
+                            <img src="/assets/media/img/teachers/moein%20mirzaie.png" alt="معین میرزایی" loading="eager" decoding="async"/>
+                        </div>
+                        <h3 class="teacher-name">معین میرزایی</h3>
+                        <p class="teacher-role">مدرس گیتار</p>
+                    </article>
+
+                    <article class="teacher-card">
+                        <div class="teacher-avatar">
+                            <img src="/assets/media/img/teachers/mehdi%20farzane.png" alt="مهدی فرزانه" loading="eager" decoding="async"/>
+                        </div>
+                        <h3 class="teacher-name">مهدی فرزانه</h3>
+                        <p class="teacher-role">مدرس ویولن</p>
+                    </article>
+
+                    <!-- Test carousel items (ready for backend replacement) -->
+                    <article class="teacher-card">
+                        <div class="teacher-avatar">
+                            <img src="/assets/media/img/teachers/mehdi%20farzane%202.png" alt="استاد تستی سلفژ و ویولن" loading="eager" decoding="async"/>
+                        </div>
+                        <h3 class="teacher-name">کیانوش راد (تستی)</h3>
+                        <p class="teacher-role">مدرس سلفژ و تئوری موسیقی</p>
+                    </article>
+
+                    <article class="teacher-card">
+                        <div class="teacher-avatar">
+                            <img src="/assets/media/img/teachers/teaching-images/aef2b928-9f7c-47fc-bd1b-c4594c9f34a4.png" alt="استاد تستی پیانو کلاسیک" loading="eager" decoding="async"/>
+                        </div>
+                        <h3 class="teacher-name">نگار صالحی (تستی)</h3>
+                        <p class="teacher-role">مدرس پیانو کلاسیک و کودک</p>
+                    </article>
+
+                    <article class="teacher-card">
+                        <div class="teacher-avatar">
+                            <img src="/assets/media/img/teachers/teaching-images/94d79c0f-59f3-47d1-85d9-e65fb803d6c7.png" alt="استاد تستی گیتار پاپ" loading="eager" decoding="async"/>
+                        </div>
+                        <h3 class="teacher-name">پویا رضایی (تستی)</h3>
+                        <p class="teacher-role">مدرس گیتار پاپ و هم‌نوازی</p>
+                    </article>
+                </div>
+            </div>
+
+            <button type="button" id="teachers-next" class="carousel-arrow-btn" aria-label="استاد بعدی">
+                <svg viewBox="72 1816 47 46" aria-hidden="true">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M95.912 1816.12C83.2557 1816.12 72.9953 1826.38 72.9953 1839.03C72.9953 1851.69 83.2557 1861.95 95.912 1861.95C108.568 1861.95 118.829 1851.69 118.829 1839.03C118.829 1826.38 108.568 1816.12 95.912 1816.12ZM100.51 1832.17C100.889 1831.78 101.099 1831.25 101.095 1830.71C101.09 1830.16 100.871 1829.64 100.485 1829.25C100.098 1828.87 99.5757 1828.65 99.0295 1828.64C98.4832 1828.64 97.957 1828.85 97.5641 1829.23L89.2307 1837.56C88.8402 1837.95 88.6208 1838.48 88.6208 1839.03C88.6208 1839.59 88.8402 1840.12 89.2307 1840.51L97.5641 1848.84C97.957 1849.22 98.4832 1849.43 99.0295 1849.42C99.5757 1849.42 100.098 1849.2 100.485 1848.81C100.871 1848.43 101.09 1847.91 101.095 1847.36C101.099 1846.81 100.889 1846.29 100.51 1845.89L93.6495 1839.03L100.51 1832.17Z"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="teachers-dots" id="teachers-dots" aria-label="صفحه‌بندی اساتید">
+            <button type="button" class="teacher-dot teacher-dot--active" aria-label="اسلاید اول اساتید" aria-current="true"></button>
+            <button type="button" class="teacher-dot" aria-label="اسلاید دوم اساتید" aria-current="false"></button>
+            <button type="button" class="teacher-dot" aria-label="اسلاید سوم اساتید" aria-current="false"></button>
+            <button type="button" class="teacher-dot" aria-label="اسلاید چهارم اساتید" aria-current="false"></button>
+        </div>
+    </div>
+
+    <div class="teachers-wave-bottom" aria-hidden="true">
+        <svg viewBox="0 0 1440 48" preserveAspectRatio="none">
+            <path d="M0 16C180 42 340 44 520 22C700 0 880 4 1060 26C1220 44 1340 38 1440 16V48H0V16Z" fill="#F3E2D2"/>
+        </svg>
+    </div>
+</section>
+
+<!-- ==================================================================
+SECTION 6 — STUDENT PORTFOLIO CAROUSEL (TEST ITEMS READY FOR BACKEND)
+================================================================== -->
+<section class="students-section" id="students" aria-labelledby="students-title">
+    <div class="container">
+        <h2 class="section-title" id="students-title">هنرجویان هم نوا</h2>
+        <p class="section-subtitle">با استعدادهای هم نوا آشنا شوید</p>
+
+        <div class="students-layout">
+            <aside class="students-side-list" aria-label="سایر اجراهای هنرجویان">
+                <button type="button"
+                        class="student-thumb-card"
+                        aria-pressed="false"
+                        data-name="کلاس گروهی هم‌نوازی (تستی)"
+                        data-badge="کلاس گروهی"
+                        data-meta="اجرای گروهی گیتار و هم‌نوازی هنرجویان"
+                        data-img="/assets/media/img/teachers/teaching-images/94d79c0f-59f3-47d1-85d9-e65fb803d6c7.png"
+                        data-alt="کلاس گروهی گیتار در آکادمی موسیقی هم نوا">
+                    <span class="student-thumb-img-wrap">
+                        <img src="/assets/media/img/teachers/teaching-images/94d79c0f-59f3-47d1-85d9-e65fb803d6c7.png"
+                             alt="کلاس گروهی گیتار در آکادمی موسیقی هم نوا"
+                             loading="eager"
+                             decoding="async"/>
+                    </span>
+                    <span class="student-thumb-label">کلاس گروهی</span>
+                </button>
+
+                <button type="button"
+                        class="student-thumb-card"
+                        aria-pressed="false"
+                        data-name="سارا کاظمی (تستی)"
+                        data-badge="هنرجوی پیانو"
+                        data-meta="۱۳ ساله، ۲ سال سابقه نوازندگی"
+                        data-img="/assets/media/img/teachers/teaching-images/aef2b928-9f7c-47fc-bd1b-c4594c9f34a4.png"
+                        data-alt="اجرای پیانو در آکادمی موسیقی هم نوا"
+                        data-video="/assets/media/video/teaching-videos/piano.mp4">
+                    <span class="student-thumb-img-wrap">
+                        <img src="/assets/media/img/teachers/teaching-images/aef2b928-9f7c-47fc-bd1b-c4594c9f34a4.png"
+                             alt="کلاس آموزش پیانو در هم نوا"
+                             loading="eager"
+                             decoding="async"/>
+                    </span>
+                    <span class="student-thumb-label">پیانو</span>
+                </button>
+
+                <button type="button"
+                        class="student-thumb-card"
+                        aria-pressed="false"
+                        data-name="آیدا محمدی (تستی)"
+                        data-badge="هنرجوی ویولن"
+                        data-meta="۱۶ ساله، ۲ سال سابقه نوازندگی"
+                        data-img="/assets/media/img/teachers/teaching-images/cceca340-a46c-4806-84e2-58ca5a6846f4.png"
+                        data-alt="اجرای ویولن در آکادمی موسیقی هم نوا"
+                        data-video="/assets/media/video/teaching-videos/violin.mp4">
+                    <span class="student-thumb-img-wrap">
+                        <img src="/assets/media/img/teachers/teaching-images/cceca340-a46c-4806-84e2-58ca5a6846f4.png"
+                             alt="کلاس آموزش ویولن در هم نوا"
+                             loading="eager"
+                             decoding="async"/>
+                    </span>
+                    <span class="student-thumb-label">ویولن</span>
+                </button>
+            </aside>
+
+            <div class="student-featured-col">
+                <div class="student-featured-card">
+                    <img id="student-featured-img"
+                         src="/assets/media/img/students/makan-xylophone.png"
+                         alt="اجرای بلز توسط ماکان نصیری خوزانی"
+                         data-video=""
+                         loading="eager"
+                         decoding="async"/>
+
+                    <video id="student-featured-video"
+                           class="student-featured-video"
+                           controls
+                           playsinline
+                           preload="none"
+                           hidden>
+                    </video>
+
+                    <div class="student-featured-overlay" aria-hidden="true"></div>
+
+                    <button type="button" id="student-play-btn" class="student-play-btn" aria-label="پخش ویدیوی نمونه">
+                        <svg viewBox="526 2433 98 98" aria-hidden="true">
+                            <path d="M575.069 2433.88C548.46 2433.88 526.884 2455.46 526.884 2482.07C526.884 2508.68 548.46 2530.25 575.069 2530.25C601.679 2530.25 623.254 2508.68 623.254 2482.07C623.254 2455.46 601.679 2433.88 575.069 2433.88ZM590.568 2482.81L567.078 2499.9C566.949 2499.99 566.797 2500.05 566.639 2500.06C566.481 2500.07 566.322 2500.04 566.181 2499.97C566.04 2499.9 565.922 2499.79 565.839 2499.65C565.756 2499.52 565.712 2499.36 565.712 2499.2V2465.04C565.711 2464.88 565.755 2464.73 565.837 2464.59C565.92 2464.46 566.039 2464.35 566.18 2464.27C566.321 2464.2 566.48 2464.17 566.639 2464.18C566.797 2464.19 566.949 2464.25 567.078 2464.34L590.568 2481.42C590.679 2481.5 590.769 2481.61 590.832 2481.73C590.894 2481.85 590.927 2481.98 590.927 2482.12C590.927 2482.25 590.894 2482.39 590.832 2482.51C590.769 2482.63 590.679 2482.73 590.568 2482.81Z"/>
+                        </svg>
+                    </button>
+
+                    <div class="student-featured-info">
+                        <h3 id="student-featured-name" class="student-featured-name">ماکان نصیری خوزانی</h3>
+                        <span id="student-featured-badge" class="student-featured-badge">هنرجوی بلز</span>
+                        <p id="student-featured-meta" class="student-featured-meta">۷ ساله، ۱ سال سابقه نوازندگی</p>
+                    </div>
+                </div>
+
+                <div class="student-actions-row">
+                    <button type="button" id="students-prev" class="carousel-arrow-btn carousel-arrow-btn--dark" aria-label="هنرجوی قبلی">
+                        <svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="9 18 15 12 9 6"/>
+                        </svg>
+                    </button>
+
+                    <a href="#all-students" class="dark-pill-btn" data-decorative="true">
+                        <span>مشاهده همه</span>
+                        <svg viewBox="491 2782 20 18" aria-hidden="true">
+                            <path d="M493.111 2790.72H509.555M500.305 2797.92L493.111 2790.72L500.305 2783.53"
+                                  stroke-width="2"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+
+                    <button type="button" id="students-next" class="carousel-arrow-btn carousel-arrow-btn--dark" aria-label="هنرجوی بعدی">
+                        <svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="15 18 9 12 15 6"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================================================================
+SECTION 7 — BLOG CAROUSEL (6 TEST ARTICLES READY FOR BACKEND)
+================================================================== -->
+<section class="blog-section" id="blog" aria-labelledby="blog-title">
+    <div class="container">
+        <div class="section-heading-wrap">
+            <span class="section-heading-line" aria-hidden="true"></span>
+            <h2 class="section-title" id="blog-title">وبلاگ</h2>
+            <span class="section-heading-line section-heading-line--left" aria-hidden="true"></span>
+        </div>
+        <p class="section-subtitle section-subtitle--blog">مطالب آموزشی، نکات مفید و دنیای موسیقی</p>
+
+        <div class="blog-viewport" id="blog-viewport">
+            <div class="blog-track" id="blog-track">
+                <article class="blog-card">
+                    <svg class="blog-border-svg" aria-hidden="true">
+                        <rect class="blog-border-trace" pathLength="100"/>
+                        <rect class="blog-border-travel" pathLength="100"/>
+                    </svg>
+                    <div class="blog-card-img-wrap">
+                        <img src="/assets/media/img/blog/violin%20girlpng.png" alt="تاثیر موسیقی بر خلاقیت کودکان" loading="eager" decoding="async"/>
+                    </div>
+                    <div class="blog-card-body">
+                        <h3 class="blog-card-title">تاثیر موسیقی بر خلاقیت کودکان</h3>
+                        <p class="blog-card-desc">بررسی تاثیر یادگیری موسیقی بر رشد خلاقیت، تخیل و توانایی‌های ذهنی کودکان.</p>
+                        <span class="blog-card-arrow" aria-hidden="true">
+                            <svg viewBox="1082 3275 18 13">
+                                <path d="M1083.47 3281.5H1098.8M1090.18 3286.46L1083.47 3281.5L1090.18 3276.54" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                    </div>
+                </article>
+
+                <article class="blog-card">
+                    <svg class="blog-border-svg" aria-hidden="true">
+                        <rect class="blog-border-trace" pathLength="100"/>
+                        <rect class="blog-border-travel" pathLength="100"/>
+                    </svg>
+                    <div class="blog-card-img-wrap">
+                        <img src="/assets/media/img/blog/theory%20boy.png" alt="بهترین سن برای شروع موسیقی" loading="eager" decoding="async"/>
+                    </div>
+                    <div class="blog-card-body">
+                        <h3 class="blog-card-title">بهترین سن برای شروع موسیقی</h3>
+                        <p class="blog-card-desc">راهنمای انتخاب سن مناسب برای شروع یادگیری ساز و آشنایی با دنیای موسیقی.</p>
+                        <span class="blog-card-arrow" aria-hidden="true">
+                            <svg viewBox="753 3274 18 13">
+                                <path d="M754.47 3280.5H769.803M761.178 3285.46L754.47 3280.5L761.178 3275.54" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                    </div>
+                </article>
+
+                <article class="blog-card">
+                    <svg class="blog-border-svg" aria-hidden="true">
+                        <rect class="blog-border-trace" pathLength="100"/>
+                        <rect class="blog-border-travel" pathLength="100"/>
+                    </svg>
+                    <div class="blog-card-img-wrap">
+                        <img src="/assets/media/img/blog/note.png" alt="نت‌خوانی را ساده‌تر یاد بگیریم" loading="eager" decoding="async"/>
+                    </div>
+                    <div class="blog-card-body">
+                        <h3 class="blog-card-title">نت‌خوانی را ساده‌تر یاد بگیریم</h3>
+                        <p class="blog-card-desc">آشنایی مقدماتی با نت‌ها، ریتم و اصول خواندن نت‌های موسیقی.</p>
+                        <span class="blog-card-arrow" aria-hidden="true">
+                            <svg viewBox="426 3274 18 13">
+                                <path d="M427.47 3280.5H442.803M434.178 3285.46L427.47 3280.5L434.178 3275.54" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                    </div>
+                </article>
+
+                <article class="blog-card">
+                    <svg class="blog-border-svg" aria-hidden="true">
+                        <rect class="blog-border-trace" pathLength="100"/>
+                        <rect class="blog-border-travel" pathLength="100"/>
+                    </svg>
+                    <div class="blog-card-img-wrap">
+                        <img src="/assets/media/img/blog/piano%20girl.png" alt="استعداد یا تمرین و تکرار؟" loading="eager" decoding="async"/>
+                    </div>
+                    <div class="blog-card-body">
+                        <h3 class="blog-card-title">استعداد یا تمرین و تکرار؟</h3>
+                        <p class="blog-card-desc">بررسی نقش استمرار، برنامه‌ریزی و تمرین اصولی در پیشرفت موسیقی.</p>
+                        <span class="blog-card-arrow" aria-hidden="true">
+                            <svg viewBox="99 3274 18 13">
+                                <path d="M100.47 3280.5H115.803M107.178 3285.46L100.47 3280.5L107.178 3275.54" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                    </div>
+                </article>
+
+                <!-- Test blog cards (ready for backend replacement) -->
+                <article class="blog-card">
+                    <svg class="blog-border-svg" aria-hidden="true">
+                        <rect class="blog-border-trace" pathLength="100"/>
+                        <rect class="blog-border-travel" pathLength="100"/>
+                    </svg>
+                    <div class="blog-card-img-wrap">
+                        <img src="/assets/media/img/teachers/teaching-images/aef2b928-9f7c-47fc-bd1b-c4594c9f34a4.png" alt="انتخاب اولین ساز مناسب (تستی)" loading="eager" decoding="async"/>
+                    </div>
+                    <div class="blog-card-body">
+                        <h3 class="blog-card-title">انتخاب اولین ساز مناسب (تستی)</h3>
+                        <p class="blog-card-desc">مقایسه ساده پیانو، گیتار و ویولن برای هنرجویان تازه‌کار در آکادمی هم نوا.</p>
+                        <span class="blog-card-arrow" aria-hidden="true">
+                            <svg viewBox="99 3274 18 13">
+                                <path d="M100.47 3280.5H115.803M107.178 3285.46L100.47 3280.5L107.178 3275.54" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                    </div>
+                </article>
+
+                <article class="blog-card">
+                    <svg class="blog-border-svg" aria-hidden="true">
+                        <rect class="blog-border-trace" pathLength="100"/>
+                        <rect class="blog-border-travel" pathLength="100"/>
+                    </svg>
+                    <div class="blog-card-img-wrap">
+                        <img src="/assets/media/img/teachers/teaching-images/94d79c0f-59f3-47d1-85d9-e65fb803d6c7.png" alt="مزایای هم‌نوازی گروهی (تستی)" loading="eager" decoding="async"/>
+                    </div>
+                    <div class="blog-card-body">
+                        <h3 class="blog-card-title">مزایای هم‌نوازی گروهی (تستی)</h3>
+                        <p class="blog-card-desc">چرا نواختن در کنار دیگر هنرجویان درک ریتم و اعتماد به نفس صحنه را دوچندان می‌کند؟</p>
+                        <span class="blog-card-arrow" aria-hidden="true">
+                            <svg viewBox="99 3274 18 13">
+                                <path d="M100.47 3280.5H115.803M107.178 3285.46L100.47 3280.5L107.178 3275.54" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                    </div>
+                </article>
+            </div>
+        </div>
+
+        <div class="blog-carousel-controls">
+            <button type="button" id="blog-prev" class="carousel-arrow-btn carousel-arrow-btn--dark" aria-label="مقاله قبلی">
+                <svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6"/>
+                </svg>
+            </button>
+
+            <div class="blog-dots" id="blog-dots" aria-label="صفحه‌بندی مقالات">
+                <button type="button" class="blog-dot blog-dot--active" aria-label="صفحه اول مقالات" aria-current="true"></button>
+                <button type="button" class="blog-dot" aria-label="صفحه دوم مقالات" aria-current="false"></button>
+                <button type="button" class="blog-dot" aria-label="صفحه سوم مقالات" aria-current="false"></button>
+            </div>
+
+            <button type="button" id="blog-next" class="carousel-arrow-btn carousel-arrow-btn--dark" aria-label="مقاله بعدی">
+                <svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="blog-footer-action">
+            <a href="#blog-archive" class="dark-pill-btn" data-decorative="true">
+                <span>مشاهده همه مقالات</span>
+                <svg viewBox="641 3342 16 14" aria-hidden="true">
+                    <path d="M642.568 3349.03H655.901M648.401 3354.58L642.568 3349.03L648.401 3343.49"
+                          stroke-width="1.6"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"/>
+                </svg>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- ==================================================================
+SECTION 8 — CALL TO ACTION BANNER
+================================================================== -->
+<section class="cta-section" aria-label="ثبت‌نام در کلاس‌های هم نوا">
+    <div class="container">
+        <div class="cta-banner-wrap">
+            <img src="/assets/media/img/leaf-no-bg3.png"
+                 alt=""
+                 class="cta-leaf-decor"
+                 loading="eager"
+                 decoding="async"
+                 aria-hidden="true"/>
+
+            <div class="cta-banner">
+                <div class="cta-right-group">
+                    <img src="/assets/media/img/treble-clef.png"
+                         alt=""
+                         class="cta-clef-img"
+                         loading="eager"
+                         decoding="async"
+                         aria-hidden="true"/>
+                    <div class="cta-text-group">
+                        <h2 class="cta-heading">آیا آماده شروع هستی؟</h2>
+                        <p class="cta-subtext">همین حالا می‌توانید برای جلسه مشاوره و تعیین سطح رایگان خود اقدام کنید.</p>
+                    </div>
+                </div>
+
+                <a href="#cta-classes" class="cta-pill-btn" data-decorative="true">
+                    <span>ثبت‌نام در کلاس‌ها</span>
+                    <svg viewBox="240 3479 14 22" aria-hidden="true">
+                        <path d="M251 3482L243 3490L251 3498"
+                              stroke-width="2.5"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"/>
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================================================================
+SECTION 9 — CONTACT AND LOCATION
+================================================================== -->
+<section class="contact-section" id="contact" aria-labelledby="contact-title">
+    <div class="container">
+        <div class="contact-heading-wrap">
+            <img src="/assets/media/img/flourish-findus.png" alt="" class="contact-flourish" loading="eager" decoding="async" aria-hidden="true"/>
+            <h2 class="section-title" id="contact-title">ما را پیدا کن</h2>
+            <img src="/assets/media/img/flourish-findus.png" alt="" class="contact-flourish contact-flourish--mirrored" loading="eager" decoding="async" aria-hidden="true"/>
+        </div>
+
+        <div class="contact-grid">
+            <div class="contact-info-card">
+                <form class="contact-quick-form" id="contact-quick-form" novalidate>
+                    <h3 class="contact-form-heading">پیام سریع به هم نوا</h3>
+
+                    <div class="contact-form-row">
+                        <input type="text"
+                               id="contact-name"
+                               name="name"
+                               class="contact-input"
+                               placeholder="نام و نام خانوادگی"
+                               autocomplete="name"
+                               required/>
+                        <input type="tel"
+                               id="contact-phone"
+                               name="phone"
+                               class="contact-input ltr-num"
+                               placeholder="شماره تماس"
+                               autocomplete="tel"
+                               required/>
+                    </div>
+
+                    <textarea id="contact-message"
+                                  name="message"
+                                  class="contact-textarea"
+                                  rows="4"
+                                  placeholder="پیام یا سوال خود را بنویسید..."
+                                  required></textarea>
+
+                    <div class="contact-form-actions">
+                        <button type="submit" class="contact-submit-btn">ارسال پیام</button>
+                        <div class="contact-recaptcha-wrap">
+                            <div class="g-recaptcha" data-sitekey="6LfkUzcuAAAAAI2leZ_8eyZh_v9_0sGXVpsJ2aU0"></div>
+                        </div>
+                        <span id="contact-form-status" class="contact-form-status" role="status" aria-live="polite"></span>
+                    </div>
+                </form>
+            </div>
+
+            <div class="contact-map-wrapper">
+                <div class="contact-map-frame">
+                    <iframe title="موقعیت آکادمی موسیقی هم نوا روی نقشه"
+                            loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade"
+                            src="https://www.openstreetmap.org/export/embed.html?bbox=51.6645%2C32.6555%2C51.6740%2C32.6625&amp;layer=mapnik&amp;marker=32.659019%2C51.669248">
+                    </iframe>
+                    <a href="https://nshn.ir/2bZ3fpyxnbVZ"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="map-neshan-overlay-btn">
+                        مسیریابی با نشان
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- ======================================================================
+SECTION 10 — FOOTER
+====================================================================== -->
+<footer class="site-footer">
+    <div class="footer-wave-top" aria-hidden="true">
+        <svg viewBox="0 0 1440 46" preserveAspectRatio="none">
+            <path d="M0 32C150 -8 330 8 430 34C560 44 760 40 890 22C1050 -6 1280 2 1440 32V46H0V32Z" fill="#3C2111"/>
+        </svg>
+    </div>
+
+    <div class="container">
+        <div class="footer-grid">
+            <div class="footer-brand-col">
+                <div class="footer-brand-header">
+                    <div class="footer-brand-logo">
+                        <img src="/assets/media/logo/logo%20header.png" alt="لوگوی آکادمی موسیقی هم نوا" loading="eager" decoding="async"/>
+                    </div>
+                    <h2 class="footer-brand-title">آکادمی موسیقی هم نوا</h2>
+                </div>
+                <p class="footer-brand-subtitle">آموزش حرفه‌ای موسیقی برای علاقه‌مندان</p>
+            </div>
+
+            <div class="footer-divider-line" aria-hidden="true"></div>
+
+            <div class="footer-col">
+                <h3 class="footer-col-title">ارتباط با ما</h3>
+                <div class="footer-contact-list">
+                    <p class="footer-address-text">
+                        خیابان چهارباغ پایین، بعد از بانک ملی، نرسیده به دروازه دولت، طبقه بالا پاساژ عبداللهی، واحد ۴
+                    </p>
+                    <a href="tel:+989134569176" class="footer-contact-row">
+                        <span class="ltr-num">0913 456 9176</span>
+                        <svg viewBox="1344 3797 34 33" aria-hidden="true">
+                            <path d="M1373.33 3812.33H1376.67C1376.67 3803.78 1370.21 3797.33 1361.65 3797.33V3800.67C1368.42 3800.67 1373.33 3805.57 1373.33 3812.33Z"/>
+                            <path d="M1361.67 3807.33C1365.17 3807.33 1366.67 3808.83 1366.67 3812.33H1370C1370 3806.96 1367.04 3804 1361.67 3804V3807.33ZM1367.37 3816.4C1367.05 3816.11 1366.63 3815.96 1366.2 3815.97C1365.76 3815.98 1365.35 3816.17 1365.05 3816.48L1361.06 3820.58C1360.1 3820.39 1358.17 3819.79 1356.19 3817.81C1354.2 3815.82 1353.6 3813.89 1353.42 3812.93L1357.52 3808.94C1357.83 3808.64 1358.01 3808.23 1358.02 3807.8C1358.04 3807.37 1357.88 3806.95 1357.59 3806.63L1351.43 3799.85C1351.14 3799.53 1350.73 3799.34 1350.3 3799.31C1349.87 3799.29 1349.44 3799.43 1349.11 3799.71L1345.5 3802.81C1345.21 3803.1 1345.04 3803.49 1345.01 3803.89C1344.99 3804.31 1344.51 3814.18 1352.16 3821.84C1358.84 3828.51 1367.2 3829 1369.51 3829C1369.84 3829 1370.05 3828.99 1370.11 3828.99C1370.51 3828.96 1370.9 3828.79 1371.19 3828.5L1374.29 3824.88C1374.57 3824.55 1374.71 3824.13 1374.69 3823.7C1374.66 3823.26 1374.46 3822.86 1374.14 3822.56L1367.37 3816.4Z"/>
+                        </svg>
+                    </a>
+                    <a href="tel:+989013348988" class="footer-contact-row">
+                        <span class="ltr-num">0901 334 8988</span>
+                        <svg viewBox="1344 3797 34 33" aria-hidden="true">
+                            <path d="M1373.33 3812.33H1376.67C1376.67 3803.78 1370.21 3797.33 1361.65 3797.33V3800.67C1368.42 3800.67 1373.33 3805.57 1373.33 3812.33Z"/>
+                            <path d="M1361.67 3807.33C1365.17 3807.33 1366.67 3808.83 1366.67 3812.33H1370C1370 3806.96 1367.04 3804 1361.67 3804V3807.33ZM1367.37 3816.4C1367.05 3816.11 1366.63 3815.96 1366.2 3815.97C1365.76 3815.98 1365.35 3816.17 1365.05 3816.48L1361.06 3820.58C1360.1 3820.39 1358.17 3819.79 1356.19 3817.81C1354.2 3815.82 1353.6 3813.89 1353.42 3812.93L1357.52 3808.94C1357.83 3808.64 1358.01 3808.23 1358.02 3807.8C1358.04 3807.37 1357.88 3806.95 1357.59 3806.63L1351.43 3799.85C1351.14 3799.53 1350.73 3799.34 1350.3 3799.31C1349.87 3799.29 1349.44 3799.43 1349.11 3799.71L1345.5 3802.81C1345.21 3803.1 1345.04 3803.49 1345.01 3803.89C1344.99 3804.31 1344.51 3814.18 1352.16 3821.84C1358.84 3828.51 1367.2 3829 1369.51 3829C1369.84 3829 1370.05 3828.99 1370.11 3828.99C1370.51 3828.96 1370.9 3828.79 1371.19 3828.5L1374.29 3824.88C1374.57 3824.55 1374.71 3824.13 1374.69 3823.7C1374.66 3823.26 1374.46 3822.86 1374.14 3822.56L1367.37 3816.4Z"/>
+                        </svg>
+                    </a>
+                    <a href="https://nshn.ir/2bZ3fpyxnbVZ"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="footer-contact-row">
+                        <span>مسیریابی در نشان</span>
+                        <svg viewBox="1338 3725 39 39" aria-hidden="true">
+                            <path d="M1346.25 3737.82C1346.21 3747.39 1355.94 3755.04 1356.36 3755.36C1356.69 3755.62 1357.11 3755.75 1357.5 3755.75C1357.89 3755.75 1358.31 3755.62 1358.64 3755.36C1359.06 3755.04 1368.79 3747.39 1368.75 3737.82C1368.75 3731.17 1363.71 3725.75 1357.5 3725.75C1351.29 3725.75 1346.25 3731.17 1346.25 3737.82ZM1361.25 3737C1361.25 3739.06 1359.56 3740.75 1357.5 3740.75C1355.44 3740.75 1353.75 3739.06 1353.75 3737C1353.75 3734.94 1355.44 3733.25 1357.5 3733.25C1359.56 3733.25 1361.25 3734.94 1361.25 3737Z"/>
+                        </svg>
+                    </a>
+                </div>
+
+                <div class="footer-socials" aria-label="شبکه‌های اجتماعی هم نوا">
+                    <a href="https://www.instagram.com/mr.amin_piano"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="footer-social-link"
+                       aria-label="اینستاگرام"
+                       title="اینستاگرام">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>
+                        </svg>
+                    </a>
+
+                    <a href="https://t.me/maminma"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="footer-social-link"
+                       aria-label="تلگرام"
+                       title="تلگرام">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M21.9 4.6c.2-.8-.6-1.4-1.4-1.1L2.6 10.6c-.8.3-.8 1.4.1 1.7l4.5 1.5 10.6-6.7c.5-.3.9.2.5.6l-8.4 7.7-.3 4.3c.5 0 .7-.2 1-.5l2.4-2.3 4.8 3.5c.9.5 1.5.2 1.8-.8l2.3-15z"/>
+                        </svg>
+                    </a>
+
+                    <a href="https://ble.ir/maminma"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="footer-social-link"
+                       aria-label="بله"
+                       title="پیام‌رسان بله">
+                        <img src="/assets/media/img/social/Logo07.webp" alt="لوگوی پیام‌رسان بله" class="footer-social-img" loading="eager" decoding="async"/>
+                    </a>
+
+                    <a href="https://eitaa.com/maminma"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="footer-social-link"
+                       aria-label="ایتا"
+                       title="پیام‌رسان ایتا">
+                        <img src="/assets/media/img/social/eitaa.webp" alt="لوگوی پیام‌رسان ایتا" class="footer-social-img" loading="eager" decoding="async"/>
+                    </a>
+                </div>
+            </div>
+            <div class="footer-divider-line" aria-hidden="true"></div>
+            <div class="footer-col">
+                <h3 class="footer-col-title">لینک‌های سریع</h3>
+                <ul class="footer-links-list">
+                    <li>
+                        <a href="#hero" class="footer-link-item" data-decorative="true">خانه</a>
+                    </li>
+                    <li>
+                        <a href="#teachers" class="footer-link-item" data-decorative="true">اساتید</a>
+                    </li>
+                    <li>
+                        <a href="#blog" class="footer-link-item" data-decorative="true">وبلاگ</a>
+                    </li>
+                    <li>
+                        <a href="#students" class="footer-link-item" data-decorative="true">هنرجویان</a>
+                    </li>
+                    <li>
+                        <a href="#auth" class="footer-link-item" data-decorative="true">ورود و ثبت نام</a>
+                    </li>
+                </ul>
+            </div>
         </div>
     </div>
 </footer>
 
-<!-- ─── FLOATING SUPPORT ─── -->
-<div class="floating-support" id="floatingSupport">
-     <div class="floating-menu" id="supportMenu" aria-hidden="true">
-        <a class="floating-item" href="tel:09013348988">📞 ۰۹۰۱۳۳۴۸۹۸۸</a>
-        <a class="floating-item" href="https://ble.ir/maminma" target="_blank" rel="noopener">💬 بله</a>
-        <a class="floating-item" href="https://eitaa.com/maminma" target="_blank" rel="noopener">💬 ایتا</a>
-    </div>
-    <button id="supportToggle" class="floating-btn" aria-label="تماس و پشتیبانی">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6.6 10.8a15.05 15.05 0 006.6 6.6l2.2-2.2a1 1 0 011.1-.2c1.2.5 2.5.8 3.9.8a1 1 0 011 1v3.6a1 1 0 01-1 1C10.8 22 2 13.2 2 2a1 1 0 011-1H6.6a1 1 0 011 1c0 1.4.3 2.7.8 3.9a1 1 0 01-.2 1.1L6.6 10.8z" fill="#fff"/></svg>
-    </button>
-</div>
-
-<script src="assets/js/templatemo-606-string-scripts.js" defer></script>
-
-<script>
-(function () {
-    /* ── Floating support toggle ── */
-    const supportBtn = document.getElementById('supportToggle');
-    const supportMenu = document.getElementById('supportMenu');
-    const supportRoot = document.getElementById('floatingSupport');
-    if (supportBtn) {
-        supportBtn.addEventListener('click', function () {
-            const isHidden = supportMenu.getAttribute('aria-hidden') === 'true';
-            supportMenu.setAttribute('aria-hidden', isHidden ? 'false' : 'true');
-            supportRoot.classList.toggle('open', isHidden);
-        });
-    }
-
-    /* ── Modal logic ── */
-    const modal      = document.getElementById('contactModal');
-    const closeBtn   = document.getElementById('modalClose');
-    const form       = document.getElementById('contactForm');
-    const submitBtn  = document.getElementById('modalSubmit');
-    const msgEl      = document.getElementById('modalMsg');
-    const modalTitle = document.getElementById('modalTitle');
-    const subjectField = document.getElementById('cf-subject');
-
-    function clearErrors() {
-        form.querySelectorAll('.modal-field.has-error').forEach(function (f) {
-            f.classList.remove('has-error');
-        });
-        msgEl.className = 'modal-msg';
-        msgEl.textContent = '';
-    }
-
-    function setFieldError(fieldName, text) {
-        const field = form.querySelector('.modal-field[data-field="' + fieldName + '"]');
-        if (!field) return;
-        field.classList.add('has-error');
-        const errEl = field.querySelector('.field-error');
-        if (errEl && text) errEl.textContent = text;
-    }
-
-    function openModal(subject) {
-        const finalSubject = subject || 'رزرو جلسه رایگان';
-        modalTitle.textContent = finalSubject;
-        subjectField.value = finalSubject;
-        clearErrors();
-        modal.classList.add('active');
-        document.body.style.overflow = 'hidden';
-        setTimeout(function () { document.getElementById('cf-name').focus(); }, 100);
-    }
-
-    function closeModal() {
-        modal.classList.remove('active');
-        document.body.style.overflow = '';
-    }
-
-    document.querySelectorAll('.open-modal').forEach(function (el) {
-        el.addEventListener('click', function () {
-            openModal(this.dataset.subject);
-        });
-    });
-
-    closeBtn.addEventListener('click', closeModal);
-
-    modal.addEventListener('click', function (e) {
-        if (e.target === modal) closeModal();
-    });
-
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && modal.classList.contains('active')) closeModal();
-    });
-
-    // Clear a field's error state as the person types
-    ['Name', 'Phone', 'Message'].forEach(function (fieldName) {
-        const input = form.querySelector('[name="' + fieldName + '"]');
-        if (input) {
-            input.addEventListener('input', function () {
-                const field = form.querySelector('.modal-field[data-field="' + fieldName + '"]');
-                if (field) field.classList.remove('has-error');
-            });
-        }
-    });
-
-    /* ── Client-side validation ── */
-    function normalizePhone(value) {
-        const persian = '۰۱۲۳۴۵۶۷۸۹';
-        const arabic  = '٠١٢٣٤٥٦٧٨٩';
-        return value.replace(/[۰-۹٠-٩]/g, function (ch) {
-            let idx = persian.indexOf(ch);
-            if (idx === -1) idx = arabic.indexOf(ch);
-            return idx !== -1 ? String(idx) : ch;
-        }).replace(/\s|-/g, '');
-    }
-
-    function validateForm() {
-        clearErrors();
-        let valid = true;
-
-        const name = form.querySelector('[name="Name"]').value.trim();
-        if (!name) {
-            setFieldError('Name', 'نام الزامی است');
-            valid = false;
-        } else if (name.length > 200) {
-            setFieldError('Name', 'نام نباید بیشتر از ۲۰۰ کاراکتر باشد');
-            valid = false;
-        }
-
-        const phoneInput = form.querySelector('[name="Phone"]');
-        const normalizedPhone = normalizePhone(phoneInput.value.trim());
-        if (!normalizedPhone) {
-            setFieldError('Phone', 'شماره تماس الزامی است');
-            valid = false;
-        } else {
-            phoneInput.value = normalizedPhone;
-        }
-
-        if (!subjectField.value || !subjectField.value.trim()) {
-            subjectField.value = 'رزرو جلسه رایگان';
-        }
-
-        const message = form.querySelector('[name="Message"]').value;
-        if (message.length > 2000) {
-            setFieldError('Message', 'توضیحات نباید بیشتر از ۲۰۰۰ کاراکتر باشد');
-            valid = false;
-        }
-
-        return valid;
-    }
-
-    /* ── Form submission ── */
-    form.addEventListener('submit', async function (e) {
-        e.preventDefault();
-
-        if (!validateForm()) {
-            showMsg('لطفاً خطاهای فرم را برطرف کن.', 'error');
-            return;
-        }
-
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'در حال ارسال...';
-        msgEl.className = 'modal-msg';
-        msgEl.textContent = '';
-
-        try {
-            const formData = new FormData(form);
-            const resp = await fetch('/Contact/SubmitForm', {
-                method: 'POST',
-                body: formData
-            });
-            const data = await resp.json();
-            if (data.success) {
-                showMsg('✓ پیام شما ارسال شد. به‌زودی با شما تماس می‌گیریم.', 'success');
-                form.reset();
-                setTimeout(closeModal, 3000);
-            } else {
-                showMsg(data.message || 'خطا در ارسال. لطفاً دوباره تلاش کنید.', 'error');
-            }
-        } catch (err) {
-            showMsg('مشکل در اتصال. لطفاً با تلفن تماس بگیرید.', 'error');
-        } finally {
-            submitBtn.disabled = false;
-            submitBtn.textContent = 'ارسال و رزرو جلسه';
-        }
-    });
-
-    function showMsg(text, type) {
-        msgEl.textContent = text;
-        msgEl.className = 'modal-msg ' + type;
-    }
-
-    /* ── FAQ Accordion ── */
-    document.querySelectorAll('.faq-trigger').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-            const item = this.closest('.faq-item');
-            const isOpen = item.classList.contains('open');
-            // close others
-            document.querySelectorAll('.faq-item.open').forEach(openItem => {
-                if (openItem !== item) openItem.classList.remove('open');
-            });
-            if (!isOpen) item.classList.add('open');
-            else item.classList.remove('open');
-        });
-    });
-
-})();
-</script>
-
-</body>
-</html>
+<a href="tel:+989134569176"
+   class="contact-floating-call-badge"
+   aria-label="تماس تلفنی با آکادمی هم نوا"
+   title="+98 913 456 9176">
+    <svg viewBox="65 3875 45 45" aria-hidden="true">
+        <path d="M109.078 3908.08C108.571 3907.54 106.783 3905.94 103.494 3903.83C100.182 3901.7 97.7386 3900.37 97.0379 3900.07C96.9761 3900.04 96.9081 3900.03 96.841 3900.04C96.774 3900.04 96.7105 3900.07 96.6574 3900.11C95.5286 3900.99 93.6282 3902.61 93.5263 3902.7C92.8682 3903.26 92.8682 3903.26 92.3295 3903.09C91.3822 3902.78 88.4394 3901.21 85.875 3898.64C83.3107 3896.07 81.6675 3893.06 81.3569 3892.11C81.1793 3891.57 81.1793 3891.57 81.7452 3890.91C81.8325 3890.81 83.4505 3888.91 84.3308 3887.78C84.3726 3887.73 84.3991 3887.67 84.4074 3887.6C84.4158 3887.53 84.4058 3887.46 84.3784 3887.4C84.0688 3886.7 82.741 3884.26 80.6115 3880.95C78.4975 3877.66 76.9038 3875.87 76.3642 3875.36C76.3147 3875.32 76.2534 3875.28 76.187 3875.27C76.1205 3875.25 76.0513 3875.26 75.9866 3875.28C74.1002 3875.93 72.2802 3876.75 70.5513 3877.75C68.8823 3878.72 67.3021 3879.83 65.8293 3881.08C65.7779 3881.13 65.7394 3881.18 65.7178 3881.25C65.6963 3881.31 65.6925 3881.38 65.707 3881.45C65.9099 3882.39 66.8795 3886.34 69.8884 3891.8C72.9584 3897.38 75.0859 3900.24 79.5943 3904.73C84.1027 3909.23 87.0514 3911.48 92.6362 3914.55C98.1026 3917.56 102.051 3918.53 102.994 3918.73C103.06 3918.75 103.129 3918.74 103.193 3918.72C103.257 3918.7 103.314 3918.66 103.358 3918.61C104.606 3917.14 105.722 3915.56 106.691 3913.89C107.686 3912.16 108.513 3910.34 109.162 3908.45C109.182 3908.39 109.186 3908.32 109.171 3908.25C109.156 3908.19 109.124 3908.13 109.078 3908.08Z"/>
+    </svg>
+</a>

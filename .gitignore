@@ -261,7 +261,7 @@ UpgradeLog*.htm
 ServiceFabricBackup/
 *.rptproj.bak
 
-# SQL Server files
+# Postgresql files
 *.mdf
 *.ldf
 *.ndf
@@ -362,3 +362,4 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 appsettings.json
+HamNavaMusic/appsettings.Development.json

@@ -1,0 +1,101 @@
+@model HamNavaMusic.Models.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "تکمیل ثبت‌نام هنرجو | آکادمی موسیقی هم نوا";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true"/>
+}
+
+@await Html.PartialAsync("_Header")
+
+<div class="auth-page">
+    <div class="auth-backdrop" aria-hidden="true">
+        <img src="/assets/media/img/hero-background.png" alt="" class="auth-backdrop-img"/>
+        <div class="auth-backdrop-scrim"></div>
+        <img src="/assets/media/img/left-elegant-brown-musical-&-botanical-flourishes.png" alt="" class="auth-flourish auth-flourish--left"/>
+    </div>
+
+    <main class="onboarding-card">
+        <div class="auth-steps">
+            <span class="auth-step-pill is-done">۱. شماره موبایل</span>
+            <span class="auth-step-pill is-done">۲. کد تأیید</span>
+            <span class="auth-step-pill is-active">۳. تکمیل ثبت‌نام</span>
+        </div>
+
+        <h1 class="auth-heading">تکمیل اطلاعات هنرجو</h1>
+        <p class="auth-subtext">شماره موبایل شما تأیید شد. لطفاً مشخصات زیر را برای ایجاد حساب هنرجو تکمیل کنید.</p>
+
+        <form asp-action="Register" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="registrationToken" value="@ViewBag.RegistrationToken"/>
+
+            <div asp-validation-summary="ModelOnly" class="auth-error" role="alert"></div>
+
+            <div class="selectable-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 12px;">
+                <div class="auth-field">
+                    <label class="auth-label" asp-for="PhoneNumber">شماره موبایل (تأییدشده)</label>
+                    <input asp-for="PhoneNumber" class="auth-input auth-input--ltr" readonly/>
+                </div>
+
+                <div class="auth-field">
+                    <label class="auth-label" asp-for="FirstName"></label>
+                    <input asp-for="FirstName" class="auth-input" placeholder="مثلاً: سارا" required/>
+                    <span asp-validation-for="FirstName" class="auth-error"></span>
+                </div>
+
+                <div class="auth-field">
+                    <label class="auth-label" asp-for="LastName"></label>
+                    <input asp-for="LastName" class="auth-input" placeholder="مثلاً: محمدی" required/>
+                    <span asp-validation-for="LastName" class="auth-error"></span>
+                </div>
+
+                <div class="auth-field">
+                    <label class="auth-label" asp-for="Gender"></label>
+                    <select asp-for="Gender" class="auth-select">
+                        <option value="0">ترجیح می‌دهم نگویم</option>
+                        <option value="1">خانم</option>
+                        <option value="2">آقا</option>
+                    </select>
+                </div>
+
+                <div class="auth-field">
+                    <label class="auth-label" asp-for="Email"></label>
+                    <input asp-for="Email" type="email" class="auth-input auth-input--ltr" placeholder="name@example.com"/>
+                    <span asp-validation-for="Email" class="auth-error"></span>
+                </div>
+
+                <div class="auth-field">
+                    <label class="auth-label" asp-for="ReferralCode"></label>
+                    <input asp-for="ReferralCode" class="auth-input auth-input--ltr" placeholder="مثلاً: HN8K2P9A"/>
+                    <span asp-validation-for="ReferralCode" class="auth-error"></span>
+                </div>
+            </div>
+
+            <div class="auth-field" style="margin-top: 10px;">
+                <label class="auth-label">ساز مورد علاقه (اختیاری)</label>
+                <div class="selectable-grid">
+                    @foreach (var inst in Model.Instruments)
+                    {
+                        <label class="select-card">
+                            <input type="radio" name="PreferredInstrumentId" value="@inst.Id" @(Model.PreferredInstrumentId == inst.Id ? "checked" : null)/>
+                            @if (!string.IsNullOrEmpty(inst.ImagePath))
+                            {
+                                <img src="@inst.ImagePath" alt="@inst.Name" class="select-card-img" loading="lazy"/>
+                            }
+                            else
+                            {
+                                <div class="select-card-placeholder" aria-hidden="true">♪</div>
+                            }
+                            <span class="select-card-title">@inst.Name</span>
+                        </label>
+                    }
+                </div>
+            </div>
+
+            <div class="onboarding-actions">
+                <button type="submit" class="auth-btn-primary" style="max-width: 280px;">تکمیل ثبت‌نام و ادامه</button>
+            </div>
+        </form>
+    </main>
+</div>

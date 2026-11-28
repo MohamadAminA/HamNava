@@ -1,0 +1,41 @@
+<header class="site-header">
+    <nav class="header-capsule" aria-label="منوی اصلی">
+        <a href="/#hero" class="header-logo" aria-label="آکادمی موسیقی هم نوا">
+            <img src="/assets/media/logo/logo%20header.png"
+                 alt="لوگوی آکادمی موسیقی هم نوا"
+                 loading="eager"
+                 fetchpriority="high"
+                 decoding="async" />
+        </a>
+
+        <ul class="header-nav">
+            <li><a href="/#hero" class="nav-link">صفحه اصلی</a></li>
+            <li><a href="/#teachers" class="nav-link">اساتید</a></li>
+            <li><a href="/#students" class="nav-link">هنرجویان</a></li>
+            <li><a href="/#blog" class="nav-link">وبلاگ</a></li>
+            <li><a href="/#about" class="nav-link">درباره ما</a></li>
+            <li><a href="/#contact" class="nav-link">تماس با ما</a></li>
+        </ul>
+
+        <div class="header-actions">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a href="/Account/Login" class="auth-pill">
+                    <span>@(User.Identity.Name ?? "حساب کاربری")</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2c0 .55.45 1 1 1h18c.55 0 1-.45 1-1v-2c0-3.33-6.67-5-10-5z" />
+                    </svg>
+                </a>
+            }
+            else
+            {
+                <a href="/Account/Login" class="auth-pill">
+                    <span>ثبت نام / ورود</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2c0 .55.45 1 1 1h18c.55 0 1-.45 1-1v-2c0-3.33-6.67-5-10-5z" />
+                    </svg>
+                </a>
+            }
+        </div>
+    </nav>
+</header>

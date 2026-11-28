@@ -1,0 +1,22 @@
+@{
+    ViewData["Title"] = "عدم دسترسی | آکادمی موسیقی هم نوا";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true"/>
+}
+
+@await Html.PartialAsync("_Header")
+
+<div class="auth-page">
+    <div class="auth-backdrop" aria-hidden="true">
+        <img src="/assets/media/img/hero-background.png" alt="" class="auth-backdrop-img"/>
+        <div class="auth-backdrop-scrim"></div>
+    </div>
+
+    <main class="onboarding-card" style="max-width:560px; text-align:center;">
+        <h1 class="auth-heading">عدم دسترسی</h1>
+        <p class="auth-subtext">شما مجوز دسترسی به این بخش را ندارید.</p>
+        <a href="/" class="auth-btn-primary" style="max-width:220px; text-decoration:none;">بازگشت به صفحه اصلی</a>
+    </main>
+</div>

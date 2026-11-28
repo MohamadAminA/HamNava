@@ -1,0 +1,119 @@
+@{
+    ViewData["Title"] = "ورود و ثبت‌نام | آکادمی موسیقی هم نوا";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true"/>
+}
+
+@await Html.PartialAsync("_Header")
+
+<div class="auth-page">
+    <div class="auth-backdrop" aria-hidden="true">
+        <img src="/assets/media/img/hero-background.png" alt="" class="auth-backdrop-img"/>
+        <div class="auth-backdrop-scrim"></div>
+        <img src="/assets/media/img/left-elegant-brown-musical-&-botanical-flourishes.png" alt="" class="auth-flourish auth-flourish--left"/>
+        <img src="/assets/media/img/right-elegant-brown-musical-&-botanical-flourishes.png" alt="" class="auth-flourish auth-flourish--right"/>
+    </div>
+
+    <main class="auth-shell">
+        <section class="auth-form-pane" aria-label="فرم ورود و ثبت‌نام">
+            <div class="auth-steps" aria-label="مراحل احراز هویت">
+                <span class="auth-step-pill is-active" id="pill-step-1">۱. شماره موبایل</span>
+                <span class="auth-step-pill" id="pill-step-2">۲. کد تأیید</span>
+                <span class="auth-step-pill" id="pill-step-3">۳. تکمیل ثبت‌نام</span>
+            </div>
+
+            @Html.AntiForgeryToken()
+
+            <!-- Step 1: Enter Mobile Number -->
+            <div id="step-phone">
+                <h1 class="auth-heading">ورود یا ثبت‌نام</h1>
+                <p class="auth-subtext">
+                    شماره موبایل خود را وارد کنید تا کد تأیید یک‌بارمصرف برایتان ارسال شود.
+                </p>
+
+                <form id="phone-form" novalidate>
+                    <div class="auth-field">
+                        <label class="auth-label" for="phone-input">شماره موبایل</label>
+                        <input id="phone-input"
+                               name="phoneNumber"
+                               type="tel"
+                               inputmode="numeric"
+                               autocomplete="tel"
+                               maxlength="14"
+                               placeholder="09123456789"
+                               class="auth-input auth-input--ltr"
+                               required/>
+                        <div id="phone-error" class="auth-error" role="alert" aria-live="polite"></div>
+                    </div>
+
+                    <button type="submit" id="phone-submit-btn" class="auth-btn-primary">
+                        <span>ادامه</span>
+                        <span class="auth-spinner is-hidden" aria-hidden="true"></span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Step 2: Verify 4-digit OTP -->
+            <div id="step-otp" class="is-hidden">
+                <h1 class="auth-heading">تأیید شماره موبایل</h1>
+                <p class="auth-subtext">
+                    کد ۴ رقمی ارسال‌شده به شماره <strong id="otp-target-phone" dir="ltr"></strong> را وارد کنید.
+                </p>
+
+                <form id="otp-form" novalidate>
+                    <div class="otp-boxes" role="group" aria-label="کد تأیید ۴ رقمی">
+                        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="رقم اول کد تأیید" autocomplete="one-time-code"/>
+                        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="رقم دوم کد تأیید"/>
+                        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="رقم سوم کد تأیید"/>
+                        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="رقم چهارم کد تأیید"/>
+                    </div>
+
+                    <div id="otp-error" class="auth-error" role="alert" aria-live="polite" style="text-align:center; margin-bottom:14px;"></div>
+
+                    <div class="auth-meta-row">
+                        <button type="button" id="edit-phone-btn" class="auth-btn-link">ویرایش شماره موبایل</button>
+                        <div>
+                            <span id="resend-countdown"></span>
+                            <button type="button" id="resend-otp-btn" class="auth-btn-link" disabled>ارسال مجدد کد</button>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="otp-submit-btn" class="auth-btn-primary">
+                        <span>تأیید و ورود</span>
+                        <span class="auth-spinner is-hidden" aria-hidden="true"></span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <aside class="auth-showcase-pane" aria-label="معرفی آکادمی موسیقی هم نوا">
+            <div class="auth-crest">
+                <img src="/assets/media/logo/logo.webp" alt="نشان آکادمی موسیقی هم نوا"/>
+            </div>
+            <div class="auth-slogan-badge">♪ باهم بنوازیم</div>
+            <p class="auth-showcase-desc">
+                خوش اومدی، اینجا هم نواست؛ مسیر یادگیری تخصصی موسیقی با اساتید مجرب را از همین‌جا آغاز کن.
+            </p>
+            <div class="auth-feature-list">
+                <div class="auth-feature-item">
+                    <span class="auth-feature-dot" aria-hidden="true"></span>
+                    <span>ورود سریع و ایمن بدون نیاز به رمز عبور</span>
+                </div>
+                <div class="auth-feature-item">
+                    <span class="auth-feature-dot" aria-hidden="true"></span>
+                    <span>انتخاب ساز تخصصی پس از ثبت‌نام</span>
+                </div>
+                <div class="auth-feature-item">
+                    <span class="auth-feature-dot" aria-hidden="true"></span>
+                    <span>مشاهده و رزرو زمان‌های آزاد کلاس</span>
+                </div>
+            </div>
+        </aside>
+    </main>
+</div>
+
+@section Scripts {
+    <script src="~/js/auth-flow.js" asp-append-version="true" defer></script>
+}

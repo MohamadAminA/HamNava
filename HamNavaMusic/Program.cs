@@ -1,63 +1,62 @@
-using HamNava.Models;
-using HamNava.Services;
+using HamNavaMusic.Configuration;
+using HamNavaMusic.Data;
+using HamNavaMusic.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+});
 
-// Configure Email Settings
-builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+builder.Services.Configure<OtpOptions>(builder.Configuration.GetSection(OtpOptions.SectionName));
+builder.Services.Configure<SmsProviderOptions>(builder.Configuration.GetSection(SmsProviderOptions.SectionName));
 
-// Configure ReCaptcha Settings
-builder.Services.Configure<ReCaptchaSettings>(builder.Configuration.GetSection("ReCaptcha"));
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is not configured.");
 
-// Register services
-builder.Services.AddScoped<IEmailService, EmailService>();
-builder.Services.AddScoped<IReCaptchaService, ReCaptchaService>();
-builder.Services.AddHttpClient();
+builder.Services.AddDbContext<HamNavaDbContext>(options =>
+    options.UseNpgsql(connectionString));
+
+builder.Services.AddScoped<IOtpSmsSender, DevelopmentOtpSmsSender>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Account/Login";
+        options.LogoutPath = "/Account/Logout";
+        options.AccessDeniedPath = "/Account/AccessDenied";
+        options.Cookie.Name = "HamNava.Auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? CookieSecurePolicy.SameAsRequest
+            : CookieSecurePolicy.Always;
+        options.ExpireTimeSpan = TimeSpan.FromDays(7);
+        options.SlidingExpiration = true;
+    });
+
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
+app.UseResponseCompression();
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
-// ✅ تنظیم درست فایل‌های استاتیک با پشتیبانی از Range
-app.UseStaticFiles(new StaticFileOptions
-{
-    OnPrepareResponse = ctx =>
-    {
-        // اجازه کش کردن فایل‌های ویدئو برای 7 روز
-        var headers = ctx.Context.Response.Headers;
-        var contentType = headers["Content-Type"].ToString();
-        if (contentType.StartsWith("video/", StringComparison.OrdinalIgnoreCase))
-        {
-            headers["Cache-Control"] = "public, max-age=604800";
-        }
-    }
-});
-
-// اگر فایل‌های استاتیک رو از مسیر پیش‌فرض (wwwroot) سرویس می‌کنید
-// مطمئن بشید فایل assets داخل پوشه wwwroot هست
-
-app.MapControllerRoute(
-    name: "robots",
-    pattern: "robots.txt",
-    defaults: new { controller = "Home", action = "RobotsTxt" });
-
-app.MapControllerRoute(
-    name: "sitemap",
-    pattern: "sitemap.xml",
-    defaults: new { controller = "Home", action = "SitemapXml" });
+app.MapStaticAssets();
 
 app.MapControllerRoute(
     name: "default",

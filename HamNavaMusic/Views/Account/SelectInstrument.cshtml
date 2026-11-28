@@ -1,0 +1,51 @@
+@model HamNavaMusic.Models.ViewModels.SelectInstrumentViewModel
+@{
+    ViewData["Title"] = "انتخاب ساز | آکادمی موسیقی هم نوا";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true"/>
+}
+
+@await Html.PartialAsync("_Header")
+
+<div class="auth-page">
+    <div class="auth-backdrop" aria-hidden="true">
+        <img src="/assets/media/img/hero-background.png" alt="" class="auth-backdrop-img"/>
+        <div class="auth-backdrop-scrim"></div>
+        <img src="/assets/media/img/right-elegant-brown-musical-&-botanical-flourishes.png" alt="" class="auth-flourish auth-flourish--right"/>
+    </div>
+
+    <main class="onboarding-card">
+        <h1 class="auth-heading">انتخاب ساز مورد علاقه</h1>
+        <p class="auth-subtext">سازی که قصد یادگیری آن را دارید انتخاب کنید، یا این مرحله را بعداً تکمیل نمایید.</p>
+
+        <form asp-action="SelectInstrument" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="auth-error" role="alert"></div>
+
+            <div class="selectable-grid">
+                @foreach (var inst in Model.Instruments)
+                {
+                    <label class="select-card">
+                        <input type="radio" name="SelectedInstrumentId" value="@inst.Id" @(Model.SelectedInstrumentId == inst.Id ? "checked" : null)/>
+                        @if (!string.IsNullOrEmpty(inst.ImagePath))
+                        {
+                            <img src="@inst.ImagePath" alt="@inst.Name" class="select-card-img" loading="lazy"/>
+                        }
+                        else
+                        {
+                            <div class="select-card-placeholder" aria-hidden="true">♪</div>
+                        }
+                        <span class="select-card-title">@inst.Name</span>
+                    </label>
+                }
+            </div>
+
+            <div class="onboarding-actions">
+                <button type="submit" name="actionType" value="skip" class="auth-btn-secondary">فعلاً انتخاب نمی‌کنم</button>
+                <button type="submit" name="actionType" value="save" class="auth-btn-primary" style="max-width: 240px;">ثبت ساز و ادامه</button>
+            </div>
+        </form>
+    </main>
+</div>

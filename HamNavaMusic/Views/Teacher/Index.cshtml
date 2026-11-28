@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "پنل استاد | آکادمی موسیقی هم‌نوا";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+}
+<div class="auth-page">
+    <main class="onboarding-card" style="max-width:640px; margin-top:40px;">
+        <h1 class="auth-heading">پنل استاد — @User.Identity?.Name</h1>
+        <p class="auth-subtext">احراز هویت با نقش استاد انجام شد. امکانات کامل پنل استاد در فازهای بعدی اضافه خواهد شد.</p>
+        <form asp-controller="Account" asp-action="Logout" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="auth-btn-primary" style="width:auto;">خروج از حساب</button>
+        </form>
+    </main>
+</div>
