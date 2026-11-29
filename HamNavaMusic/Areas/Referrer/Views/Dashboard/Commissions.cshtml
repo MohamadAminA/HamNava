@@ -1,0 +1,45 @@
+@model HamNavaMusic.Application.Interfaces.ReferrerOverviewDto
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "گزارش پورسانت‌ها";
+    ViewData["SectionTitle"] = "گزارش پورسانت‌ها";
+    ViewData["ActiveMenu"] = "commissions";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>همکار معرف</span><span>/</span><span>پورسانت‌ها</span></div>
+        <h1 class="hn-page-title">جزئیات پورسانت جلسات</h1>
+        <p class="hn-page-subtitle">جمع کل پورسانت خالص: @PersianTextHelper.ToPersianDigits(Model.TotalCommissionEarned.ToString("N0")) تومان</p>
+    </div>
+</div>
+
+<section class="hn-card">
+    @if (!Model.Commissions.Any())
+    {
+        <div class="hn-empty">تراکنش پورسانتی ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead><tr><th>شناسه</th><th>تاریخ جلسه</th><th>هنرجو</th><th>مبلغ (تومان)</th><th>شرح</th><th>زمان ثبت</th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model.Commissions)
+                    {
+                        <tr>
+                            <td>#@PersianTextHelper.ToPersianDigits(c.TransactionId)</td>
+                            <td>@c.SessionJalaliDate</td>
+                            <td>@c.StudentName</td>
+                            <td class="hn-ltr" style="font-weight:700;">@PersianTextHelper.ToPersianDigits(c.Amount.ToString("N0"))</td>
+                            <td>@c.Description</td>
+                            <td>@c.CreatedAtJalali</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,0 +1,80 @@
+@model HamNavaMusic.Domain.Entities.AcademySetting
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "تنظیمات سیستم";
+    ViewData["SectionTitle"] = "تنظیمات آموزشگاه";
+    ViewData["ActiveMenu"] = "settings";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>مدیریت</span><span>/</span><span>تنظیمات سیستم</span></div>
+        <h1 class="hn-page-title">پیکربندی قوانین آموزشی و مالی هم‌نوا</h1>
+        <p class="hn-page-subtitle">تمامی سهمیه‌های غیبت، مهلت اعلام غیبت و درصد سهم مالی از این بخش خوانده می‌شوند.</p>
+    </div>
+</div>
+
+<section class="hn-card" style="max-width:860px;">
+    <div class="hn-card-head"><h2 class="hn-card-title">پارامترهای مرکزی سیستم</h2></div>
+    <form asp-action="Settings" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+
+        <div class="hn-form-grid">
+            <div class="hn-field">
+                <label class="hn-label" asp-for="AbsenceNoticeDeadlineHours">حداقل مهلت اعلام غیبت موجه (ساعت پیش از کلاس)</label>
+                <input asp-for="AbsenceNoticeDeadlineHours" type="number" class="hn-input hn-ltr" min="0" required />
+            </div>
+
+            <div class="hn-field">
+                <label class="hn-label" asp-for="DefaultAuthorizedAbsenceQuota">سهمیه پیش‌فرض غیبت موجه در هر دوره</label>
+                <input asp-for="DefaultAuthorizedAbsenceQuota" type="number" class="hn-input hn-ltr" min="0" required />
+            </div>
+
+            <div class="hn-field">
+                <label class="hn-label" asp-for="DefaultRescheduleQuota">سهمیه پیش‌فرض جابه‌جایی جلسه</label>
+                <input asp-for="DefaultRescheduleQuota" type="number" class="hn-input hn-ltr" min="0" required />
+            </div>
+
+            <div class="hn-field">
+                <label class="hn-label" asp-for="DefaultSessionDurationMinutes">مدت پیش‌فرض جلسه (دقیقه)</label>
+                <input asp-for="DefaultSessionDurationMinutes" type="number" class="hn-input hn-ltr" min="15" max="180" required />
+            </div>
+
+            <div class="hn-field">
+                <label class="hn-label" asp-for="DefaultSessionFee">شهریه پیش‌فرض هر جلسه (تومان)</label>
+                <input asp-for="DefaultSessionFee" type="number" class="hn-input hn-ltr" min="0" step="1000" required />
+            </div>
+
+            <div class="hn-field">
+                <label class="hn-label" asp-for="TeacherSharePercent">درصد سهم استاد</label>
+                <input asp-for="TeacherSharePercent" type="number" class="hn-input hn-ltr" min="0" max="100" step="0.5" required />
+            </div>
+
+            <div class="hn-field">
+                <label class="hn-label" asp-for="AcademySharePercent">درصد سهم آموزشگاه (مجموع با استاد = ۱۰۰)</label>
+                <input asp-for="AcademySharePercent" type="number" class="hn-input hn-ltr" min="0" max="100" step="0.5" required />
+            </div>
+
+            <div class="hn-field">
+                <label class="hn-label" asp-for="ReferrerSharePercent">درصد سهم معرف (از سهم آموزشگاه)</label>
+                <input asp-for="ReferrerSharePercent" type="number" class="hn-input hn-ltr" min="0" max="100" step="0.5" required />
+            </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:18px;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.88rem;">
+                <input asp-for="ChargeTeacherOnUnauthorizedAbsence" type="checkbox" />
+                <span>محاسبه سهم استاد و کسر جلسه در وضعیت «غیبت غیرموجه»</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.88rem;">
+                <input asp-for="PayTeacherOnAuthorizedAbsence" type="checkbox" />
+                <span>پرداخت سهم استاد در وضعیت «غیبت موجه» (به صورت پیش‌فرض غیرفعال)</span>
+            </label>
+        </div>
+
+        <div style="margin-top:20px;">
+            <button type="submit" class="hn-btn hn-btn-primary">ذخیره تنظیمات سیستم</button>
+        </div>
+    </form>
+</section>

@@ -1,0 +1,237 @@
+@model HamNavaMusic.Application.ViewModels.AvailabilityPageViewModel
+@using HamNavaMusic.Domain.Entities
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "مدیریت زمان‌های آزاد";
+    ViewData["SectionTitle"] = "زمان‌های آزاد هفتگی";
+    ViewData["ActiveMenu"] = "availability";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>هم‌نوا</span><span>/</span><span>زمان‌های آزاد</span></div>
+        <h1 class="hn-page-title">برنامه هفتگی و مدیریت استثناهای زمانی</h1>
+        <p class="hn-page-subtitle">تعریف بازه‌های تکرارشونده هفتگی، مدت زمان هر جلسه و استثناهای تاریخ‌محور. بازه‌های دارای کلاس رزروشده قابل حذف مستقیم نیستند.</p>
+    </div>
+
+    @if (Model.CurrentRole == UserRole.Admin)
+    {
+        <form method="get" class="hn-actions-row">
+            <select name="teacherId" class="hn-select" onchange="this.form.submit()">
+                @foreach (var t in Model.Teachers)
+                {
+                    <option value="@t.Id" selected="@(t.Id == Model.SelectedTeacherId ? "selected" : null)">@t.Name</option>
+                }
+            </select>
+        </form>
+    }
+</div>
+
+<input type="hidden" id="avail-teacher-id" value="@Model.SelectedTeacherId" />
+
+<div class="hn-grid-2">
+    <!-- Define Recurring Weekly Rule -->
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">افزودن یا ویرایش برنامه هفتگی</h2></div>
+        <form id="avail-rule-form">
+            <input type="hidden" id="rule-id" value="" />
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label">روز هفته</label>
+                    <select id="rule-day" class="hn-select">
+                        <option value="6">شنبه</option>
+                        <option value="0">یکشنبه</option>
+                        <option value="1">دوشنبه</option>
+                        <option value="2">سه‌شنبه</option>
+                        <option value="3">چهارشنبه</option>
+                        <option value="4">پنج‌شنبه</option>
+                        <option value="5">جمعه</option>
+                    </select>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">ساعت شروع</label>
+                    <input id="rule-start" type="time" class="hn-input hn-ltr" value="14:00" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">ساعت پایان</label>
+                    <input id="rule-end" type="time" class="hn-input hn-ltr" value="18:00" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">مدت هر جلسه (دقیقه)</label>
+                    <input id="rule-duration" type="number" class="hn-input hn-ltr" value="45" min="15" max="180" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">اتاق پیش‌فرض</label>
+                    <select id="rule-room" class="hn-select">
+                        <option value="">انتخاب خودکار اتاق سازگار</option>
+                        @foreach (var r in Model.Rooms)
+                        {
+                            <option value="@r.Id">@r.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">تاریخ شروع/پایان اعتبار (اختیاری جلالی)</label>
+                    <div style="display:flex; gap:6px;">
+                        <input id="rule-eff-start" class="hn-input hn-ltr" placeholder="1405/09/01" />
+                        <input id="rule-eff-end" class="hn-input hn-ltr" placeholder="1405/12/29" />
+                    </div>
+                </div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:14px;">
+                <label style="display:flex; align-items:center; gap:6px; font-size:0.86rem;">
+                    <input id="rule-active" type="checkbox" checked />
+                    <span>این برنامه فعال باشد</span>
+                </label>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" id="rule-reset-btn" class="hn-btn hn-btn-outline hn-btn-sm">پاک کردن فرم</button>
+                    <button type="submit" class="hn-btn hn-btn-primary">ذخیره برنامه هفتگی</button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <!-- Exceptions Form -->
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">ثبت استثنا برای تاریخ خاص</h2></div>
+        <form id="avail-ex-form">
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label">تاریخ جلالی استثنا</label>
+                    <input id="ex-date" class="hn-input hn-ltr" value="@Model.TodayJalali" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">نوع استثنا</label>
+                    <select id="ex-type" class="hn-select">
+                        <option value="1">عدم حضور / بستن بازه</option>
+                        <option value="2">ساعت کاری ویژه در این روز</option>
+                    </select>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">از ساعت (برای کل روز خالی بگذارید)</label>
+                    <input id="ex-start" type="time" class="hn-input hn-ltr" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">تا ساعت (برای کل روز خالی بگذارید)</label>
+                    <input id="ex-end" type="time" class="hn-input hn-ltr" />
+                </div>
+            </div>
+            <div class="hn-field" style="margin-top:12px;">
+                <label class="hn-label">توضیحات</label>
+                <input id="ex-desc" class="hn-input" placeholder="مثلاً: مرخصی یا حضور در اجرای صحنه‌ای" />
+            </div>
+            <div style="margin-top:14px;">
+                <button type="submit" class="hn-btn hn-btn-warm">ثبت استثنا</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<!-- Weekly Rules List -->
+<section class="hn-card">
+    <div class="hn-card-head"><h2 class="hn-card-title">برنامه هفتگی تعریف‌شده</h2></div>
+    @if (!Model.Rules.Any())
+    {
+        <div class="hn-empty">هنوز برنامه هفتگی ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr>
+                        <th>روز هفته</th><th>بازه زمانی</th><th>مدت جلسه</th><th>اتاق</th><th>رزروهای فعال</th><th>وضعیت</th><th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Rules)
+                    {
+                        <tr>
+                            <td><strong>@r.DayOfWeekName</strong></td>
+                            <td>@PersianTextHelper.ToPersianDigits($"{r.StartTime:HH:mm} تا {r.EndTime:HH:mm}")</td>
+                            <td>@PersianTextHelper.ToPersianDigits(r.SessionDurationMinutes) دقیقه</td>
+                            <td>@(r.RoomName ?? "خودکار")</td>
+                            <td>
+                                @if (r.ActiveBookedCount > 0)
+                                {
+                                    <span class="hn-badge hn-badge--auth-abs">@PersianTextHelper.ToPersianDigits(r.ActiveBookedCount) جلسه رزروشده</span>
+                                }
+                                else
+                                {
+                                    <span style="color:var(--hn-text-muted);">بدون رزرو</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="hn-badge @(r.IsActive ? "hn-badge--present" : "hn-badge--cancelled")">@(r.IsActive ? "فعال" : "غیرفعال")</span>
+                            </td>
+                            <td style="display:flex; gap:6px;">
+                                <button type="button"
+                                        class="hn-btn hn-btn-outline hn-btn-sm js-edit-rule"
+                                        data-id="@r.Id"
+                                        data-day="@((int)r.DayOfWeek)"
+                                        data-start="@r.StartTime.ToString("HH:mm")"
+                                        data-end="@r.EndTime.ToString("HH:mm")"
+                                        data-dur="@r.SessionDurationMinutes"
+                                        data-room="@(r.RoomId?.ToString() ?? "")"
+                                        data-active="@(r.IsActive ? "true" : "false")">ویرایش</button>
+                                <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-toggle-rule" data-id="@r.Id">تغییر وضعیت</button>
+                                <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-delete-rule" data-id="@r.Id">حذف</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<div class="hn-grid-2">
+    <!-- Exceptions Table -->
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">استثناهای ثبت‌شده</h2></div>
+        @if (!Model.Exceptions.Any())
+        {
+            <div class="hn-empty">استثنایی ثبت نشده است.</div>
+        }
+        else
+        {
+            <div class="hn-table-wrap">
+                <table class="hn-table">
+                    <thead><tr><th>تاریخ</th><th>نوع</th><th>ساعت</th><th>توضیحات</th><th>حذف</th></tr></thead>
+                    <tbody>
+                        @foreach (var ex in Model.Exceptions)
+                        {
+                            <tr>
+                                <td><strong>@ex.ExceptionDateJalali</strong> (@ex.DayOfWeekName)</td>
+                                <td>@(ex.ExceptionType == AvailabilityExceptionType.Unavailable ? "عدم حضور" : "ساعت ویژه")</td>
+                                <td>@(ex.StartTime.HasValue ? PersianTextHelper.ToPersianDigits($"{ex.StartTime:HH:mm}-{ex.EndTime:HH:mm}") : "کل روز")</td>
+                                <td>@(ex.Description ?? "—")</td>
+                                <td><button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-delete-ex" data-id="@ex.Id">حذف</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <!-- Live Slot Preview -->
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">پیش‌نمایش نوبت‌های تولیدشده</h2>
+            <div style="display:flex; gap:6px;">
+                <input id="preview-date" class="hn-input hn-ltr" style="width:130px; min-height:34px;" value="@Model.TodayJalali" />
+                <button type="button" id="preview-btn" class="hn-btn hn-btn-primary hn-btn-sm">نمایش</button>
+            </div>
+        </div>
+        <div id="preview-slots-container" class="hn-slot-grid">
+            <div class="hn-empty" style="grid-column:1/-1;">روی «نمایش» کلیک کنید تا بازه‌های دقیق با کسر استثناها و زمان‌های ناقص نمایش داده شود.</div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/availability.js" asp-append-version="true" defer></script>
+}

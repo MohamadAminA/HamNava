@@ -1,0 +1,118 @@
+@model HamNavaMusic.Application.Interfaces.WeeklySelectTimeWeekResponseDto
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "انتخاب زمان کلاس هفتگی";
+    ViewData["SectionTitle"] = "انتخاب زمان کلاس هفتگی";
+    ViewData["ActiveMenu"] = "book";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>پورتال هنرجو</span><span>/</span><span>انتخاب زمان کلاس هفتگی</span></div>
+        <h1 class="hn-page-title">انتخاب برنامه هفتگی کلاس</h1>
+        <p class="hn-page-subtitle">یک روز از هفته (شنبه تا پنج‌شنبه) و یک ساعت ثابت را انتخاب کنید تا کلاس شما هر هفته به صورت منظم در همان زمان برگزار شود.</p>
+    </div>
+</div>
+
+@if (!Model.HasActiveEnrollment)
+{
+    <section class="hn-card">
+        <div class="hn-empty">
+            <h2 class="hn-card-title" style="margin-bottom:8px;">هنوز استاد فعالی برای شما ثبت نشده است</h2>
+            <p>برای فعال‌سازی دوره و انتخاب زمان کلاس هفتگی، ابتدا باید توسط مدیریت آموزشگاه یک استاد و ساز برای شما تخصیص داده شود.</p>
+        </div>
+    </section>
+}
+else
+{
+    <div class="hn-grid-kpi">
+        <div class="hn-kpi-card">
+            <span class="hn-kpi-label">استاد شما</span>
+            <span class="hn-kpi-value" style="font-size:1.15rem;">@Model.TeacherName</span>
+            <span class="hn-kpi-hint">برنامه بر اساس ظرفیت هفتگی استاد</span>
+        </div>
+        <div class="hn-kpi-card">
+            <span class="hn-kpi-label">ساز دوره</span>
+            <span class="hn-kpi-value" style="font-size:1.15rem;">@Model.InstrumentName</span>
+            <span class="hn-kpi-hint">سازگاری اتاق و ساز بررسی می‌شود</span>
+        </div>
+        <div class="hn-kpi-card">
+            <span class="hn-kpi-label">جلسات باقی‌مانده</span>
+            <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.RemainingSessions)</span>
+            <span class="hn-kpi-hint">الگوی ثابت هفتگی</span>
+        </div>
+    </div>
+
+    @if (Model.ActiveSchedule is not null)
+    {
+        var cur = Model.ActiveSchedule;
+        <div class="hn-alert hn-alert-warning" style="margin-bottom:18px;">
+            <strong>برنامه هفتگی فعال فعلی شما:</strong>
+            هر هفته <strong>@cur.DayOfWeekName</strong> ساعت
+            <strong>@PersianTextHelper.ToPersianDigits(cur.StartTime.ToString("HH:mm")) تا @PersianTextHelper.ToPersianDigits(cur.EndTime.ToString("HH:mm"))</strong>
+            با استاد <strong>@cur.TeacherName</strong> (شروع از @cur.StartDateJalali).
+            در صورت ثبت زمان جدید در این صفحه، برنامه هفتگی جدید جایگزین برنامه قبلی خواهد شد.
+        </div>
+    }
+
+    <div id="weekly-select-root"
+         data-teacher="@Model.TeacherName"
+         data-instrument="@Model.InstrumentName"
+         data-today="@Model.TodayJalali"
+         data-anchor="@Model.AnchorJalali">
+
+        <section class="hn-card" style="margin-bottom:20px;">
+            <div class="hn-cal-toolbar">
+                <div class="hn-actions-row">
+                    <button type="button" class="hn-btn hn-btn-outline hn-btn-sm" id="ws-prev-week-btn" @(Model.CanGoPrevWeek ? null : "disabled")>◀ هفته قبل</button>
+                    <button type="button" class="hn-btn hn-btn-warm hn-btn-sm" id="ws-current-week-btn">هفته جاری</button>
+                    <button type="button" class="hn-btn hn-btn-outline hn-btn-sm" id="ws-next-week-btn">هفته بعد ▶</button>
+                </div>
+                <strong id="ws-week-title" style="color:var(--hn-espresso);">@Model.WeekTitle</strong>
+            </div>
+
+            <div class="hn-ws-week-grid" id="ws-week-days"></div>
+        </section>
+
+        <div class="hn-grid-2">
+            <section class="hn-card">
+                <div class="hn-card-head">
+                    <h2 class="hn-card-title">۲. ساعت‌های آزاد روز انتخاب‌شده</h2>
+                    <span class="hn-badge hn-badge--pending" id="ws-selected-day-badge">ابتدا یک روز را انتخاب کنید</span>
+                </div>
+
+                <div id="ws-slots-grid" class="hn-slot-grid">
+                    <div class="hn-empty" style="grid-column:1/-1;">لطفاً یکی از روزهای دارای ظرفیت در تقویم هفتگی بالا را انتخاب کنید.</div>
+                </div>
+            </section>
+
+            <section class="hn-card">
+                <div class="hn-card-head">
+                    <h2 class="hn-card-title">۳. خلاصه برنامه هفتگی و ثبت نهایی</h2>
+                </div>
+
+                <div id="ws-summary-box" class="hn-req-summary-box" style="margin-bottom:14px;">
+                    <div class="hn-empty" style="padding:14px;">پس از انتخاب روز و ساعت، جزئیات برنامه هفتگی کلاس شما در اینجا نمایش داده می‌شود.</div>
+                </div>
+
+                <div class="hn-ws-notice-box">
+                    کلاس شما هر هفته در روز و ساعت انتخاب‌شده برگزار خواهد شد.
+                </div>
+
+                <button type="button" id="ws-confirm-btn" class="hn-btn hn-btn-primary" style="width:100%;" disabled>
+                    ثبت برنامه هفتگی کلاس
+                </button>
+            </section>
+        </div>
+    </div>
+
+    <script type="application/json" id="ws-initial-week">
+        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase }))
+    </script>
+
+    @section Scripts {
+        <script src="~/js/student-booking.js" asp-append-version="true" defer></script>
+    }
+}

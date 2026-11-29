@@ -1,0 +1,316 @@
+/* ==========================================================================
+   HamNava Minimalist Login Experience (Mobile-First)
+   Split 50/50 organic curved studio piano artwork + warm cream auth section
+   ========================================================================== */
+
+.login-page {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100dvh;
+    width: 100%;
+    background: radial-gradient(circle at 80% 15%, #FFF9F2 0%, var(--auth-bg) 56%, #EAD4BF 100%);
+    color: var(--auth-text);
+    overflow-x: clip;
+    display: flex;
+    flex-direction: column;
+}
+
+.login-svg-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+/* Subtle Musical Staff Decorations */
+.login-staff-decor {
+    position: fixed;
+    pointer-events: none;
+    z-index: 1;
+    color: var(--auth-accent);
+    opacity: 0.24;
+    display: none;
+}
+
+.login-staff-decor--top {
+    top: 96px;
+    right: -12px;
+    width: 340px;
+}
+
+.login-staff-decor--bottom {
+    bottom: 24px;
+    right: -10px;
+    width: 300px;
+    opacity: 0.18;
+}
+
+/* Bottom Organic Dual-Tone Wave */
+.login-bottom-wave {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: clamp(32px, 5.2vh, 58px);
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Main Responsive Shell (Mobile-First: Artwork Header Top, Form Centered Below) */
+.login-shell {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ==========================================================================
+   Artwork Pane — Mobile Compact Header -> Desktop 50% Organic Curve
+   ========================================================================== */
+.login-artwork-pane {
+    position: relative;
+    order: 1;
+    width: 100%;
+    height: clamp(192px, 27vh, 232px);
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.login-artwork-frame {
+    width: 100%;
+    height: 100%;
+    position: relative;
+}
+
+.login-artwork-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 22% 48%;
+    display: block;
+}
+
+.login-artwork-tint {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        180deg,
+        rgba(72, 40, 23, 0.08) 0%,
+        rgba(72, 40, 23, 0.04) 60%,
+        rgba(244, 227, 211, 0.22) 100%
+    );
+    pointer-events: none;
+}
+
+.login-mobile-curve {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    width: 100%;
+    height: 36px;
+    display: block;
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   Authentication Pane — Prioritized & Centered
+   ========================================================================== */
+.login-auth-pane {
+    position: relative;
+    order: 2;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 20px 68px;
+}
+
+.login-auth-box {
+    width: 100%;
+    max-width: 410px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: authStepEnter 0.45s var(--auth-ease) both;
+}
+
+/* Brand Header: Treble Clef + هم نوا + باهم بنوازیم */
+.login-brand-header {
+    width: 100%;
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.login-clef-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    max-width: 240px;
+    margin: 0 auto 10px;
+}
+
+.login-hairline {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(183, 138, 101, 0.7) 0%, transparent 100%);
+}
+
+.login-hairline--left {
+    background: linear-gradient(270deg, rgba(183, 138, 101, 0.7) 0%, transparent 100%);
+}
+
+.login-clef-icon {
+    display: inline-block;
+    width: 28px;
+    height: 46px;
+    background-color: var(--auth-primary);
+    -webkit-mask-image: url('/assets/media/img/treble-clef.png');
+    mask-image: url('/assets/media/img/treble-clef.png');
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    flex-shrink: 0;
+}
+
+.login-brand-name {
+    margin: 0 0 6px;
+    font-size: clamp(2.05rem, 6vw, 2.55rem);
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--auth-text);
+    letter-spacing: -0.01em;
+}
+
+.login-brand-slogan {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 500;
+    color: var(--auth-secondary);
+}
+
+/* Subtle Trust Footer */
+.login-trust-note {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    margin-top: 26px;
+    opacity: 0.8;
+}
+
+.login-trust-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--auth-secondary);
+    white-space: nowrap;
+}
+
+.login-trust-text svg {
+    width: 15px;
+    height: 15px;
+    color: var(--auth-primary);
+}
+
+/* ==========================================================================
+   Tablet Adaptation (>= 640px)
+   ========================================================================== */
+@media (min-width: 640px) {
+    .login-artwork-pane {
+        height: clamp(205px, 26vh, 250px);
+    }
+
+    .login-auth-pane {
+        padding: 24px 32px 72px;
+    }
+
+    .login-auth-box {
+        max-width: 428px;
+    }
+
+    .login-staff-decor {
+        display: block;
+    }
+}
+
+/* ==========================================================================
+   Desktop 50/50 Split Layout (>= 960px)
+   ========================================================================== */
+@media (min-width: 960px) {
+    .login-shell {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        min-height: 100vh;
+        min-height: 100dvh;
+    }
+
+    /* RTL: Column 1 (right) = Auth, Column 2 (left) = Piano Artwork */
+    .login-auth-pane {
+        order: 1;
+        padding: 116px clamp(32px, 5vw, 72px) 72px;
+    }
+
+    .login-brand-header {
+        margin-bottom: 34px;
+    }
+
+    .login-artwork-pane {
+        order: 2;
+        height: 100%;
+        min-height: 100dvh;
+        overflow: visible;
+        display: flex;
+        align-items: stretch;
+    }
+
+    .login-mobile-curve {
+        display: none;
+    }
+
+    .login-artwork-frame {
+        width: 100%;
+        height: 100%;
+        clip-path: url(#login-piano-curve-clip);
+        -webkit-clip-path: url(#login-piano-curve-clip);
+        filter: drop-shadow(0 18px 36px rgba(72, 40, 23, 0.16));
+    }
+
+    .login-artwork-img {
+        object-position: 18% center;
+    }
+
+    .login-artwork-tint {
+        background: linear-gradient(
+            120deg,
+            rgba(72, 40, 23, 0.05) 0%,
+            rgba(72, 40, 23, 0.16) 100%
+        );
+    }
+
+    .login-bottom-wave {
+        height: clamp(50px, 7.5vh, 84px);
+    }
+
+    .login-staff-decor--top {
+        width: 420px;
+        top: 98px;
+        right: -8px;
+    }
+
+    .login-staff-decor--bottom {
+        width: 360px;
+        bottom: 42px;
+        right: -12px;
+    }
+}

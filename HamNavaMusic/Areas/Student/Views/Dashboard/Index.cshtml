@@ -1,0 +1,117 @@
+@model HamNavaMusic.Application.Interfaces.StudentOverviewDto
+@using HamNavaMusic.Domain.Entities
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "داشبورد هنرجو";
+    ViewData["SectionTitle"] = "داشبورد هنرجو";
+    ViewData["ActiveMenu"] = "dashboard";
+    var ctx = Model.BookingContext;
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>هم‌نوا</span><span>/</span><span>پورتال هنرجو</span></div>
+        <h1 class="hn-page-title">سلام @User.Identity?.Name — مسیر یادگیری موسیقی شما</h1>
+        <p class="hn-page-subtitle">مشاهده برنامه کلاس‌ها، انتخاب زمان از برنامه استاد فعلی و ثبت درخواست‌های آموزشی</p>
+    </div>
+
+    <div class="hn-actions-row">
+        <a asp-area="Student" asp-controller="Dashboard" asp-action="SelectTime" class="hn-btn hn-btn-primary">انتخاب زمان کلاس</a>
+        <a asp-area="" asp-controller="Requests" asp-action="Index" class="hn-btn hn-btn-outline">درخواست غیبت / جابه‌جایی</a>
+    </div>
+</div>
+
+<div class="hn-grid-kpi">
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">استاد فعلی شما</span>
+        <span class="hn-kpi-value" style="font-size:1.15rem;">@(ctx.HasActiveEnrollment ? ctx.TeacherName : "تخصیص نیافته")</span>
+        <span class="hn-kpi-hint">ساز: @(ctx.InstrumentName ?? "—")</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">جلسات باقی‌مانده دوره</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(ctx.RemainingSessions)</span>
+        <span class="hn-kpi-hint">تعداد جلسات قابل استفاده</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">سهمیه غیبت موجه</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits($"{Math.Max(0, ctx.MaxAuthorizedAbsences - ctx.UsedAuthorizedAbsences)} از {ctx.MaxAuthorizedAbsences}")</span>
+        <span class="hn-kpi-hint">باقیمانده در این دوره</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">سهمیه تغییر زمان</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits($"{Math.Max(0, ctx.MaxReschedules - ctx.UsedReschedules)} از {ctx.MaxReschedules}")</span>
+        <span class="hn-kpi-hint">باقیمانده در این دوره</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">جلسات حضور ثبت‌شده</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.PresentCount)</span>
+        <span class="hn-kpi-hint">درخواست‌های باز: @PersianTextHelper.ToPersianDigits(Model.PendingRequestsCount)</span>
+    </div>
+</div>
+
+<div class="hn-grid-2">
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">کلاس‌های پیشِ‌رو</h2>
+            <a asp-area="" asp-controller="Calendar" asp-action="Index" class="hn-btn hn-btn-outline hn-btn-sm">تقویم کامل</a>
+        </div>
+        @if (!ctx.UpcomingSessions.Any())
+        {
+            <div class="hn-empty">
+                جلسه پیشِ‌رویی رزرو نشده است.
+                <div style="margin-top:10px;">
+                    <a asp-area="Student" asp-controller="Dashboard" asp-action="SelectTime" class="hn-btn hn-btn-primary hn-btn-sm">رزرو زمان کلاس</a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="hn-table-wrap">
+                <table class="hn-table">
+                    <thead><tr><th>تاریخ جلالی</th><th>روز</th><th>ساعت</th><th>استاد</th><th>اتاق</th></tr></thead>
+                    <tbody>
+                        @foreach (var s in ctx.UpcomingSessions)
+                        {
+                            <tr>
+                                <td><strong>@s.JalaliDate</strong></td>
+                                <td>@s.DayOfWeekName</td>
+                                <td>@PersianTextHelper.ToPersianDigits($"{s.StartTime:HH:mm} - {s.EndTime:HH:mm}")</td>
+                                <td>@s.TeacherName</td>
+                                <td>@(s.RoomName ?? "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">وضعیت درخواست‌های اخیر</h2>
+            <a asp-area="" asp-controller="Requests" asp-action="Index" class="hn-btn hn-btn-outline hn-btn-sm">همه درخواست‌ها</a>
+        </div>
+        @if (!Model.RecentRequests.Any())
+        {
+            <div class="hn-empty">هنوز درخواستی ثبت نکرده‌اید.</div>
+        }
+        else
+        {
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                @foreach (var r in Model.RecentRequests)
+                {
+                    <div style="padding:12px; border-radius:12px; border:1px solid var(--hn-border); background:var(--hn-surface-solid);">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <strong>@r.RequestTypeLabel</strong>
+                            <span class="hn-badge @(r.Status == StudentRequestStatus.Completed ? "hn-badge--present" : r.Status == StudentRequestStatus.Rejected ? "hn-badge--unauth-abs" : "hn-badge--pending")">@r.StatusLabel</span>
+                        </div>
+                        <div style="font-size:0.80rem; color:var(--hn-text-muted); margin-top:4px;">جلسه: @r.OriginalJalaliDate</div>
+                        <div style="font-size:0.80rem; margin-top:4px;">@r.Reason</div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+</div>

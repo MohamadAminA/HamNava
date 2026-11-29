@@ -1,17 +1,28 @@
+using System.Globalization;
 using System.Security.Claims;
-using HamNavaMusic.Models.Entities;
-using HamNavaMusic.Models.ViewModels;
-using HamNavaMusic.Services;
+using HamNavaMusic.Domain.Entities;
+using HamNavaMusic.Application.Configuration;
+using HamNavaMusic.Application.ViewModels;
+using HamNavaMusic.Application.Common;
+using HamNavaMusic.Application.Interfaces;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace HamNavaMusic.Controllers;
 
-public class AccountController(IAuthService authService) : Controller
+public class AccountController(
+    IAuthService authService,
+    ISchedulingService schedulingService,
+    IJalaliDateService jalali,
+    IOptions<SmsSettings> smsSettings) : Controller
 {
     private readonly IAuthService _authService = authService;
+    private readonly ISchedulingService _schedulingService = schedulingService;
+    private readonly IJalaliDateService _jalali = jalali;
+    private readonly SmsSettings _smsSettings = smsSettings.Value;
 
     [HttpGet]
     public IActionResult Login()
@@ -19,6 +30,7 @@ public class AccountController(IAuthService authService) : Controller
         if (User.Identity?.IsAuthenticated == true)
             return Redirect(GetPanelUrlForCurrentUser());
 
+        ViewData["SmsEnabled"] = _smsSettings.Enabled;
         return View();
     }
 
@@ -51,9 +63,13 @@ public class AccountController(IAuthService authService) : Controller
             });
         }
 
+        if (!result.RequiresOtp)
+            return await CompletePhoneAuthenticationAsync(result.NormalizedPhone, result.NeedsRegistration, result.User, result.Message, requiresOtp: false);
+
         return Ok(new
         {
             success = true,
+            requiresOtp = true,
             phoneNumber = result.NormalizedPhone,
             isExistingUser = result.IsExistingUser,
             cooldownSeconds = result.CooldownSeconds,
@@ -86,27 +102,40 @@ public class AccountController(IAuthService authService) : Controller
             });
         }
 
-        if (result.NeedsRegistration)
+        return await CompletePhoneAuthenticationAsync(result.NormalizedPhone, result.NeedsRegistration, result.User, result.Message, requiresOtp: true);
+    }
+
+    private async Task<IActionResult> CompletePhoneAuthenticationAsync(
+        string normalizedPhone,
+        bool needsRegistration,
+        User? user,
+        string message,
+        bool requiresOtp)
+    {
+        if (needsRegistration)
         {
-            var token = _authService.CreateRegistrationToken(result.NormalizedPhone);
+            var token = _authService.CreateRegistrationToken(normalizedPhone);
             return Ok(new
             {
                 success = true,
+                requiresOtp,
                 needsRegistration = true,
-                phoneNumber = result.NormalizedPhone,
+                phoneNumber = normalizedPhone,
                 registrationToken = token,
                 redirectUrl = Url.Action(nameof(Register), new { token }),
-                message = result.Message
+                message
             });
         }
 
-        await SignInUserAsync(result.User!);
+        await SignInUserAsync(user!);
         return Ok(new
         {
             success = true,
+            requiresOtp,
             needsRegistration = false,
-            redirectUrl = GetPanelUrlForRole(result.User!.Role),
-            message = result.Message
+            phoneNumber = normalizedPhone,
+            redirectUrl = GetPanelUrlForRole(user!.Role),
+            message
         });
     }
 
@@ -198,14 +227,114 @@ public class AccountController(IAuthService authService) : Controller
 
     [Authorize(Roles = nameof(UserRole.Student))]
     [HttpGet]
-    public async Task<IActionResult> SelectClassTime(CancellationToken ct)
+    public async Task<IActionResult> SelectClassTime(
+        int? enrollmentId = null,
+        int? year = null,
+        int? month = null,
+        string? date = null,
+        CancellationToken ct = default)
     {
         var userId = GetCurrentUserId();
-        var slots = await _authService.GetAvailableClassTimesAsync(userId, ct);
-        return View(new SelectClassTimeViewModel
+        DateOnly? parsedDate = DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+            ? d
+            : null;
+
+        var vm = await _schedulingService.BuildSelectClassTimePageAsync(userId, enrollmentId, year, month, parsedDate, ct);
+        return View(vm);
+    }
+
+    [Authorize(Roles = nameof(UserRole.Student))]
+    [HttpGet]
+    public async Task<IActionResult> GetClassTimeCalendarMonth(
+        int year,
+        int month,
+        int? enrollmentId = null,
+        string? selectedDate = null,
+        CancellationToken ct = default)
+    {
+        var userId = GetCurrentUserId();
+        DateOnly? requestedDate = DateOnly.TryParseExact(selectedDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+            ? d
+            : null;
+
+        var calendar = await _schedulingService.GetStudentCalendarMonthAsync(userId, year, month, enrollmentId, requestedDate, ct);
+
+        var activeDayIso = calendar.Days.FirstOrDefault(day => day.IsCurrentMonth && day.IsSelected)?.GregorianDateIso
+                           ?? calendar.FirstAvailableDateIso;
+
+        StudentDaySlotsResponseDto? daySlots = null;
+        if (!string.IsNullOrEmpty(activeDayIso)
+            && DateOnly.TryParseExact(activeDayIso, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var activeDate))
         {
-            SelectedClassTimeId = slots.FirstOrDefault(s => s.IsSelected)?.Id,
-            Slots = slots
+            foreach (var day in calendar.Days)
+                day.IsSelected = day.IsCurrentMonth && day.GregorianDateIso == activeDayIso;
+
+            daySlots = await _schedulingService.GetStudentDayTwentyMinuteSlotsAsync(userId, activeDate, enrollmentId, ct);
+        }
+
+        return Ok(new
+        {
+            success = true,
+            calendar,
+            selectedDateIso = daySlots?.DateIso,
+            selectedDateLongFa = daySlots?.DateLongFa,
+            dayMessage = daySlots?.Message,
+            slots = daySlots?.Slots ?? []
+        });
+    }
+
+    [Authorize(Roles = nameof(UserRole.Student))]
+    [HttpGet]
+    public async Task<IActionResult> GetDayTimeSlots(string date, int? enrollmentId = null, CancellationToken ct = default)
+    {
+        if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDate)
+            && !_jalali.TryParseJalali(date, out parsedDate))
+        {
+            return BadRequest(new { success = false, message = "تاریخ انتخاب‌شده معتبر نیست." });
+        }
+
+        var response = await _schedulingService.GetStudentDayTwentyMinuteSlotsAsync(GetCurrentUserId(), parsedDate, enrollmentId, ct);
+        return Ok(response);
+    }
+
+    [Authorize(Roles = nameof(UserRole.Student))]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> BookClassTime([FromBody] BookTwentyMinuteClassTimeRequestDto req, CancellationToken ct)
+    {
+        if (!DateOnly.TryParseExact(req.SelectedDateIso, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDate))
+            return BadRequest(new { success = false, isConflict = false, message = "لطفاً ابتدا یک روز معتبر را از تقویم انتخاب کنید." });
+
+        var normalizedTime = PhoneNumberNormalizer.ToEnglishDigits(req.SelectedStartTime).Trim();
+        if (!TimeOnly.TryParseExact(normalizedTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedStart))
+            return BadRequest(new { success = false, isConflict = false, message = "لطفاً یک بازه ۲۰ دقیقه‌ای معتبر انتخاب کنید." });
+
+        var result = await _schedulingService.BookStudentTwentyMinuteClassTimeAsync(
+            GetCurrentUserId(),
+            parsedDate,
+            parsedStart,
+            req.EnrollmentId,
+            skip: false,
+            ct);
+
+        if (!result.Success)
+        {
+            var payload = new
+            {
+                success = false,
+                isConflict = result.IsConflict,
+                message = result.Message
+            };
+            return result.IsConflict ? Conflict(payload) : BadRequest(payload);
+        }
+
+        TempData["SuccessMessage"] = result.Message;
+        return Ok(new
+        {
+            success = true,
+            message = result.Message,
+            sessionId = result.SessionId,
+            redirectUrl = Url.Action("Index", "Student")
         });
     }
 
@@ -215,16 +344,43 @@ public class AccountController(IAuthService authService) : Controller
     public async Task<IActionResult> SelectClassTime(SelectClassTimeViewModel model, string? actionType, CancellationToken ct)
     {
         var userId = GetCurrentUserId();
-        var skip = actionType == "skip";
-        var result = await _authService.SaveStudentClassTimeAsync(userId, model.SelectedClassTimeId, skip, ct);
+        var skip = string.Equals(actionType, "skip", StringComparison.OrdinalIgnoreCase);
+
+        DateOnly? parsedDate = DateOnly.TryParseExact(model.SelectedDateIso, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+            ? d
+            : null;
+        var normalizedTime = PhoneNumberNormalizer.ToEnglishDigits(model.SelectedStartTime).Trim();
+        TimeOnly? parsedStart = TimeOnly.TryParseExact(normalizedTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)
+            ? t
+            : null;
+
+        var result = await _schedulingService.BookStudentTwentyMinuteClassTimeAsync(
+            userId,
+            parsedDate,
+            parsedStart,
+            model.EnrollmentId,
+            skip,
+            ct);
+
         if (!result.Success)
         {
+            int? targetYear = null;
+            int? targetMonth = null;
+            if (parsedDate.HasValue)
+            {
+                var j = _jalali.ToJalali(parsedDate.Value);
+                targetYear = j.Year;
+                targetMonth = j.Month;
+            }
+
+            var reloaded = await _schedulingService.BuildSelectClassTimePageAsync(userId, model.EnrollmentId, targetYear, targetMonth, parsedDate, ct);
+            reloaded.ErrorMessage = result.Message;
             ModelState.AddModelError(string.Empty, result.Message);
-            model.Slots = await _authService.GetAvailableClassTimesAsync(userId, ct);
-            return View(model);
+            return View(reloaded);
         }
 
-        return RedirectToAction("Index", "Student");
+        TempData["SuccessMessage"] = result.Message;
+        return RedirectToAction("Index", "Dashboard", new { area = "Student" });
     }
 
     [HttpPost]
@@ -264,15 +420,17 @@ public class AccountController(IAuthService authService) : Controller
 
     private string GetPanelUrlForCurrentUser()
     {
-        if (User.IsInRole(nameof(UserRole.Admin))) return Url.Action("Index", "Admin")!;
-        if (User.IsInRole(nameof(UserRole.Teacher))) return Url.Action("Index", "Teacher")!;
-        return Url.Action("Index", "Student")!;
+        if (User.IsInRole(nameof(UserRole.Admin))) return Url.Action("Index", "Dashboard", new { area = "Admin" })!;
+        if (User.IsInRole(nameof(UserRole.Teacher))) return Url.Action("Index", "Dashboard", new { area = "Teacher" })!;
+        if (User.IsInRole(nameof(UserRole.Referrer))) return Url.Action("Index", "Dashboard", new { area = "Referrer" })!;
+        return Url.Action("Index", "Dashboard", new { area = "Student" })!;
     }
 
     private string GetPanelUrlForRole(UserRole role) => role switch
     {
-        UserRole.Admin => Url.Action("Index", "Admin")!,
-        UserRole.Teacher => Url.Action("Index", "Teacher")!,
-        _ => Url.Action("Index", "Student")!
+        UserRole.Admin => Url.Action("Index", "Dashboard", new { area = "Admin" })!,
+        UserRole.Teacher => Url.Action("Index", "Dashboard", new { area = "Teacher" })!,
+        UserRole.Referrer => Url.Action("Index", "Dashboard", new { area = "Referrer" })!,
+        _ => Url.Action("Index", "Dashboard", new { area = "Student" })!
     };
 }

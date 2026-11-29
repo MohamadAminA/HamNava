@@ -1,6 +1,15 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var isHome = string.Equals(controller, "Home", StringComparison.OrdinalIgnoreCase)
+                 && string.Equals(action, "Index", StringComparison.OrdinalIgnoreCase);
+    var prefix = isHome ? string.Empty : "/";
+    var decorativeAttr = isHome ? "true" : null;
+}
+
 <header class="site-header">
     <nav class="header-capsule" aria-label="منوی اصلی">
-        <a href="/#hero" class="header-logo" aria-label="آکادمی موسیقی هم نوا">
+        <a href="@($"{prefix}#hero")" class="header-logo" data-decorative="@decorativeAttr" aria-label="آکادمی موسیقی هم نوا">
             <img src="/assets/media/logo/logo%20header.png"
                  alt="لوگوی آکادمی موسیقی هم نوا"
                  loading="eager"
@@ -9,22 +18,50 @@
         </a>
 
         <ul class="header-nav">
-            <li><a href="/#hero" class="nav-link">صفحه اصلی</a></li>
-            <li><a href="/#teachers" class="nav-link">اساتید</a></li>
-            <li><a href="/#students" class="nav-link">هنرجویان</a></li>
-            <li><a href="/#blog" class="nav-link">وبلاگ</a></li>
-            <li><a href="/#about" class="nav-link">درباره ما</a></li>
-            <li><a href="/#contact" class="nav-link">تماس با ما</a></li>
+            <li>
+                <a href="@(isHome ? "#hero" : "/")"
+                   class="nav-link @(isHome ? "nav-link--active" : null)"
+                   data-decorative="@decorativeAttr">صفحه اصلی</a>
+            </li>
+            <li>
+                <a href="@($"{prefix}#teachers")" class="nav-link" data-decorative="@decorativeAttr">اساتید</a>
+            </li>
+            <li>
+                <a href="@($"{prefix}#students")" class="nav-link" data-decorative="@decorativeAttr">هنرجویان</a>
+            </li>
+            <li>
+                <a href="@($"{prefix}#blog")" class="nav-link" data-decorative="@decorativeAttr">وبلاگ</a>
+            </li>
+            <li>
+                <a href="@($"{prefix}#about")" class="nav-link" data-decorative="@decorativeAttr">درباره ما</a>
+            </li>
+            <li>
+                <a href="@($"{prefix}#contact")" class="nav-link" data-decorative="@decorativeAttr">تماس با ما</a>
+            </li>
         </ul>
 
         <div class="header-actions">
             @if (User.Identity?.IsAuthenticated == true)
             {
-                <a href="/Account/Login" class="auth-pill">
-                    <span>@(User.Identity.Name ?? "حساب کاربری")</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2c0 .55.45 1 1 1h18c.55 0 1-.45 1-1v-2c0-3.33-6.67-5-10-5z" />
-                    </svg>
+                var fullName = string.IsNullOrWhiteSpace(User.Identity?.Name) ? "کاربر هم نوا" : User.Identity!.Name!.Trim();
+                var dashboardUrl = User.IsInRole("Admin")
+                    ? Url.Action("Index", "Dashboard", new { area = "Admin" })
+                    : User.IsInRole("Teacher")
+                        ? Url.Action("Index", "Dashboard", new { area = "Teacher" })
+                        : Url.Action("Index", "Dashboard", new { area = "Student" });
+                <a href="@dashboardUrl" class="auth-pill auth-pill--user" title="ورود به داشبورد">
+                    <span class="auth-pill-avatar" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2c0 .55.45 1 1 1h18c.55 0 1-.45 1-1v-2c0-3.33-6.67-5-10-5z" />
+                        </svg>
+                    </span>
+                    <span class="auth-pill-name">@fullName</span>
+                    <span class="auth-pill-badge">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 13h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zm0 8h6c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1zm10 0h6c.55 0 1-.45 1-1v-8c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zM13 4v4c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1z" />
+                        </svg>
+                        <span>داشبورد</span>
+                    </span>
                 </a>
             }
             else
@@ -36,6 +73,32 @@
                     </svg>
                 </a>
             }
+
+            <button type="button"
+                    class="mobile-menu-btn"
+                    id="header-mobile-menu-btn"
+                    data-decorative="@decorativeAttr"
+                    aria-expanded="false"
+                    aria-controls="header-mobile-drawer"
+                    aria-label="منو">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="4" y1="7" x2="20" y2="7" />
+                    <line x1="4" y1="12" x2="20" y2="12" />
+                    <line x1="4" y1="17" x2="20" y2="17" />
+                </svg>
+            </button>
         </div>
     </nav>
+
+    @if (!isHome)
+    {
+        <div id="header-mobile-drawer" class="header-mobile-drawer" hidden>
+            <a href="/" class="header-mobile-link">صفحه اصلی</a>
+            <a href="/#teachers" class="header-mobile-link">اساتید</a>
+            <a href="/#students" class="header-mobile-link">هنرجویان</a>
+            <a href="/#blog" class="header-mobile-link">وبلاگ</a>
+            <a href="/#about" class="header-mobile-link">درباره ما</a>
+            <a href="/#contact" class="header-mobile-link">تماس با ما</a>
+        </div>
+    }
 </header>

@@ -1,0 +1,36 @@
+<div id="step-otp" class="auth-step is-hidden">
+    <div class="auth-otp-header">
+        <h2 class="auth-otp-title">کد تأیید ارسال شد</h2>
+        <p class="auth-otp-desc">
+            کد ۴ رقمی به شماره
+            <strong id="otp-target-phone" class="auth-otp-phone" dir="ltr"></strong>
+            ارسال شد.
+        </p>
+        <button type="button" id="edit-phone-btn" class="auth-btn-link auth-edit-phone">
+            ویرایش شماره موبایل
+        </button>
+    </div>
+
+    <form id="otp-form" class="auth-form" novalidate>
+        <div class="otp-boxes" role="group" aria-label="کد تأیید ۴ رقمی">
+            <input type="text" inputmode="numeric" maxlength="4" class="otp-box" aria-label="رقم اول کد تأیید" autocomplete="one-time-code" />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="رقم دوم کد تأیید" />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="رقم سوم کد تأیید" />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="رقم چهارم کد تأیید" />
+        </div>
+
+        <div id="otp-error" class="auth-error auth-error--center" role="alert" aria-live="polite"></div>
+
+        <div class="auth-meta-row">
+            <button type="button" id="resend-otp-btn" class="auth-btn-link auth-countdown" disabled>
+                <span id="resend-btn-label">ارسال مجدد کد</span>
+                <span class="auth-spinner auth-spinner--inline is-hidden" aria-hidden="true"></span>
+            </button>
+        </div>
+
+        <button type="submit" id="otp-submit-btn" class="auth-btn-primary">
+            <span class="auth-btn-label">تأیید و ادامه</span>
+            <span class="auth-spinner is-hidden" aria-hidden="true"></span>
+        </button>
+    </form>
+</div>

@@ -1,0 +1,151 @@
+@model HamNavaMusic.Application.ViewModels.CalendarPageViewModel
+@using HamNavaMusic.Domain.Entities
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "تقویم جلالی و مدیریت جلسات";
+    ViewData["SectionTitle"] = "تقویم جلالی کلاس‌ها";
+    ViewData["ActiveMenu"] = "calendar";
+    var canManage = Model.CurrentRole is UserRole.Admin or UserRole.Teacher;
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>هم‌نوا</span><span>/</span><span>تقویم جلالی</span></div>
+        <h1 class="hn-page-title">تقویم جلالی کلاس‌ها و زمان‌بندی</h1>
+        <p class="hn-page-subtitle">
+            @(canManage
+                ? "نمایش روزانه، هفتگی، ماهانه و فهرست کلاس‌ها — برای جابه‌جایی سریع، کارت جلسه را به روز دیگر بکشید و رها کنید (Drag & Drop)."
+                : "مشاهده برنامه کلاسی شما در تقویم جلالی به همراه جزئیات جلسات")
+        </p>
+    </div>
+
+    @if (canManage)
+    {
+        <div class="hn-actions-row">
+            <button type="button" class="hn-btn hn-btn-primary" id="cal-create-open-btn">+ ایجاد کلاس خالی</button>
+        </div>
+    }
+</div>
+
+<section class="hn-card">
+    <div class="hn-cal-toolbar">
+        <div class="hn-actions-row">
+            <button type="button" class="hn-btn hn-btn-outline hn-btn-sm" id="cal-prev-btn">◀ قبلی</button>
+            <button type="button" class="hn-btn hn-btn-warm hn-btn-sm" id="cal-today-btn">امروز</button>
+            <button type="button" class="hn-btn hn-btn-outline hn-btn-sm" id="cal-next-btn">بعدی ▶</button>
+            <strong id="cal-period-title" style="margin-right:8px; color:var(--hn-espresso);">در حال بارگذاری...</strong>
+        </div>
+
+        <div class="hn-actions-row">
+            <div style="display:flex; align-items:center; gap:6px;">
+                <input type="text"
+                       id="cal-jump-date"
+                       class="hn-input hn-ltr"
+                       style="width:130px; min-height:36px;"
+                       value="@Model.SelectedJalaliDate"
+                       placeholder="1405/09/08"
+                       aria-label="پرش به تاریخ جلالی" />
+                <button type="button" class="hn-btn hn-btn-outline hn-btn-sm" id="cal-jump-btn">برو</button>
+            </div>
+
+            <div class="hn-segmented" role="tablist" aria-label="حالت نمایش تقویم">
+                <button type="button" data-cal-view="day" class="@(Model.InitialView == "day" ? "is-active" : "")">روز</button>
+                <button type="button" data-cal-view="week" class="@(Model.InitialView == "week" ? "is-active" : "")">هفته</button>
+                <button type="button" data-cal-view="month" class="@(Model.InitialView == "month" ? "is-active" : "")">ماه</button>
+                <button type="button" data-cal-view="list" class="@(Model.InitialView == "list" ? "is-active" : "")">فهرست</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="hn-form-grid" style="margin-bottom:16px;">
+        @if (Model.CurrentRole == UserRole.Admin)
+        {
+            <div class="hn-field">
+                <label class="hn-label">فیلتر استاد</label>
+                <select id="cal-filter-teacher" class="hn-select">
+                    <option value="">همه اساتید</option>
+                    @foreach (var t in Model.Filters.Teachers)
+                    {
+                        <option value="@t.Id">@t.Name</option>
+                    }
+                </select>
+            </div>
+        }
+
+        @if (canManage)
+        {
+            <div class="hn-field">
+                <label class="hn-label">فیلتر هنرجو</label>
+                <select id="cal-filter-student" class="hn-select">
+                    <option value="">همه هنرجویان</option>
+                    @foreach (var s in Model.Filters.Students)
+                    {
+                        <option value="@s.Id">@s.Name</option>
+                    }
+                </select>
+            </div>
+        }
+
+        <div class="hn-field">
+            <label class="hn-label">فیلتر ساز</label>
+            <select id="cal-filter-instrument" class="hn-select">
+                <option value="">همه سازها</option>
+                @foreach (var i in Model.Filters.Instruments)
+                {
+                    <option value="@i.Id">@i.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="hn-field">
+            <label class="hn-label">فیلتر وضعیت جلسه</label>
+            <select id="cal-filter-status" class="hn-select">
+                <option value="">همه وضعیت‌ها</option>
+                <option value="0">در انتظار ثبت</option>
+                <option value="1">حاضر</option>
+                <option value="2">غیبت موجه</option>
+                <option value="3">غیبت غیرموجه</option>
+                <option value="4">تعطیلی کلاس</option>
+                <option value="5">لغو جلسه</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Legend -->
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; font-size:0.75rem;">
+        <span class="hn-badge hn-badge--pending">در انتظار ثبت</span>
+        <span class="hn-badge hn-badge--present">حاضر</span>
+        <span class="hn-badge hn-badge--auth-abs">غیبت موجه</span>
+        <span class="hn-badge hn-badge--unauth-abs">غیبت غیرموجه</span>
+        <span class="hn-badge hn-badge--holiday">تعطیلی کلاس</span>
+        <span class="hn-badge hn-badge--cancelled">لغو جلسه</span>
+        @if (canManage)
+        {
+            <span class="hn-badge hn-badge--open">کلاس خالی</span>
+        }
+        <span class="hn-badge hn-badge--makeup">جلسه جبرانی</span>
+    </div>
+
+    <div id="cal-canvas"
+         data-role="@Model.CurrentRole"
+         data-can-manage="@(canManage ? "true" : "false")"
+         data-today="@Model.TodayJalali"
+         data-initial-date="@Model.SelectedJalaliDate"
+         data-initial-view="@Model.InitialView">
+    </div>
+</section>
+
+<script type="application/json" id="cal-lookup-data">
+    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new
+    {
+        teachers = Model.Filters.Teachers,
+        students = Model.Filters.Students,
+        instruments = Model.Filters.Instruments,
+        rooms = Model.Filters.Rooms
+    }, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase }))
+</script>
+
+@section Scripts {
+    <script src="~/js/calendar.js" asp-append-version="true" defer></script>
+}

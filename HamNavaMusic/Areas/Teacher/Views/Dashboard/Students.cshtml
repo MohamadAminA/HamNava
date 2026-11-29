@@ -1,0 +1,58 @@
+@model List<HamNavaMusic.Application.Interfaces.AdminEnrollmentListItemDto>
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "هنرجویان من";
+    ViewData["SectionTitle"] = "هنرجویان من";
+    ViewData["ActiveMenu"] = "students";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>پنل استاد</span><span>/</span><span>هنرجویان من</span></div>
+        <h1 class="hn-page-title">فهرست هنرجویان اختصاص‌یافته به شما</h1>
+        <p class="hn-page-subtitle">فقط هنرجویانی که دوره فعال نزد شما دارند نمایش داده می‌شوند.</p>
+    </div>
+</div>
+
+<section class="hn-card">
+    @if (!Model.Any())
+    {
+        <div class="hn-empty">در حال حاضر هنرجویی به شما تخصیص نیافته است.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr>
+                        <th>نام هنرجو</th>
+                        <th>شماره تماس</th>
+                        <th>ساز</th>
+                        <th>جلسات باقی‌مانده</th>
+                        <th>غیبت موجه استفاده‌شده</th>
+                        <th>جابه‌جایی استفاده‌شده</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model)
+                    {
+                        <tr>
+                            <td><strong>@e.StudentName</strong></td>
+                            <td class="hn-ltr">@e.StudentPhone</td>
+                            <td>@e.InstrumentName</td>
+                            <td>@PersianTextHelper.ToPersianDigits($"{e.RemainingSessions} از {e.TotalSessions}")</td>
+                            <td>@PersianTextHelper.ToPersianDigits($"{e.UsedAuthorizedAbsences} از {e.MaxAuthorizedAbsences}")</td>
+                            <td>@PersianTextHelper.ToPersianDigits($"{e.UsedReschedules} از {e.MaxReschedules}")</td>
+                            <td>
+                                <a asp-area="" asp-controller="Attendance" asp-action="Index" asp-route-studentId="@e.StudentId" class="hn-btn hn-btn-outline hn-btn-sm">سوابق جلسات</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

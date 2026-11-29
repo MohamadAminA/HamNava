@@ -1,0 +1,96 @@
+@model HamNavaMusic.Application.ViewModels.AccountSettingsViewModel
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "تنظیمات حساب کاربری";
+    ViewData["SectionTitle"] = "تنظیمات حساب کاربری";
+    ViewData["ActiveMenu"] = "account";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs">
+            <span>هم‌نوا</span>
+            <span>/</span>
+            <span>تنظیمات حساب کاربری</span>
+        </div>
+        <h1 class="hn-page-title">پروفایل و تنظیمات حساب</h1>
+        <p class="hn-page-subtitle">مدیریت اطلاعات هویتی، ایمیل و کد معرف اختصاصی شما</p>
+    </div>
+</div>
+
+<div class="hn-grid-2">
+    <div class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">اطلاعات شخصی</h2>
+            <span class="hn-badge hn-badge--present">@Model.RoleDisplayName</span>
+        </div>
+
+        <form asp-action="AccountSettings" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" style="color:#991B1B; font-size:0.85rem; margin-bottom:12px;"></div>
+
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label">شماره موبایل (غیرقابل تغییر)</label>
+                    <input value="@Model.PhoneNumber" class="hn-input hn-ltr" readonly />
+                </div>
+
+                <div class="hn-field">
+                    <label class="hn-label">کد معرف شما</label>
+                    <input value="@Model.ReferralCode" class="hn-input hn-ltr" readonly />
+                </div>
+
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="FirstName">نام</label>
+                    <input asp-for="FirstName" class="hn-input" required />
+                    <span asp-validation-for="FirstName" style="color:#991B1B; font-size:0.78rem;"></span>
+                </div>
+
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="LastName">نام خانوادگی</label>
+                    <input asp-for="LastName" class="hn-input" required />
+                    <span asp-validation-for="LastName" style="color:#991B1B; font-size:0.78rem;"></span>
+                </div>
+
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Email">ایمیل</label>
+                    <input asp-for="Email" type="email" class="hn-input hn-ltr" placeholder="name@example.com" />
+                    <span asp-validation-for="Email" style="color:#991B1B; font-size:0.78rem;"></span>
+                </div>
+
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Gender">جنسیت</label>
+                    <select asp-for="Gender" class="hn-select">
+                        <option value="0">ترجیح می‌دهم نگویم</option>
+                        <option value="1">خانم</option>
+                        <option value="2">آقا</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="hn-field" style="margin-top:14px;">
+                <label class="hn-label" asp-for="Bio">درباره من / توضیحات</label>
+                <textarea asp-for="Bio" class="hn-textarea" placeholder="توضیح کوتاه یا پیشینه موسیقی..."></textarea>
+            </div>
+
+            <div style="margin-top:16px;">
+                <button type="submit" class="hn-btn hn-btn-primary">ذخیره تغییرات پروفایل</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">امنیت و دسترسی</h2>
+        </div>
+        <p style="font-size:0.88rem; color:var(--hn-text-muted); line-height:1.8;">
+            ورود به حساب کاربری شما از طریق کد یک‌بارمصرف پیامکی (OTP) بر روی شماره موبایل ثبت‌شده انجام می‌شود.
+            تمامی عملیات حساس زمان‌بندی و حضور و غیاب به همراه نشانی نقش شما در تاریخچه سیستم ثبت می‌گردد.
+        </p>
+        <div style="margin-top:16px; padding:14px; border-radius:12px; background:var(--hn-surface-muted); border:1px solid var(--hn-border);">
+            <div style="font-weight:700; font-size:0.86rem; color:var(--hn-espresso);">کد دعوت اختصاصی هم‌نوا</div>
+            <div style="font-size:1.1rem; font-weight:700; color:var(--hn-teal-deep); margin-top:4px; direction:ltr; text-align:right;">@Model.ReferralCode</div>
+            <div style="font-size:0.78rem; color:var(--hn-text-muted); margin-top:4px;">این کد را می‌توانید با هنرجویان جدید به اشتراک بگذارید.</div>
+        </div>
+    </div>
+</div>

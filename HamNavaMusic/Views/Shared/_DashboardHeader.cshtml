@@ -1,0 +1,123 @@
+@model HamNavaMusic.Application.Interfaces.DashboardShellViewModel
+@{
+    var initials = string.IsNullOrWhiteSpace(Model.FullName) ? "هـ" : Model.FullName.Trim()[0].ToString();
+}
+<header class="hn-header">
+    <div class="hn-header-start">
+        <button type="button"
+                class="hn-menu-toggle"
+                id="hn-sidebar-toggle"
+                aria-label="باز کردن منو"
+                aria-expanded="false"
+                aria-controls="hn-sidebar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <line x1="4" y1="7" x2="20" y2="7"/>
+                <line x1="4" y1="12" x2="20" y2="12"/>
+                <line x1="4" y1="17" x2="20" y2="17"/>
+            </svg>
+        </button>
+
+        <a href="/" class="hn-brand-link" title="مشاهده صفحه اصلی هم‌نوا">
+            <img src="/assets/media/logo/logo%20header.png" alt="هم‌نوا" class="hn-brand-logo"/>
+            <div class="hn-brand-text">
+                <span class="hn-brand-name">آموزشگاه هم‌نوا</span>
+            </div>
+        </a>
+
+        <span class="hn-header-divider" aria-hidden="true"></span>
+        <span class="hn-section-title">@Model.SectionTitle</span>
+    </div>
+
+    <div class="hn-header-end">
+        <!-- Notifications -->
+        <div class="hn-dropdown-wrap">
+            <button type="button"
+                    class="hn-icon-btn"
+                    data-hn-dropdown="hn-notif-dropdown"
+                    aria-label="اعلان‌ها">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+                @if (Model.UnreadNotificationCount > 0)
+                {
+                    <span class="hn-badge-dot" id="hn-notif-badge">@HamNavaMusic.Application.Common.PersianTextHelper.ToPersianDigits(Model.UnreadNotificationCount)</span>
+                }
+            </button>
+
+            <div class="hn-dropdown" id="hn-notif-dropdown">
+                <div class="hn-dropdown-head">
+                    <span>اعلان‌ها</span>
+                    @if (Model.UnreadNotificationCount > 0)
+                    {
+                        <button type="button" class="hn-btn hn-btn-outline hn-btn-sm" id="hn-mark-all-read">خواندن همه</button>
+                    }
+                </div>
+
+                @if (!Model.Notifications.Any())
+                {
+                    <p style="font-size:0.82rem; color:var(--hn-text-muted); padding:10px 4px;">اعلان جدیدی ثبت نشده است.</p>
+                }
+                else
+                {
+                    <div class="hn-notif-list">
+                        @foreach (var n in Model.Notifications)
+                        {
+                            <a href="@(n.ActionUrl ?? "#")" class="hn-notif-item @(n.IsRead ? "" : "is-unread")">
+                                <div class="hn-notif-title">@n.Title</div>
+                                <div class="hn-notif-msg">@n.Message</div>
+                                <div class="hn-notif-time">@n.CreatedAtJalali</div>
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- User Account Menu -->
+        <div class="hn-dropdown-wrap">
+            <button type="button"
+                    class="hn-user-trigger"
+                    data-hn-dropdown="hn-user-dropdown"
+                    aria-label="منوی کاربری">
+                @if (!string.IsNullOrWhiteSpace(Model.AvatarPath))
+                {
+                    <img src="@Model.AvatarPath" alt="@Model.FullName" class="hn-avatar"/>
+                }
+                else
+                {
+                    <span class="hn-avatar" aria-hidden="true">@initials</span>
+                }
+                <div class="hn-user-meta">
+                    <span class="hn-user-name">@Model.FullName</span>
+                    <span class="hn-user-role">@Model.RoleDisplayName</span>
+                </div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </button>
+
+            <div class="hn-dropdown hn-dropdown--compact" id="hn-user-dropdown">
+                <div class="hn-dropdown-head">
+                    <div>
+                        <div style="font-size:0.86rem;">@Model.FullName</div>
+                        <div style="font-size:0.74rem; color:var(--hn-text-muted); font-weight:500;">@Model.PhoneNumber • @Model.RoleDisplayName</div>
+                    </div>
+                </div>
+
+                <a asp-area="" asp-controller="Dashboard" asp-action="AccountSettings" class="hn-menu-item">
+                    <span>تنظیمات حساب کاربری</span>
+                </a>
+                <a href="/" class="hn-menu-item">
+                    <span>بازگشت به وب‌سایت</span>
+                </a>
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" style="margin:0;">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="hn-menu-item hn-menu-item--danger">
+                        <span>خروج از حساب</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</header>

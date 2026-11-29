@@ -332,6 +332,86 @@ ol {
     flex-shrink: 0;
 }
 
+.auth-pill--user {
+    height: 40px;
+    padding: 4px 6px 4px 6px;
+    gap: 8px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #FBF3E4 0%, #EFE0C7 100%);
+    border: 1px solid rgba(200, 168, 142, 0.72);
+    box-shadow:
+        0 4px 14px rgba(0, 0, 0, 0.36),
+        inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.auth-pill--user:hover {
+    background: linear-gradient(135deg, #5A2C12 0%, #3C2111 100%);
+    color: var(--text-ivory);
+    border-color: var(--accent-beige);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48);
+    transform: translateY(-2px);
+}
+
+.auth-pill-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #A77B59 0%, #623115 100%);
+    color: var(--text-ivory);
+    box-shadow: inset 0 1px 2px rgba(255, 248, 224, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
+    flex-shrink: 0;
+    transition: background 0.5s ease, transform 0.5s var(--ease-smooth);
+}
+
+.auth-pill-avatar svg {
+    width: 15px;
+    height: 15px;
+}
+
+.auth-pill--user:hover .auth-pill-avatar {
+    background: linear-gradient(145deg, #F8EFDB 0%, #C8A88E 100%);
+    color: var(--text-auth-btn);
+    transform: scale(1.05);
+}
+
+.auth-pill-name {
+    max-width: 145px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding-inline: 2px;
+}
+
+.auth-pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 999px;
+    background: var(--bg-chocolate);
+    color: var(--text-ivory);
+    font-size: 0.74rem;
+    font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.16);
+    transition: background-color 0.5s ease, color 0.5s ease;
+}
+
+.auth-pill-badge svg {
+    width: 13px;
+    height: 13px;
+}
+
+.auth-pill--user:hover .auth-pill-badge {
+    background: var(--bg-cream-pill);
+    color: var(--text-auth-btn);
+}
+
 .mobile-menu-btn {
     display: none;
     align-items: center;
@@ -380,13 +460,11 @@ ol {
 .hero-scrim {
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-        270deg,
-        rgba(22, 11, 5, 0.88) 0%,
-        rgba(28, 15, 7, 0.68) 38%,
-        rgba(28, 15, 7, 0.22) 64%,
-        rgba(28, 15, 7, 0.05) 100%
-    );
+    background: linear-gradient(270deg,
+            rgba(22, 11, 5, 0.88) 0%,
+            rgba(28, 15, 7, 0.68) 38%,
+            rgba(28, 15, 7, 0.22) 64%,
+            rgba(28, 15, 7, 0.05) 100%);
 }
 
 .hero-inner {
@@ -741,11 +819,9 @@ ol {
 .about-photo-overlay {
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-        180deg,
-        rgba(25, 13, 6, 0) 48%,
-        rgba(25, 13, 6, 0.72) 100%
-    );
+    background: linear-gradient(180deg,
+            rgba(25, 13, 6, 0) 48%,
+            rgba(25, 13, 6, 0.72) 100%);
 }
 
 .about-photo-caption {
@@ -1070,7 +1146,7 @@ ol {
     box-shadow: var(--shadow-warm-lg);
 }
 
-.student-featured-card > img,
+.student-featured-card>img,
 .student-featured-video {
     width: 100%;
     height: 100%;
@@ -1079,18 +1155,16 @@ ol {
     transition: opacity 0.88s ease, transform 0.78s var(--ease-smooth);
 }
 
-.student-featured-card:hover > img {
+.student-featured-card:hover>img {
     transform: scale(1.015);
 }
 
 .student-featured-overlay {
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-        180deg,
-        rgba(38, 19, 8, 0.05) 35%,
-        rgba(38, 19, 8, 0.74) 100%
-    );
+    background: linear-gradient(180deg,
+            rgba(38, 19, 8, 0.05) 35%,
+            rgba(38, 19, 8, 0.74) 100%);
     pointer-events: none;
 }
 
@@ -1296,8 +1370,13 @@ ol {
 }
 
 @keyframes blogBorderOrbit {
-    from { stroke-dashoffset: 100; }
-    to { stroke-dashoffset: 0; }
+    from {
+        stroke-dashoffset: 100;
+    }
+
+    to {
+        stroke-dashoffset: 0;
+    }
 }
 
 .blog-card-img-wrap {
@@ -1841,8 +1920,8 @@ ol {
     position: relative;
     background: var(--bg-chocolate);
     color: var(--text-light);
-    padding: clamp(56px, 6.5vw, 88px) 0 clamp(36px, 4.5vw, 52px);
-    margin-top: 24px;
+    padding: clamp(20px, 6.5vw, 40px) 0 clamp(20px, 4.5vw, 30px);
+    margin-top: 0px;
 }
 
 .footer-wave-top {
@@ -1871,12 +1950,10 @@ ol {
 .footer-divider-line {
     width: 1px;
     height: 216px;
-    background: linear-gradient(
-        180deg,
-        rgba(244, 234, 211, 0) 0%,
-        rgba(244, 234, 211, 0.58) 50%,
-        rgba(244, 234, 211, 0) 100%
-    );
+    background: linear-gradient(180deg,
+            rgba(244, 234, 211, 0) 0%,
+            rgba(244, 234, 211, 0.58) 50%,
+            rgba(244, 234, 211, 0) 100%);
     align-self: center;
 }
 
@@ -2041,6 +2118,62 @@ ol {
     transform: translateX(-3px);
 }
 
+.footer-link-item--user {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px 5px 6px;
+    border-radius: 999px;
+    background: rgba(251, 240, 208, 0.1);
+    border: 1px solid rgba(200, 168, 142, 0.35);
+    color: var(--text-ivory);
+    opacity: 1;
+    margin-top: 2px;
+    transition: background-color 0.52s ease, border-color 0.52s ease, transform 0.58s var(--ease-smooth), box-shadow 0.52s ease;
+}
+
+.footer-link-item--user:hover {
+    background: rgba(248, 239, 219, 0.2);
+    border-color: var(--accent-beige);
+    color: #FFFFFF;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+}
+
+.footer-user-name {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.footer-user-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--bg-cream-pill);
+    color: var(--text-auth-btn);
+    font-size: 0.75rem;
+    font-weight: 700;
+    transition: background-color 0.5s ease, color 0.5s ease;
+}
+
+.footer-user-badge svg {
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
+    flex-shrink: 0;
+}
+
+.footer-link-item--user:hover .footer-user-badge {
+    background: var(--accent-caramel);
+    color: var(--text-ivory);
+}
+
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
@@ -2141,12 +2274,10 @@ ol {
     }
 
     .hero-scrim {
-        background: linear-gradient(
-            180deg,
-            rgba(22, 11, 5, 0.72) 0%,
-            rgba(22, 11, 5, 0.78) 55%,
-            rgba(22, 11, 5, 0.88) 100%
-        );
+        background: linear-gradient(180deg,
+                rgba(22, 11, 5, 0.72) 0%,
+                rgba(22, 11, 5, 0.78) 55%,
+                rgba(22, 11, 5, 0.88) 100%);
     }
 
     .hero-inner {
@@ -2350,6 +2481,28 @@ ol {
     .auth-pill {
         padding: 5px 10px;
         font-size: 0.72rem;
+    }
+
+    .auth-pill--user {
+        height: 36px;
+        padding: 3px 5px;
+        gap: 5px;
+    }
+
+    .auth-pill-avatar {
+        width: 24px;
+        height: 24px;
+    }
+
+    .auth-pill-name {
+        max-width: 82px;
+        font-size: 0.72rem;
+    }
+
+    .auth-pill-badge {
+        height: 26px;
+        padding: 0 8px;
+        font-size: 0.68rem;
     }
 
     .about-pills {

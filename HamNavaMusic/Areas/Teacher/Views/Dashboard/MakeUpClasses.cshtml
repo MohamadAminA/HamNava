@@ -1,0 +1,75 @@
+@model List<HamNavaMusic.Application.Interfaces.AttendanceSessionItemDto>
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "جلسات جبرانی";
+    ViewData["SectionTitle"] = "جلسات جبرانی";
+    ViewData["ActiveMenu"] = "makeups";
+    var originals = ViewData["EligibleOriginals"] as List<AttendanceSessionItemDto> ?? [];
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>پنل استاد</span><span>/</span><span>جلسات جبرانی</span></div>
+        <h1 class="hn-page-title">مدیریت جلسات جبرانی</h1>
+        <p class="hn-page-subtitle">پیگیری جلسات جبرانی ایجادشده و جلسات غیبت موجه / تعطیلی نیازمند جبران</p>
+    </div>
+    <a asp-area="" asp-controller="Calendar" asp-action="Index" class="hn-btn hn-btn-primary">تنظیم جلسه جبرانی از تقویم</a>
+</div>
+
+<div class="hn-grid-2">
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">جلسات واجد شرایط جبران (غیبت موجه / تعطیلی)</h2></div>
+        @if (!originals.Any())
+        {
+            <div class="hn-empty">جلسه‌ای با وضعیت غیبت موجه یا تعطیلی ثبت نشده است.</div>
+        }
+        else
+        {
+            <div class="hn-table-wrap">
+                <table class="hn-table">
+                    <thead><tr><th>تاریخ</th><th>هنرجو</th><th>ساز</th><th>وضعیت</th></tr></thead>
+                    <tbody>
+                        @foreach (var o in originals)
+                        {
+                            <tr>
+                                <td>@o.JalaliDate (@PersianTextHelper.ToPersianDigits(o.StartTime.ToString("HH:mm")))</td>
+                                <td>@o.StudentName</td>
+                                <td>@o.InstrumentName</td>
+                                <td><span class="hn-badge hn-badge--auth-abs">@o.AttendanceStatusLabel</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">جلسات جبرانی برنامه‌ریزی‌شده</h2></div>
+        @if (!Model.Any())
+        {
+            <div class="hn-empty">هنوز جلسه جبرانی ثبت نشده است.</div>
+        }
+        else
+        {
+            <div class="hn-table-wrap">
+                <table class="hn-table">
+                    <thead><tr><th>تاریخ</th><th>ساعت</th><th>هنرجو</th><th>وضعیت حضور</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in Model)
+                        {
+                            <tr>
+                                <td>@m.JalaliDate</td>
+                                <td>@PersianTextHelper.ToPersianDigits($"{m.StartTime:HH:mm} - {m.EndTime:HH:mm}")</td>
+                                <td>@m.StudentName</td>
+                                <td><span class="hn-badge hn-badge--makeup">@m.AttendanceStatusLabel</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

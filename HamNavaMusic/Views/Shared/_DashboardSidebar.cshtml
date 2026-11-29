@@ -1,0 +1,24 @@
+@model HamNavaMusic.Application.Interfaces.DashboardShellViewModel
+<aside class="hn-sidebar" id="hn-sidebar" aria-label="منوی اصلی داشبورد">
+    <nav class="hn-sidebar-nav">
+        @foreach (var item in Model.MenuItems)
+        {
+            var isActive = string.Equals(item.Key, Model.ActiveMenuKey, StringComparison.OrdinalIgnoreCase);
+            <a asp-area="@item.Area"
+               asp-controller="@item.Controller"
+               asp-action="@item.Action"
+               class="hn-nav-link @(isActive ? "is-active" : null)">
+                <span class="hn-nav-link-main">
+                    <svg class="hn-nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="@item.IconSvgPath"/>
+                    </svg>
+                    <span>@item.Title</span>
+                </span>
+                @if (item.BadgeCount.HasValue && item.BadgeCount.Value > 0)
+                {
+                    <span class="hn-nav-badge">@HamNavaMusic.Application.Common.PersianTextHelper.ToPersianDigits(item.BadgeCount.Value)</span>
+                }
+            </a>
+        }
+    </nav>
+</aside>

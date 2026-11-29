@@ -1,0 +1,795 @@
+/* ==========================================================================
+   HamNava Select Class Time — Persian Jalali Calendar & 20-Minute Slot Picker
+   Palette: #F4E3D3 (Cream), #FFF8F0 (Surface), #482817 (Primary Brown),
+            #70452F (Secondary), #B78A65 (Accent), #39251B (Text), #E2CDB9 (Border)
+   ========================================================================== */
+
+.sct-card {
+    max-width: 1080px;
+    padding: 24px 16px;
+}
+
+@media (min-width: 640px) {
+    .sct-card {
+        padding: 34px 32px;
+    }
+}
+
+@media (min-width: 960px) {
+    .sct-card {
+        padding: 38px 40px;
+    }
+}
+
+/* Header & Context Strip */
+.sct-header {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.sct-header-top {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.sct-header-top .auth-heading {
+    margin-bottom: 2px;
+}
+
+.sct-header-top .auth-subtext {
+    margin-bottom: 0;
+}
+
+.sct-context-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 18px;
+    padding: 14px 16px;
+    background: linear-gradient(135deg, #FFFFFF 0%, #FFF7EE 100%);
+    border: 1.5px solid var(--auth-border);
+    border-radius: 20px;
+}
+
+.sct-teacher-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.sct-teacher-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--auth-accent);
+    background-color: var(--auth-bg);
+    flex-shrink: 0;
+}
+
+.sct-teacher-avatar--initials {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: #FFF8F0;
+    background: linear-gradient(135deg, var(--auth-primary) 0%, var(--auth-secondary) 100%);
+}
+
+.sct-teacher-details {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.sct-teacher-name {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--auth-text);
+}
+
+.sct-meta-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.sct-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background-color: rgba(183, 138, 101, 0.14);
+    border: 1px solid var(--auth-border);
+    color: var(--auth-secondary);
+}
+
+.sct-chip--accent {
+    background-color: rgba(72, 40, 23, 0.08);
+    color: var(--auth-primary);
+}
+
+.sct-enrollment-picker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.sct-enrollment-label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--auth-secondary);
+    white-space: nowrap;
+}
+
+.sct-enrollment-select {
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--auth-border);
+    background-color: var(--auth-surface);
+    color: var(--auth-text);
+    font-size: 0.86rem;
+    font-weight: 600;
+    max-width: 100%;
+}
+
+/* Status & Alert Banners */
+.sct-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 13px 16px;
+    border-radius: 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.65;
+    margin-bottom: 18px;
+}
+
+.sct-alert--error {
+    background-color: #FDF1F0;
+    border: 1.5px solid #DF9A97;
+    color: #8F221F;
+}
+
+.sct-alert--success {
+    background-color: #EEF7F1;
+    border: 1.5px solid #96CCA6;
+    color: #1A572F;
+}
+
+.sct-alert--info {
+    background-color: #FAF2E8;
+    border: 1.5px solid var(--auth-border);
+    color: var(--auth-primary);
+}
+
+.sct-alert-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+/* Empty State when Student has no Assigned Teacher yet */
+.sct-empty-teacher {
+    padding: 28px 20px;
+    border-radius: 22px;
+    background-color: #FFFFFF;
+    border: 1.5px dashed var(--auth-accent);
+    text-align: center;
+    margin: 10px 0 6px;
+}
+
+.sct-empty-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background-color: rgba(183, 138, 101, 0.16);
+    color: var(--auth-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sct-empty-title {
+    margin: 0 0 8px;
+    font-size: 1.06rem;
+    font-weight: 700;
+    color: var(--auth-text);
+}
+
+.sct-empty-desc {
+    margin: 0 auto;
+    max-width: 520px;
+    font-size: 0.9rem;
+    line-height: 1.75;
+    color: var(--auth-text-muted);
+}
+
+/* Main Workspace: Mobile-First Stacked -> Desktop 2-Column */
+.sct-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+@media (min-width: 920px) {
+    .sct-workspace {
+        grid-template-columns: minmax(0, 1.14fr) minmax(0, 0.96fr);
+        gap: 24px;
+    }
+}
+
+.sct-panel {
+    background-color: #FFFFFF;
+    border: 1.5px solid var(--auth-border);
+    border-radius: 24px;
+    padding: 18px 14px;
+    box-shadow: 0 4px 16px rgba(72, 40, 23, 0.05);
+}
+
+@media (min-width: 640px) {
+    .sct-panel {
+        padding: 22px 20px;
+    }
+}
+
+/* Calendar Header & Month/Year Controls */
+.sct-cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.sct-cal-nav-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1.5px solid var(--auth-border);
+    background-color: var(--auth-surface);
+    color: var(--auth-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+
+.sct-cal-nav-btn:hover:not(:disabled) {
+    background-color: #F6E9DA;
+    border-color: var(--auth-accent);
+}
+
+.sct-cal-nav-btn:disabled {
+    opacity: 0.36;
+    cursor: not-allowed;
+}
+
+.sct-cal-nav-btn:focus-visible,
+.sct-month-select:focus-visible,
+.sct-day-btn:focus-visible,
+.sct-slot-btn:focus-visible {
+    outline: 2px solid var(--auth-primary);
+    outline-offset: 2px;
+}
+
+.sct-cal-title-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+
+.sct-month-select {
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--auth-border);
+    background-color: var(--auth-surface);
+    color: var(--auth-text);
+    font-size: 0.96rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+}
+
+.sct-today-btn {
+    min-height: 36px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--auth-border);
+    background-color: rgba(183, 138, 101, 0.14);
+    color: var(--auth-primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.18s ease;
+}
+
+.sct-today-btn:hover {
+    background-color: rgba(183, 138, 101, 0.25);
+}
+
+/* Calendar Weekdays & Grid */
+.sct-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 8px;
+}
+
+.sct-weekday {
+    text-align: center;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--auth-secondary);
+    padding: 4px 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (min-width: 480px) {
+    .sct-weekday {
+        font-size: 0.82rem;
+    }
+}
+
+.sct-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+    transition: opacity 0.18s ease;
+}
+
+@media (min-width: 480px) {
+    .sct-cal-grid {
+        gap: 7px;
+    }
+}
+
+.sct-cal-grid.is-loading {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.sct-day-cell {
+    min-width: 0;
+}
+
+.sct-day-btn {
+    position: relative;
+    width: 100%;
+    min-height: 48px;
+    padding: 5px 2px;
+    border-radius: 14px;
+    border: 1.5px solid transparent;
+    background-color: transparent;
+    color: var(--auth-text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+}
+
+@media (min-width: 480px) {
+    .sct-day-btn {
+        min-height: 58px;
+        padding: 6px 4px;
+        border-radius: 16px;
+    }
+}
+
+.sct-day-num {
+    font-size: 0.94rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.sct-day-sub {
+    font-size: 0.65rem;
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+@media (min-width: 480px) {
+    .sct-day-sub {
+        font-size: 0.7rem;
+    }
+}
+
+/* Day Status Variants */
+.sct-day-btn--out {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.sct-day-btn--past,
+.sct-day-btn--unavailable {
+    background-color: #FAF6F1;
+    border-color: rgba(226, 205, 185, 0.45);
+    color: rgba(57, 37, 27, 0.34);
+    cursor: not-allowed;
+}
+
+.sct-day-btn--full {
+    background-color: #F7EFE7;
+    border-color: #DEC8B4;
+    color: #8A654D;
+    cursor: not-allowed;
+}
+
+.sct-day-btn--full .sct-day-sub {
+    color: #A05B2E;
+}
+
+.sct-day-btn--available {
+    background-color: #F2FAF4;
+    border-color: #AEDAB9;
+    color: #1E5431;
+}
+
+.sct-day-btn--available .sct-day-sub {
+    color: #266A3E;
+}
+
+.sct-day-btn--available:hover:not(:disabled) {
+    background-color: #E3F5E8;
+    border-color: #6DBB85;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(38, 106, 62, 0.12);
+}
+
+.sct-day-btn--today {
+    box-shadow: inset 0 0 0 1.5px var(--auth-accent);
+}
+
+.sct-day-btn.is-selected {
+    background-color: var(--auth-primary) !important;
+    border-color: var(--auth-primary) !important;
+    color: #FFF8F0 !important;
+    box-shadow: 0 8px 18px rgba(72, 40, 23, 0.24) !important;
+    transform: translateY(-1px);
+}
+
+.sct-day-btn.is-selected .sct-day-sub {
+    color: #F4DFCA !important;
+}
+
+.sct-day-booking-dot {
+    position: absolute;
+    top: 5px;
+    left: 6px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--auth-accent);
+}
+
+.sct-day-btn.is-selected .sct-day-booking-dot {
+    background-color: #FFE5C7;
+}
+
+/* Color Legend */
+.sct-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--auth-border);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--auth-text-muted);
+}
+
+.sct-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.sct-legend-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    flex-shrink: 0;
+}
+
+.sct-legend-swatch--free {
+    background-color: #E3F5E8;
+    border-color: #7DC492;
+}
+
+.sct-legend-swatch--full {
+    background-color: #F7EFE7;
+    border-color: #D7BA9F;
+}
+
+.sct-legend-swatch--none {
+    background-color: #FAF6F1;
+    border-color: #E2CDB9;
+}
+
+.sct-legend-swatch--selected {
+    background-color: var(--auth-primary);
+    border-color: var(--auth-primary);
+}
+
+.sct-legend-swatch--slot-booked {
+    background-color: #F4ECE5;
+    border-color: #D7C2AE;
+}
+
+.sct-legend--slots {
+    margin-top: 14px;
+    padding-top: 12px;
+}
+
+/* 20-Minute Slots Column */
+.sct-slots-column {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.sct-slots-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.sct-slots-title {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--auth-text);
+}
+
+.sct-slots-date-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background-color: var(--auth-surface);
+    border: 1px solid var(--auth-border);
+    color: var(--auth-primary);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.sct-slots-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+@media (min-width: 520px) {
+    .sct-slots-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 920px) {
+    .sct-slots-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1060px) {
+    .sct-slots-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.sct-slot-btn {
+    width: 100%;
+    min-height: 58px;
+    padding: 10px 8px;
+    border-radius: 15px;
+    border: 1.5px solid transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.16s var(--auth-ease), box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.sct-slot-time {
+    font-size: 0.88rem;
+    font-weight: 700;
+    line-height: 1.3;
+    direction: rtl;
+}
+
+.sct-slot-status {
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+/* Slot States */
+.sct-slot-btn--available {
+    background-color: #EDF7F0;
+    border-color: #A6D7B4;
+    color: #1D5A32;
+}
+
+.sct-slot-btn--available:hover:not(:disabled) {
+    background-color: #DFF2E5;
+    border-color: #62B47C;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(29, 90, 50, 0.12);
+}
+
+.sct-slot-btn--booked {
+    background-color: #F4ECE5;
+    border-color: #E2D2C3;
+    color: #8B7364;
+    cursor: not-allowed;
+    opacity: 0.85;
+}
+
+.sct-slot-btn--booked .sct-slot-time {
+    text-decoration: line-through;
+    text-decoration-thickness: 1.2px;
+}
+
+.sct-slot-btn--yours {
+    background-color: #FBF1E4;
+    border-color: var(--auth-accent);
+    color: var(--auth-primary);
+    cursor: default;
+}
+
+.sct-slot-btn.is-selected {
+    background-color: var(--auth-primary) !important;
+    border-color: var(--auth-primary) !important;
+    color: #FFF8F0 !important;
+    box-shadow: 0 10px 22px rgba(72, 40, 23, 0.24) !important;
+    transform: translateY(-1px);
+}
+
+.sct-slot-btn.is-selected .sct-slot-status {
+    color: #F3D9BF;
+}
+
+.sct-slots-empty {
+    padding: 24px 16px;
+    text-align: center;
+    border-radius: 16px;
+    background-color: var(--auth-surface);
+    border: 1px dashed var(--auth-border);
+    color: var(--auth-text-muted);
+    font-size: 0.88rem;
+    line-height: 1.75;
+}
+
+/* Selection Summary Box */
+.sct-summary-card {
+    background: linear-gradient(155deg, #FFF9F1 0%, #F9ECDD 100%);
+    border: 1.5px solid var(--auth-border);
+    border-radius: 22px;
+    padding: 18px;
+}
+
+.sct-summary-card.has-selection {
+    border-color: var(--auth-accent);
+    box-shadow: 0 8px 22px rgba(72, 40, 23, 0.08);
+}
+
+.sct-summary-title {
+    margin: 0 0 10px;
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--auth-primary);
+}
+
+.sct-summary-placeholder {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.7;
+    color: var(--auth-text-muted);
+}
+
+.sct-summary-list {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.sct-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.88rem;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed rgba(183, 138, 101, 0.36);
+}
+
+.sct-summary-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.sct-summary-key {
+    color: var(--auth-text-muted);
+    font-weight: 500;
+}
+
+.sct-summary-val {
+    color: var(--auth-text);
+    font-weight: 700;
+    text-align: left;
+}
+
+.sct-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+@media (min-width: 520px) {
+    .sct-actions {
+        flex-direction: row-reverse;
+        align-items: center;
+        justify-content: space-between;
+    }
+}
+
+.sct-confirm-btn {
+    min-height: 52px;
+}
+
+@media (min-width: 520px) {
+    .sct-confirm-btn {
+        max-width: 240px;
+    }
+}
+
+.sct-skip-btn {
+    width: 100%;
+    text-align: center;
+}
+
+@media (min-width: 520px) {
+    .sct-skip-btn {
+        width: auto;
+    }
+}

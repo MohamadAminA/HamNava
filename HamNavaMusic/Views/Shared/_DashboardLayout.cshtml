@@ -1,0 +1,64 @@
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@inject IDashboardNavigationService NavService
+@{
+    var activeMenu = ViewData["ActiveMenu"]?.ToString() ?? "dashboard";
+    var pageTitle = ViewData["Title"]?.ToString() ?? "پنل هم‌نوا";
+    var sectionTitle = ViewData["SectionTitle"]?.ToString() ?? "داشبورد";
+    var shell = await NavService.BuildShellAsync(User, activeMenu, pageTitle, sectionTitle);
+}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@shell.PageTitle | آکادمی موسیقی هم‌نوا</title>
+    <link rel="icon" type="image/x-icon" href="~/assets/media/logo/favicon.ico" />
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    @Html.AntiForgeryToken()
+
+    @if (TempData["SuccessMessage"] is string okMsg)
+    {
+        <input type="hidden" id="hn-flash-success" value="@okMsg" />
+    }
+    @if (TempData["ErrorMessage"] is string errMsg)
+    {
+        <input type="hidden" id="hn-flash-error" value="@errMsg" />
+    }
+
+    <div class="hn-shell">
+        @await Html.PartialAsync("_DashboardHeader", shell)
+
+        <div class="hn-workspace">
+            @await Html.PartialAsync("_DashboardSidebar", shell)
+            <div class="hn-sidebar-backdrop" id="hn-sidebar-backdrop"></div>
+
+            <div class="hn-content-column">
+                <main class="hn-main" id="hn-main-content">
+                    @RenderBody()
+                </main>
+
+                @await Html.PartialAsync("_DashboardFooter")
+            </div>
+        </div>
+    </div>
+
+    <div class="hn-modal-backdrop" id="hn-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="hn-modal-title">
+        <div class="hn-modal">
+            <div class="hn-modal-head">
+                <h2 class="hn-card-title" id="hn-modal-title">جزئیات</h2>
+                <button type="button" class="hn-icon-btn" id="hn-modal-close" aria-label="بستن">✕</button>
+            </div>
+            <div id="hn-modal-body"></div>
+        </div>
+    </div>
+
+    <div class="hn-toast-stack" id="hn-toast-stack" aria-live="polite"></div>
+
+    <script src="~/js/dashboard.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -37,12 +37,38 @@ SECTION 1 — HEADER / NAVIGATION
         </ul>
 
         <div class="header-actions">
-            <a href="/Account/Login" class="auth-pill">
-                <span>ثبت نام / ورود</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2c0 .55.45 1 1 1h18c.55 0 1-.45 1-1v-2c0-3.33-6.67-5-10-5z"/>
-                </svg>
-            </a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                var fullName = string.IsNullOrWhiteSpace(User.Identity?.Name) ? "کاربر هم نوا" : User.Identity!.Name!.Trim();
+                var dashboardUrl = User.IsInRole("Admin")
+                    ? Url.Action("Index", "Dashboard", new { area = "Admin" })
+                    : User.IsInRole("Teacher")
+                        ? Url.Action("Index", "Dashboard", new { area = "Teacher" })
+                        : Url.Action("Index", "Dashboard", new { area = "Student" });
+                <a href="@dashboardUrl" class="auth-pill auth-pill--user" title="ورود به داشبورد">
+                    <span class="auth-pill-avatar" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2c0 .55.45 1 1 1h18c.55 0 1-.45 1-1v-2c0-3.33-6.67-5-10-5z"/>
+                        </svg>
+                    </span>
+                    <span class="auth-pill-name">@fullName</span>
+                    @* <span class="auth-pill-badge">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 13h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zm0 8h6c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1zm10 0h6c.55 0 1-.45 1-1v-8c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zM13 4v4c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1z" />
+                        </svg>
+                        <span>داشبورد</span>
+                    </span> *@
+                </a>
+            }
+            else
+            {
+                <a href="/Account/Login" class="auth-pill">
+                    <span>ثبت نام / ورود</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2c0 .55.45 1 1 1h18c.55 0 1-.45 1-1v-2c0-3.33-6.67-5-10-5z"/>
+                    </svg>
+                </a>
+            }
 
             <button type="button" class="mobile-menu-btn" data-decorative="true" aria-label="منو">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
@@ -724,7 +750,7 @@ SECTION 9 — CONTACT AND LOCATION
         <div class="contact-grid">
             <div class="contact-info-card">
                 <form class="contact-quick-form" id="contact-quick-form" novalidate>
-                    <h3 class="contact-form-heading">پیام سریع به هم نوا</h3>
+                    <h3 class="contact-form-heading">با ما در ارتباط باشید</h3>
 
                     <div class="contact-form-row">
                         <input type="text"
@@ -800,6 +826,10 @@ SECTION 10 — FOOTER
                     <h2 class="footer-brand-title">آکادمی موسیقی هم نوا</h2>
                 </div>
                 <p class="footer-brand-subtitle">آموزش حرفه‌ای موسیقی برای علاقه‌مندان</p>
+                <br/>
+                <p class="footer-address-text">
+                    خیابان چهارباغ پایین، بعد از بانک ملی، نرسیده به دروازه دولت، طبقه بالا پاساژ عبداللهی، واحد ۴
+                </p>
             </div>
 
             <div class="footer-divider-line" aria-hidden="true"></div>
@@ -807,9 +837,6 @@ SECTION 10 — FOOTER
             <div class="footer-col">
                 <h3 class="footer-col-title">ارتباط با ما</h3>
                 <div class="footer-contact-list">
-                    <p class="footer-address-text">
-                        خیابان چهارباغ پایین، بعد از بانک ملی، نرسیده به دروازه دولت، طبقه بالا پاساژ عبداللهی، واحد ۴
-                    </p>
                     <a href="tel:+989134569176" class="footer-contact-row">
                         <span class="ltr-num">0913 456 9176</span>
                         <svg viewBox="1344 3797 34 33" aria-hidden="true">
@@ -893,9 +920,32 @@ SECTION 10 — FOOTER
                     <li>
                         <a href="#students" class="footer-link-item" data-decorative="true">هنرجویان</a>
                     </li>
-                    <li>
-                        <a href="#auth" class="footer-link-item" data-decorative="true">ورود و ثبت نام</a>
-                    </li>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        var footerFullName = string.IsNullOrWhiteSpace(User.Identity?.Name) ? "کاربر هم نوا" : User.Identity!.Name!.Trim();
+                        var footerDashboardUrl = User.IsInRole("Admin")
+                            ? Url.Action("Index", "Dashboard", new { area = "Admin" })
+                            : User.IsInRole("Teacher")
+                                ? Url.Action("Index", "Dashboard", new { area = "Teacher" })
+                                : Url.Action("Index", "Dashboard", new { area = "Student" });
+                        <li>
+                            <a href="@footerDashboardUrl" class="footer-link-item footer-link-item--user" title="ورود به داشبورد">
+                                <span class="footer-user-name">@footerFullName</span>
+                                <span class="footer-user-badge">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M4 13h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zm0 8h6c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1zm10 0h6c.55 0 1-.45 1-1v-8c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zM13 4v4c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1z" />
+                                    </svg>
+                                    <span>داشبورد</span>
+                                </span>
+                            </a>
+                        </li>
+                    }
+                    else
+                    {
+                        <li>
+                            <a href="#auth" class="footer-link-item" data-decorative="true">ورود و ثبت نام</a>
+                        </li>
+                    }
                 </ul>
             </div>
         </div>

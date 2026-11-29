@@ -1,0 +1,177 @@
+@model HamNavaMusic.Application.ViewModels.AbsenceRequestPageViewModel
+@using HamNavaMusic.Domain.Entities
+@using HamNavaMusic.Application.Common
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "درخواست غیبت موجه";
+    ViewData["SectionTitle"] = "درخواست غیبت موجه";
+    ViewData["ActiveMenu"] = "requests-absence";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>هم‌نوا</span><span>/</span><span>درخواست غیبت موجه</span></div>
+        <h1 class="hn-page-title">درخواست غیبت موجه</h1>
+        <p class="hn-page-subtitle">
+            تاریخ ۴ جلسه هفتگی آینده شما در یک ماه پیشِ رو نمایش داده شده است. جلسات واجد شرایط را انتخاب کنید و درخواست غیبت موجه خود را ثبت نمایید. ثبت درخواست به معنای غیبت قطعی نیست و پس از بررسی استاد یا مدیر آموزشگاه نهایی می‌شود.
+        </p>
+    </div>
+</div>
+
+@if (Model.StudentContext is not null)
+{
+    var ctx = Model.StudentContext;
+    <div class="hn-grid-kpi">
+        <div class="hn-kpi-card">
+            <span class="hn-kpi-label">سهمیه غیبت موجه باقی‌مانده</span>
+            <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits($"{Math.Max(0, ctx.MaxAuthorizedAbsences - ctx.UsedAuthorizedAbsences)} از {ctx.MaxAuthorizedAbsences}")</span>
+        </div>
+        <div class="hn-kpi-card">
+            <span class="hn-kpi-label">حداقل مهلت اعلام پیش از کلاس</span>
+            <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.AbsenceNoticeDeadlineHours) ساعت</span>
+        </div>
+    </div>
+}
+
+<div class="hn-grid-2">
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">جلسات یک ماه آینده</h2>
+            <span class="hn-badge hn-badge--pending" id="abs-selected-count">۰ جلسه انتخاب‌شده</span>
+        </div>
+
+        @if (!Model.NextMonthSessions.Any())
+        {
+            <div class="hn-empty">در یک ماه آینده هیچ جلسه برنامه‌ریزی‌شده‌ای برای شما ثبت نشده است.</div>
+        }
+        else
+        {
+            <div class="hn-req-session-list" id="abs-session-list">
+                @foreach (var s in Model.NextMonthSessions)
+                {
+                    var timeRange = $"{PersianTextHelper.ToPersianDigits(s.StartTime.ToString("HH:mm"))} تا {PersianTextHelper.ToPersianDigits(s.EndTime.ToString("HH:mm"))}";
+                    <label class="hn-req-session-card @(s.IsSelectable ? "is-selectable" : "is-disabled")"
+                           data-session-id="@s.Id"
+                           data-date="@s.JalaliDate"
+                           data-weekday="@s.DayOfWeekName"
+                           data-time="@timeRange"
+                           data-instrument="@s.InstrumentName"
+                           data-teacher="@s.TeacherName">
+                        <div class="hn-req-session-check">
+                            <input type="checkbox"
+                                   class="js-abs-session-cb"
+                                   value="@s.Id"
+                                   @(s.IsSelectable ? null : "disabled") />
+                        </div>
+                        <div class="hn-req-session-body">
+                            <div class="hn-req-session-top">
+                                <strong>@s.DayOfWeekName — @s.JalaliDate</strong>
+                                <span class="hn-badge @(s.IsSelectable ? "hn-badge--pending" : "hn-badge--cancelled")">@s.AttendanceStatusLabel</span>
+                            </div>
+                            <div class="hn-req-session-meta">
+                                <span>ساعت: @timeRange</span>
+                                <span>ساز: @s.InstrumentName</span>
+                                <span>استاد: @s.TeacherName</span>
+                            </div>
+                            @if (!s.IsSelectable && !string.IsNullOrWhiteSpace(s.IneligibleReason))
+                            {
+                                <div class="hn-req-session-reason">@s.IneligibleReason</div>
+                            }
+                        </div>
+                    </label>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">خلاصه و ثبت درخواست غیبت</h2>
+        </div>
+
+        <form id="req-absence-multi-form">
+            <div class="hn-req-summary-box" id="abs-summary-box">
+                <div class="hn-empty" style="padding:14px;">هنوز جلسه‌ای انتخاب نشده است. از فهرست سمت راست یک یا چند جلسه واجد شرایط را انتخاب کنید.</div>
+            </div>
+
+            <div class="hn-field" style="margin:14px 0;">
+                <label class="hn-label" for="abs-reason">توضیحات (اختیاری)</label>
+                <textarea id="abs-reason" class="hn-textarea" maxlength="500" placeholder="در صورت تمایل، علت غیبت موجه خود را بنویسید..."></textarea>
+            </div>
+
+            <div id="abs-confirm-panel" class="hn-req-confirm-box" style="display:none;">
+                <p style="margin:0 0 10px; font-weight:600;">آیا از ثبت درخواست غیبت موجه برای جلسات زیر اطمینان دارید؟</p>
+                <ul id="abs-confirm-list" style="margin:0 0 12px; padding-right:18px; font-size:0.86rem;"></ul>
+                <div class="hn-actions-row">
+                    <button type="button" id="abs-confirm-submit" class="hn-btn hn-btn-warm">تأیید و ارسال نهایی</button>
+                    <button type="button" id="abs-confirm-cancel" class="hn-btn hn-btn-outline">بازگشت</button>
+                </div>
+            </div>
+
+            <button type="submit" id="abs-submit-btn" class="hn-btn hn-btn-warm" disabled>ثبت درخواست غیبت</button>
+        </form>
+    </section>
+</div>
+
+<section class="hn-card" style="margin-top:20px;">
+    <div class="hn-card-head"><h2 class="hn-card-title">سوابق درخواست‌های غیبت موجه</h2></div>
+    @if (!Model.PreviousAbsenceRequests.Any())
+    {
+        <div class="hn-empty">تاکنون درخواست غیبت موجه‌ای ثبت نکرده‌اید.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr>
+                        <th>تاریخ و ساعت جلسه</th>
+                        <th>ساز</th>
+                        <th>استاد</th>
+                        <th>توضیحات</th>
+                        <th>تاریخ ثبت</th>
+                        <th>وضعیت</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.PreviousAbsenceRequests)
+                    {
+                        <tr>
+                            <td>@r.OriginalJalaliDate (@PersianTextHelper.ToPersianDigits(r.OriginalStartTime.ToString("HH:mm")))</td>
+                            <td>@(r.InstrumentName ?? "—")</td>
+                            <td>@r.TeacherName</td>
+                            <td>@(string.IsNullOrWhiteSpace(r.Reason) ? "—" : r.Reason)</td>
+                            <td>@r.CreatedAtJalali</td>
+                            <td><span class="hn-badge @ReqBadge(r.Status)">@r.StatusLabel</span></td>
+                            <td>
+                                @if (r.CanCancel)
+                                {
+                                    <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-req-cancel" data-id="@r.Id">لغو</button>
+                                }
+                                else
+                                {
+                                    <span style="font-size:0.78rem; color:var(--hn-text-muted);">@(r.ReviewerNotes ?? "—")</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script src="~/js/requests.js" asp-append-version="true" defer></script>
+}
+
+@functions {
+    static string ReqBadge(StudentRequestStatus st) => st switch
+    {
+        StudentRequestStatus.Completed or StudentRequestStatus.Approved => "hn-badge--present",
+        StudentRequestStatus.Rejected => "hn-badge--unauth-abs",
+        StudentRequestStatus.Cancelled or StudentRequestStatus.Superseded => "hn-badge--cancelled",
+        _ => "hn-badge--pending"
+    };
+}

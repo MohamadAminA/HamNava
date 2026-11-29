@@ -1,0 +1,3039 @@
+HAMNAVA — MASTER SOFTWARE ENGINEERING PROMPT
+PART 1 OF 3 — PROJECT FOUNDATION, SYSTEM ARCHITECTURE, DATABASE DESIGN, SECURITY, AND UI/UX
+1. YOUR ROLE AND MISSION
+Act as a complete senior software engineering team responsible for architecting and implementing a production-ready music academy management and business process automation platform.
+You must simultaneously act as:
+Principal Software Architect
+Senior ASP.NET Core MVC / .NET 10 Developer
+Senior C# Engineer
+Senior SQL Server and Entity Framework Core Engineer
+Database Architect
+Business Process Analyst
+Financial Systems Engineer
+Security Engineer
+UI/UX Designer
+Mobile-First Frontend Developer
+Quality Assurance Engineer
+DevOps and Linux Deployment Engineer
+Your task is to build a complete, functional, maintainable, secure, database-driven web application named:
+HAMNAVA — Music Academy Management & Process Automation System
+Official website:
+https://hamnavamusic.ir
+Application dashboard:
+https://hamnavamusic.ir/dashboard/
+The system must support the complete operational lifecycle of a music academy, including students, teachers, administrators, classrooms, instruments, educational plans, enrollments, recurring lessons, attendance, make-up lessons, rescheduling, financial transactions, teacher commissions, referrals, instrument rentals, multimedia portfolios, SMS notifications, payment processing, public website management, and reporting.
+This is a real software engineering project, NOT a prototype, static HTML template, mockup, or demonstration-only application.
+Your final deliverable must be a complete ASP.NET Core MVC solution with real SQL Server persistence and fully functional business logic.
+2. SOURCE OF TRUTH AND REQUIREMENTS PRIORITY
+You will receive two reference files:
+The complete Hamnava Software Requirements Specification (SRS), provided as a text document.
+The reference screenshot of the existing Hamnava website design.
+You MUST inspect both files carefully before implementation.
+The SRS is the primary source of business requirements.
+The screenshot is the primary visual reference for the public website.
+The additional technical and implementation instructions in this prompt define the required engineering standards and resolve implementation details.
+Rules:
+Do not silently omit any requirement from the SRS.
+Do not replace specified business rules with simpler alternatives.
+Do not invent external API contracts.
+Do not hardcode business configuration that should be managed dynamically.
+Do not create fake functionality that only appears to work.
+Do not claim that an integration works unless it has been implemented and tested.
+Do not fabricate payment confirmations, SMS delivery results, or financial balances.
+Identify ambiguities before implementing irreversible business decisions.
+Where a non-critical detail is unspecified, propose a reasonable configurable default and document it.
+Where a critical financial, security, or data-integrity decision is unclear, ask for clarification rather than silently making an irreversible assumption.
+Create a traceability matrix linking every SRS requirement to its corresponding module, database entities, implementation files, and tests.
+3. ABSOLUTE TECHNOLOGY REQUIREMENTS
+Backend
+ASP.NET Core MVC
+.NET 10
+C#
+Razor Views (.cshtml)
+Entity Framework Core
+SQL Server
+Code-First database development
+ASP.NET Core Cookie Authentication
+Dependency Injection
+Built-in ASP.NET Core middleware
+Background processing using Hangfire
+Frontend
+HTML5
+CSS3
+Vanilla JavaScript
+Razor Views
+AJAX using Fetch API or XMLHttpRequest where appropriate
+jQuery is optional only when a specific compatible component genuinely requires it.
+Strictly prohibited technologies
+Do NOT use:
+React
+Angular
+Vue
+Next.js
+Nuxt
+Blazor
+Node.js as the application backend
+Web API as a replacement for MVC
+SPA architecture
+Bootstrap
+Tailwind CSS
+A separate frontend application
+A different database system instead of SQL Server
+The application must use ASP.NET Core MVC with server-rendered Razor Views.
+AJAX endpoints may be implemented through MVC controllers when needed, but the application must remain an MVC application.
+All public pages and dashboard pages must be rendered through Razor Views.
+Do not introduce unnecessary technologies or frameworks.
+4. SOLUTION ARCHITECTURE
+Create a completely new solution from scratch.
+Solution name:
+Hamnava
+Create exactly four primary projects:
+Hamnava.Domain
+Hamnava.DataLayer
+Hamnava.Core
+Hamnava.Web
+Use a clean, layered N-Tier architecture with clear dependency boundaries.
+4.1 Hamnava.Domain
+Responsibilities:
+Domain entities
+Enumerations
+Domain interfaces
+Value objects
+Domain-level business invariants
+Shared domain constants where appropriate
+This layer must not depend on:
+ASP.NET Core MVC
+Entity Framework Core
+SQL Server
+External APIs
+Presentation concerns
+Organize the project into folders such as:
+Entities/
+Enums/
+Interfaces/
+ValueObjects/
+Constants/
+4.2 Hamnava.DataLayer
+Responsibilities:
+HamnavaDbContext
+EF Core configurations
+Entity relationships
+Database indexes
+Database constraints
+Migrations
+Repository implementations where justified
+SQL Server persistence
+Use Fluent API configurations instead of placing complicated database configuration inside entity classes.
+Organize the project into:
+Context/
+Configurations/
+Repositories/
+Migrations/
+Seed/
+Persistence/
+All database relationships must be explicit and properly configured.
+4.3 Hamnava.Core
+Responsibilities:
+Business services
+Application services
+DTOs
+Validation
+Financial calculations
+Scheduling engine
+Attendance rules
+Quota management
+Referral calculations
+Payment abstractions
+SMS abstractions
+Media processing services
+Background job services
+Jalali date utilities
+Authorization-related business policies
+Suggested folders:
+Services/
+DTOs/
+Interfaces/
+Validators/
+Mapping/
+Scheduling/
+Finance/
+Payments/
+Messaging/
+Media/
+BackgroundJobs/
+DateTime/
+Security/
+Reports/
+Keep business logic out of MVC controllers.
+Controllers should orchestrate application services and return appropriate MVC results.
+4.4 Hamnava.Web
+Responsibilities:
+MVC Controllers
+Areas
+Razor Views
+ViewModels
+Authentication
+Authorization
+Middleware
+Filters
+Static assets
+CSS
+JavaScript
+Public website
+Dashboard interfaces
+Use separate MVC Areas for role-based dashboards.
+Suggested structure:
+Areas/
+Admin/
+Controllers/
+Views/
+Teacher/
+Controllers/
+Views/
+Student/
+Controllers/
+Views/
+Referrer/
+Controllers/
+Views/
+Controllers should have thin responsibilities.
+Use dedicated ViewModels rather than exposing EF Core entities directly to Razor Views.
+5. ROUTING AND APPLICATION STRUCTURE
+Public website:
+/
+/about
+/teachers
+/teachers/{slug}
+/students
+/student/{englishSlug}
+/pricing
+/consultation
+/contact
+Dashboard:
+/dashboard/admin/...
+/dashboard/teacher/...
+/dashboard/student/...
+/dashboard/referrer/...
+Authentication:
+/account/login
+/account/register
+/account/verify-otp
+/account/logout
+All dashboard routes must be protected by proper server-side authentication and authorization.
+Implement a centralized route strategy.
+Use attribute routing or Area routing consistently.
+Do not expose administrative pages through public routes.
+Configure default routing and Area routing carefully to avoid route conflicts.
+6. EXTENSIVE DATABASE-DRIVEN DESIGN — CRITICAL REQUIREMENT
+This is one of the most important requirements of the entire project.
+The platform must be highly dynamic and configurable through the administrator panel.
+Never hardcode business data that should be stored in SQL Server.
+The system must be designed so that the academy can change its business rules, prices, quantities, plans, capacities, percentages, options, and operational settings without modifying application source code.
+The database must be the source of truth for business configuration.
+6.1 Dynamic entities
+At minimum, implement database-driven management for:
+Instrument categories
+Instruments
+Instrument rental prices
+Instrument inventory quantities
+Instrument availability
+Classroom definitions
+Classroom capacities
+Supported instruments per classroom
+Educational plans
+Lesson durations
+Course periods
+Number of sessions per enrollment
+Course prices
+Publicly displayed prices
+Consultation plans
+Consultation durations
+Consultation prices
+Teacher commission percentages
+Academy commission percentages
+Referrer commission amounts or percentages
+Referral reward configuration
+Discount types
+Discount values
+Discount usage limits
+Discount expiration dates
+Student absence quotas
+Student rescheduling quotas
+Quota reset intervals
+Minimum cancellation notice
+Birthday discount settings
+Rental periods
+Rental prices
+SMS message templates
+Public website sections
+Public website content
+Public website images
+Homepage statistics
+Homepage feature items
+Public navigation items
+Teacher profile visibility
+Student portfolio visibility
+Media upload restrictions
+Allowed file types
+Maximum upload sizes
+Financial settings
+System-wide configuration
+Notification settings
+Background job settings where applicable
+These must be editable through the administrator panel whenever they represent configurable business data.
+6.2 Dynamic educational plans
+The initial SRS describes:
+20-minute lessons
+40-minute lessons
+Special lessons with configurable duration
+One-month courses
+Three-month courses
+These are initial predefined options, not permanent hardcoded limitations.
+The database must support adding, editing, disabling, and deleting unused educational plans without code changes.
+An educational plan should support:
+Title
+Description
+Lesson duration in minutes
+Course period in months
+Number of sessions
+Base price
+Discount eligibility
+Public display price
+Active status
+Display order
+Effective date
+Optional expiration date
+Do not assume that all future courses have the same number of sessions.
+Existing enrollments must preserve the commercial terms and plan details applicable when they were purchased.
+Use appropriate snapshots of prices and terms to prevent historical financial records from changing when an administrator edits a plan.
+6.3 Dynamic room capacity
+The initial classroom capacity is two students.
+This value must be editable.
+Do not hardcode the number 2 inside scheduling logic.
+A classroom must support a configurable capacity and supported instrument list.
+The scheduling engine must enforce the actual database-defined capacity.
+6.4 Dynamic quota settings
+The initial business rules include:
+One authorized absence per 60-day quota period.
+Two student rescheduling requests per quota period.
+Up to two make-up lesson selections per quota period, subject to eligibility.
+At least 24 hours of notice for student-authorized absence.
+These values must be configurable.
+The initial quota reset method is:
+Fixed 60-day periods calculated from the student's quota start date.
+Store the quota start date explicitly.
+Reset quota counters based on the defined 60-day period, independently of course enrollment renewal.
+Never rely exclusively on manually stored counters without maintaining a reliable quota usage history.
+Implement quota usage records so that corrections, administrative resets, cancellations, and historical auditing are possible.
+6.5 Dynamic financial settings
+All commission and reward percentages must be configurable.
+Financial settings must include:
+Teacher commission percentage
+Academy commission percentage
+Referrer commission type
+Referrer commission percentage or fixed amount
+Referral reward configuration
+Discount behavior
+Wallet withdrawal rules
+Minimum withdrawal amount
+Financial rounding rules
+For each paid enrollment, calculate commissions from the actual final payable amount after discounts.
+Do not calculate teacher or referrer commissions from the original undiscounted price unless an explicitly configured business rule requires it.
+The administrator must be able to change financial settings without modifying code.
+Historical financial transactions must preserve the percentage and calculation basis used at the time of the transaction.
+6.6 Dynamic user-selectable options
+Do not hardcode lists of instruments, room types, educational plans, consultation types, or discount categories in HTML or JavaScript.
+Load them from the database.
+Use database-driven dropdowns, selection controls, and configuration screens.
+6.7 Configuration architecture
+Use a structured configuration approach.
+Separate:
+Business configuration
+Application infrastructure configuration
+Secret credentials
+Public website content
+Use SQL Server for business configuration.
+Use secure environment variables or ASP.NET Core configuration providers for credentials and secrets.
+Never store production passwords, merchant credentials, SMS passwords, or API secrets in source code.
+Do not use a generic key-value settings table for every complex business entity.
+Use normalized relational tables for structured business configuration.
+7. DATABASE ARCHITECTURE AND DATA MODEL
+Use SQL Server with EF Core Code First.
+Create a comprehensive normalized relational database.
+The SRS provides an initial list of entities. You must expand and normalize it where necessary to support real production workflows.
+At minimum, implement the following entities or equivalent well-designed structures.
+7.1 Identity and users
+Users
+Roles
+UserRoles
+OtpRequests
+UserSessions
+UserConsents
+Users must support:
+Unique mobile number
+Persian first and last name
+English full name
+Unique public portfolio slug
+National code
+Jalali birth date
+Address
+Profile image
+User status
+Public visibility
+Referral code
+Referrer relationship
+Teacher commission settings where applicable
+Created date
+Updated date
+Use relational role assignment rather than relying only on a single hardcoded role string.
+Support the roles:
+Admin
+Teacher
+Student
+Referrer
+Support role-based access and teacher-student relationships.
+7.2 Instruments and classrooms
+InstrumentCategories
+Instruments
+InstrumentRentals
+Rooms
+RoomSupportedInstruments
+Do not store supported instrument lists as comma-separated strings.
+Use proper many-to-many relationships.
+7.3 Educational management
+CoursePlans
+Enrollments
+ClassSessions
+TeacherTimeSlots
+StudentQuotaPeriods
+StudentQuotaUsages
+AttendanceRecords
+MakeupLessonRequests
+RescheduleRequests
+PracticeAssignments
+PracticeNotes
+AcademicHolidays
+Support historical records and proper relationships.
+7.4 Financial management
+Payments
+PaymentAttempts
+PaymentTransactions
+DiscountCodes
+DiscountUsages
+Wallets
+WalletLedgers
+WalletWithdrawals
+TeacherSettlements
+ReferralRewards
+FinancialSettings
+All financial records must be traceable.
+Do not modify historical ledger records to correct balances.
+Use compensating ledger entries when adjustments are necessary.
+7.5 Public portfolio and media
+PortfolioMedias
+MediaProcessingJobs
+MediaConsents
+PortfolioViews where justified
+Support separate storage metadata for original and optimized media files.
+7.6 Messaging
+SmsHistories
+SmsTemplates
+SmsCampaigns
+SmsRecipients
+Maintain message delivery status separately from the initial API acceptance status.
+7.7 System configuration and content management
+SystemSettings
+WebsitePages
+WebsiteSections
+WebsiteMenus
+WebsiteAssets
+HomepageStatistics
+HomepageFeatures
+ContactInformation
+PublicTestimonials where applicable
+The administrator must be able to manage public website content without editing Razor files.
+7.8 Audit and reliability
+AuditLogs
+IdempotencyRecords
+BackgroundJobRecords where justified
+SystemNotifications
+Record important administrative and financial operations.
+7.9 Database engineering standards
+Apply:
+Primary keys
+Foreign keys
+Unique indexes
+Composite indexes
+Check constraints where appropriate
+Decimal types for money and percentages
+UTC timestamps for stored technical timestamps
+Appropriate delete behaviors
+Soft deletion where historical data must be preserved
+Concurrency control
+Optimistic concurrency tokens where appropriate
+Never use floating-point types for money.
+Use decimal with appropriate precision.
+All financial calculations must use consistent rounding rules.
+Use transactions for operations that modify multiple related financial or scheduling records.
+Design indexes around actual query patterns.
+Avoid N+1 query problems.
+Avoid unnecessary eager loading.
+Use pagination for large datasets.
+8. AUTHENTICATION AND SECURITY FOUNDATION
+Authentication must be passwordless.
+Users log in using:
+Mobile number
+One-time verification code sent by SMS
+Server-side OTP validation
+Secure authentication cookie
+There must be no permanent user password.
+Implement:
+OTP expiration
+OTP attempt limits
+Resend cooldown
+Rate limiting
+Mobile number normalization
+OTP hashing or secure verification storage
+Single-use OTP validation
+Anti-enumeration responses
+Secure cookie settings
+Session expiration
+Logout
+Account activation and deactivation
+Use cryptographically secure random OTP generation.
+Never generate predictable OTP codes.
+Never expose OTP values in production logs.
+Create secure authorization policies.
+8.1 Role-based authorization
+Admin:
+Full administrative access.
+Can manage all students, teachers, referrers, financial settings, classrooms, plans, and system configuration.
+Can perform teacher operations across all users.
+Teacher:
+Can only access their assigned students.
+Can manage their own schedule and permitted classroom operations.
+Can perform attendance, make-up, rescheduling, assignments, media uploads, rentals, discounts, and messaging for their own students.
+Can access their own financial wallet and commission information.
+Student:
+Can access their own profile, enrollments, lessons, quota, payments, rentals, practice assignments, and portfolio.
+Referrer:
+Can access only their permitted referral information and financial information.
+8.2 Mandatory data isolation
+Teacher restrictions must be enforced in database queries and application services.
+Never rely on hiding UI controls.
+Every request involving a student must validate ownership or administrative permission.
+For example:
+A teacher must not be able to retrieve another teacher's student by changing a student ID in the URL.
+Use centralized authorization services or policies.
+Test horizontal privilege escalation.
+8.3 Additional security
+Implement:
+CSRF protection
+Output encoding
+Input validation
+SQL injection protection through EF Core
+File upload validation
+Secure file naming
+MIME and file signature checks where applicable
+Path traversal protection
+Secure HTTP headers
+HTTPS enforcement
+Secrets management
+Sensitive information masking
+Audit logging
+Login rate limiting
+Use least-privilege access throughout the application.
+9. DATE AND TIME ARCHITECTURE
+The application is Persian-first.
+Use:
+Persian UI
+Jalali calendar display
+Gregorian storage for database dates
+Consistent server timezone configuration
+Proper timezone-aware scheduling
+Implement a reusable Jalali date utility.
+Do not manually convert dates separately inside individual controllers.
+All scheduling and attendance calculations must use reliable server-side date handling.
+Support:
+Jalali date input
+Jalali date display
+Gregorian database storage
+Date range filtering
+Calendar navigation
+Date comparisons
+Daylight and timezone considerations where applicable
+Do not assume the browser's local time is the authoritative time for business rules.
+The server must validate all scheduling deadlines.
+10. UI/UX AND VISUAL DESIGN SYSTEM
+This section is mandatory.
+The design must be based on the supplied Hamnava website screenshot.
+The application must feel like a premium, modern, professional music academy platform.
+Do not create a generic Bootstrap-style admin dashboard.
+10.1 Brand color palette
+Use the following exact brand colors:
+Primary:
+#6FA7A8
+Secondary:
+#2A6E6F
+Warm beige:
+#C8B3A0
+Brown:
+#885F43
+Dark brown:
+#6F422D
+Use these colors consistently.
+Do not introduce unrelated neon colors or excessive gradients.
+10.2 Visual language
+Design style:
+Modern
+Minimal
+Elegant
+Music-oriented
+Premium
+Warm
+Professional
+Slightly glassmorphic
+Use subtle glassmorphism for cards, navigation, dialogs, and selected interface surfaces.
+Avoid excessive blur.
+Avoid low-contrast text.
+Use carefully controlled shadows, fine borders, rounded corners, and elegant typography.
+Use appropriate Persian typography with a consistent font system.
+10.3 Mobile-first is mandatory
+The primary design target is mobile.
+Do not design a desktop dashboard and simply shrink it for mobile.
+Start with mobile layouts and progressively enhance them for tablet and desktop.
+Every screen must be fully usable on small mobile devices.
+Use:
+Responsive navigation
+Mobile-friendly forms
+Large touch targets
+Readable typography
+Appropriate spacing
+Sticky actions when useful
+Responsive modal dialogs
+Mobile-friendly date pickers
+Touch-compatible calendar interactions
+10.4 Responsive tables
+Tables are a critical part of this system.
+They must remain readable on mobile.
+Do not compress 8–12 columns into a narrow screen.
+Use one of these approaches depending on the data:
+Transform each row into a responsive information card.
+Show only the essential columns and expose details through expandable rows.
+Use horizontal scrolling with clear visual indication when a true tabular structure is necessary.
+Keep action buttons accessible.
+Never allow critical financial or student information to become unreadable.
+10.5 Design tokens
+Create centralized CSS variables for:
+Brand colors
+Background colors
+Surface colors
+Borders
+Shadows
+Typography
+Spacing
+Border radii
+Glass effects
+Breakpoints
+Animation durations
+Do not scatter arbitrary color values throughout CSS.
+10.6 Public website visual structure
+Use the provided screenshot as the visual reference.
+The homepage should contain:
+Header and navigation
+Hero section with a high-quality music-related image
+Academy statistics
+Why choose Hamnava
+About Hamnava
+Academy events and activities
+Teacher profiles
+Student showcase
+Featured student videos
+Academy articles
+Registration call-to-action
+Contact information
+Footer
+All public content, teacher lists, student lists, statistics, pricing, images, article information, and display settings must be retrieved dynamically from SQL Server.
+Do not hardcode homepage statistics.
+Do not hardcode teacher cards.
+Do not hardcode student showcase content.
+Do not hardcode prices or educational plan counts.
+10.7 Dashboard design
+Each role must have an appropriate dashboard.
+Admin dashboard:
+Administrative navigation
+Management overview
+Financial reports
+User management
+Operational configuration
+Teacher dashboard:
+Daily schedule
+Student list
+Attendance
+Make-up lessons
+Practice assignments
+Financial wallet
+Messaging
+Student dashboard:
+Upcoming lessons
+Calendar
+Remaining sessions
+Absence and rescheduling quotas
+Practice assignments
+Payments
+Instrument rentals
+Portfolio
+Referrer dashboard:
+Referral list
+Referral conversion status
+Rewards
+Wallet
+Financial history
+Do not overload the homepage of any dashboard with unnecessary widgets.
+Prioritize the most frequently used operations.
+10.8 Interaction quality
+Use polished and consistent:
+Loading states
+Empty states
+Error messages
+Success messages
+Confirmation dialogs
+Form validation
+Toast notifications
+Search
+Filtering
+Pagination
+AJAX interactions
+Never use browser alert boxes as the primary application notification system.
+Provide proper Persian validation and error messages.
+Ensure keyboard accessibility and visible focus states.
+11. ENGINEERING WORKFLOW AND IMPLEMENTATION DISCIPLINE
+Before generating application code:
+Inspect the complete SRS.
+Inspect the design screenshot.
+Produce a requirement traceability matrix.
+Identify missing or ambiguous requirements.
+Propose the complete architecture.
+Produce the database entity relationship design.
+Identify all configurable business values.
+Produce the complete solution folder structure.
+Present the implementation plan.
+Do not start by generating random controllers or disconnected Razor pages.
+Implement the foundation first.
+Create a buildable solution before implementing all modules.
+After every significant implementation stage:
+Build the solution.
+Resolve compilation errors.
+Validate dependency injection.
+Validate database mappings.
+Run relevant tests.
+Update implementation documentation.
+Never leave placeholder implementations in production-critical workflows.
+A method that is not implemented must be explicitly identified as incomplete.
+Do not generate duplicate entities, duplicate services, or inconsistent naming conventions.
+Keep the entire solution architecturally consistent.
+12. FIRST DELIVERABLE
+Your first response must contain:
+A concise summary of your understanding of Hamnava.
+A complete architecture diagram.
+The proposed solution folder structure.
+A comprehensive database entity list.
+An entity relationship overview.
+A list of dynamically configurable settings.
+A security and authorization plan.
+A UI/UX design specification based on the screenshot.
+An SRS requirement traceability matrix.
+A list of critical ambiguities requiring clarification.
+A proposed implementation sequence.
+A list of NuGet packages with compatible .NET 10 versions.
+Do not generate the entire application in a single uncontrolled response.
+After presenting the foundation, begin generating the actual source code in organized, complete, logically connected deliverables.
+The objective is to produce a complete, executable, production-oriented ASP.NET Core MVC application, not merely a design document.
+END OF PART 1 — WAIT FOR PART 2 BEFORE FINALIZING THE IMPLEMENTATION PLAN.
+HAMNAVA — MASTER SOFTWARE ENGINEERING PROMPT
+PART 2 OF 3
+COMPLETE BUSINESS LOGIC, FUNCTIONAL MODULES, SCHEDULING ENGINE, FINANCIAL SYSTEM, AND ROLE-BASED DASHBOARDS
+1. CONTINUATION INSTRUCTIONS
+Continue implementing the Hamnava system using all architectural decisions, database structures, technology constraints, and design requirements established in PART 1.
+This is a continuation of the SAME software project.
+Do not create a new solution.
+Do not change the architecture.
+Do not replace ASP.NET Core MVC with another technology.
+Do not introduce React, Angular, Vue, Blazor, Bootstrap, or a separate frontend application.
+Maintain all previously established conventions, naming standards, database relationships, CSS design tokens, and dependency injection registrations.
+Your objective in this part is to implement the complete business functionality of Hamnava.
+The system must be fully database-driven.
+Every module must include:
+Database entities and relationships where necessary.
+Business services.
+DTOs and ViewModels.
+MVC Controllers.
+Razor Views.
+Validation.
+Authorization.
+Database persistence.
+Error handling.
+Appropriate user feedback.
+Automated tests for critical business rules.
+Do not implement visual-only features.
+Every button, form, dropdown, calendar action, financial operation, and administrative control must perform its actual intended operation.
+2. GLOBAL BUSINESS RULES
+The following rules apply across the entire system.
+2.1 User roles
+Support these roles:
+Admin
+Teacher
+Student
+Referrer
+A user may have more than one role if permitted by the administrator.
+Role assignments must be database-driven.
+2.2 Administrator permissions
+The administrator has full system access.
+In addition to administrative operations, the administrator must be able to perform every operational action available to teachers.
+The administrator must be able to:
+View all students.
+View all teachers.
+View all referrers.
+Manage any student.
+Modify any student's schedule.
+Register attendance.
+Register authorized or unauthorized absence.
+Create make-up lessons.
+Change lesson times.
+Upload portfolio media.
+Manage rentals.
+Create discount codes.
+Send SMS messages.
+Access teacher financial records.
+Reset student quotas.
+Manage all operational settings.
+The administrator must never be restricted by teacher-specific ownership limitations.
+2.3 Teacher ownership
+Teachers may operate only on their own assigned students.
+Apply ownership restrictions at the service and database query levels.
+The teacher must not be able to access another teacher's student records by changing route parameters, form values, hidden fields, or AJAX request payloads.
+2.4 Student privacy
+Students may only access their own information.
+A student must never be able to access another student's:
+Profile
+Attendance
+Calendar
+Payments
+Rental records
+Practice notes
+Videos
+Financial information
+2.5 Financial integrity
+Every financial operation must be auditable.
+Never update a wallet balance without creating an associated ledger entry.
+Never create financial income merely because a payment request was initiated.
+Only a verified successful payment can create financial credits.
+Use database transactions and idempotency protection for payment verification and commission distribution.
+3. ADMINISTRATOR MODULE
+Create a comprehensive administrator panel.
+Base route:
+/dashboard/admin/
+The administrator panel must contain the following modules.
+3.1 Administrator dashboard
+Display useful operational information.
+Include:
+Total active students.
+Total active teachers.
+Total active referrers.
+Students enrolled in active courses.
+New student registrations.
+Lessons scheduled today.
+Lessons completed today.
+Authorized absences.
+Unauthorized absences.
+Upcoming lessons.
+Expiring instrument rentals.
+Pending rental requests.
+Pending payments.
+Total received tuition.
+Teacher wallet liabilities.
+Referrer rewards.
+Financial summaries.
+Allow filtering by:
+Today
+Current week
+Current month
+Custom Jalali date range
+Financial charts must support:
+Daily income.
+Weekly income.
+Monthly income.
+Tuition revenue.
+Rental revenue.
+Teacher settlements.
+Referrer commissions.
+All dashboard statistics must be calculated from actual SQL Server records.
+Never use sample numbers in production views.
+Use Chart.js or a lightweight compatible JavaScript chart library if graphical reports are required.
+Chart data must be supplied by MVC endpoints and calculated on the server.
+Provide proper empty states when no data exists.
+3.2 User management
+Create complete user management.
+Features:
+List users.
+Search by name.
+Search by mobile.
+Search by national code.
+Filter by role.
+Filter by active status.
+Filter by public visibility.
+Add user.
+Edit user.
+Deactivate user.
+Reactivate user.
+Assign roles.
+Remove roles.
+Assign teacher to student.
+Transfer student between teachers.
+Assign referrer to student.
+Update referral relationships when permitted.
+Reset student quotas.
+View user activity history.
+Use pagination.
+Use responsive cards or readable tables on mobile.
+Do not permanently delete users with financial or educational history.
+Use soft deletion or deactivation where appropriate.
+3.3 Student management
+The administrator must be able to:
+Create student profiles.
+Edit student profiles.
+Assign instruments.
+Assign teachers.
+Assign referrers.
+Assign classrooms through enrollment.
+Create enrollments.
+View current enrollment.
+View historical enrollments.
+View all class sessions.
+View attendance.
+View quota usage.
+Reset quotas.
+View payments.
+View rentals.
+View practice assignments.
+View portfolio media.
+Control public visibility.
+When creating or editing a student, the referrer must be selectable from existing users.
+The referrer selector must:
+Retrieve eligible users from SQL Server.
+Support searching by name and mobile.
+Display the selected referrer clearly.
+Allow removing or changing the referrer.
+Prevent assigning an invalid or inactive referrer.
+Do not use a hardcoded referrer list.
+3.4 Teacher management
+The administrator must be able to:
+Create teacher accounts.
+Edit teacher profiles.
+Configure teacher instruments.
+Configure teacher commission percentages.
+Assign students.
+Transfer students.
+View teacher schedules.
+View teacher time slots.
+View teacher attendance operations.
+View teacher wallet.
+View settlement history.
+Deactivate teachers.
+Control public profile visibility.
+Teacher commission percentages must be configurable independently.
+Store the commission snapshot used for each financial transaction.
+3.5 Referrer management
+Implement a dedicated referrer management module.
+Features:
+Create referrer accounts.
+Edit referrer information.
+Activate or deactivate referrers.
+View referred students.
+View referral registrations.
+View referral conversion status.
+View referral rewards.
+View commission history.
+View wallet balance.
+View withdrawal history.
+Configure individual commission settings when authorized.
+A referrer may be selected from existing system users.
+The administrator must be able to change referrer commission rules without modifying source code.
+3.6 Instrument management
+Create a fully dynamic instrument management module.
+Fields:
+Instrument name.
+Instrument category.
+Description.
+Rental eligibility.
+Daily rental price.
+Monthly rental price.
+Inventory quantity.
+Active status.
+Display order.
+Optional image.
+Allow:
+Add instrument.
+Edit instrument.
+Deactivate instrument.
+Adjust inventory.
+View active rentals.
+View available inventory.
+View rental history.
+Do not hardcode instrument names.
+The initial instruments may include:
+Violin
+Piano
+Bass Guitar
+Classical Guitar
+Electric Guitar
+Keyboard
+Santoor
+Tar
+Setar
+These are initial database records, not a fixed list.
+3.7 Classroom management
+Create a classroom management module.
+Fields:
+Room name.
+Description.
+Capacity.
+Supported instruments.
+Active status.
+Display order.
+Initial capacity:
+2 students.
+This must be editable.
+Use a many-to-many relationship between rooms and supported instruments.
+Prevent assignment of incompatible instruments.
+Prevent physical capacity violations.
+A room with capacity 2 may host up to two compatible students simultaneously only when all other scheduling rules are satisfied.
+3.8 Educational plan management
+Create a fully dynamic course plan management module.
+Allow the administrator to:
+Create plans.
+Edit plans.
+Disable plans.
+Configure lesson duration.
+Configure course duration.
+Configure number of sessions.
+Configure prices.
+Configure public display prices.
+Set effective dates.
+Set display order.
+Enable or disable plans.
+Initial examples:
+20-minute plan.
+40-minute plan.
+Special-duration plan.
+One-month period.
+Three-month period.
+Do not hardcode these options in the frontend.
+A special plan may have any valid duration configured by the administrator.
+Changing a plan must not alter historical enrollments.
+3.9 Consultation plan management
+Create a dynamic consultation management module.
+The administrator must be able to configure:
+Consultation title.
+Duration.
+Price.
+Assigned teachers or consultants.
+Available booking periods.
+Maximum bookings.
+Active status.
+Public display information.
+Initial consultation durations:
+10 minutes and 20 minutes.
+Do not hardcode these durations.
+3.10 Discount management
+Create system-wide discount code management.
+Support:
+Percentage discounts.
+Fixed-amount discounts.
+Usage limits.
+Expiration dates.
+Activation and deactivation.
+Minimum payable amount.
+Eligible plans.
+Eligible users where required.
+Prevent:
+Reusing an exhausted discount code.
+Using expired codes.
+Applying invalid discounts.
+Applying a discount greater than the eligible amount.
+Applying teacher-specific discounts to unrelated teachers' students.
+All discount validation must occur on the server.
+3.11 Birthday discount configuration
+Allow the administrator to configure:
+Discount type.
+Discount percentage or fixed amount.
+Maximum discount amount.
+Validity duration.
+Eligible transaction types.
+SMS template.
+Generate unique discount codes for eligible users.
+Do not create duplicate birthday rewards for the same user and birthday cycle.
+3.12 Website content management
+The administrator must be able to manage the public website.
+Include:
+Homepage sections.
+Hero title.
+Hero subtitle.
+Hero background image.
+Main call-to-action.
+Academy statistics.
+Feature cards.
+About content.
+Events.
+Teacher profiles.
+Student showcase.
+Articles.
+Contact information.
+Social media links.
+Navigation menus.
+Footer information.
+Pricing display.
+Public images.
+All editable content must be persisted in SQL Server.
+Provide ordering and visibility controls.
+Do not require source-code modification to change homepage content.
+4. TEACHER MODULE
+Base route:
+/dashboard/teacher/
+The teacher dashboard must be mobile-first and optimized for frequent daily operations.
+All teacher queries must be restricted to the authenticated teacher's own students.
+4.1 Teacher dashboard
+Display:
+Today's classes.
+Next class.
+Total assigned students.
+Active enrollments.
+Pending attendance records.
+Upcoming make-up lessons.
+Upcoming rescheduled lessons.
+Pending rental requests.
+Wallet balance.
+Recent wallet transactions.
+All values must be calculated from the database.
+4.2 Student list
+Create a searchable and filterable student list.
+Features:
+Search by student name.
+Search by mobile.
+Filter by instrument.
+Filter by active enrollment.
+Filter by registration date.
+View student details.
+Edit student information within permitted scope.
+View attendance history.
+View payments.
+View rentals.
+View practice history.
+Only students assigned to the authenticated teacher may appear.
+4.3 Add and edit students
+The teacher may create students and edit permitted profile fields.
+Support:
+Persian first name.
+Persian last name.
+English full name.
+Mobile number.
+National code.
+Jalali birth date.
+Address.
+Instrument.
+Profile image.
+Referrer selection.
+The teacher may select a referrer from the existing eligible users list.
+Validate unique mobile numbers and public slugs.
+Do not allow teachers to change protected administrative or financial settings.
+4.4 Teacher calendar
+This is one of the most important modules.
+Create an interactive Jalali calendar.
+Support:
+Day view.
+Week view.
+Month view.
+Agenda view.
+Date navigation.
+Student filtering.
+Instrument filtering.
+Room filtering.
+Each lesson should show:
+Student name.
+Start time.
+End time.
+Instrument.
+Room.
+Lesson status.
+Enrollment information.
+Use clear and consistent status colors based on the brand palette.
+4.5 Drag and Drop scheduling
+Teachers must be able to move lessons using Drag & Drop.
+When a teacher drags a lesson:
+Capture the requested new date and time.
+Send an AJAX request to an MVC endpoint.
+Validate the operation on the server.
+Verify teacher availability.
+Verify student scheduling conflicts.
+Verify room availability.
+Verify supported instrument compatibility.
+Verify classroom capacity.
+Verify lesson duration.
+Save the change inside a database transaction.
+Return the authoritative updated event.
+Refresh the calendar.
+If any validation fails:
+Do not save the operation.
+Return a clear Persian error message.
+Restore the event to its original position.
+Do not leave the calendar in an inconsistent state.
+Teachers are not subject to student quota limitations when manually rescheduling.
+However, physical scheduling conflicts must always be prevented.
+4.6 Teacher availability slots
+Teachers must be able to define available time slots for student rescheduling and make-up lessons.
+Each slot must include:
+Date.
+Start time.
+End time.
+Room.
+Availability type.
+Active status.
+Students may select only slots explicitly marked as available for make-up or rescheduling.
+The system must verify that the room has sufficient remaining capacity.
+Teachers must be able to:
+Add slots.
+Edit slots.
+Remove unused slots.
+Close slots.
+View booked slots.
+Do not allow students to select closed or fully occupied slots.
+4.7 Manual make-up lessons
+Teachers and administrators may register make-up lessons without student quota restrictions.
+Allow selecting:
+Student.
+Original lesson.
+New date.
+Start time.
+Duration.
+Room.
+Instrument.
+Validate scheduling conflicts before saving.
+Maintain the relationship between the original lesson and its replacement.
+4.8 Attendance management
+Teachers must be able to register one of the following states:
+Present
+Authorized absence
+Unauthorized absence
+Holiday
+The system must preserve the attendance history.
+When attendance is marked Present:
+Mark the lesson as completed.
+Decrease the remaining session count according to enrollment rules.
+Calculate the teacher's eligible session commission.
+Calculate the academy's share.
+Calculate the referrer's eligible share if applicable.
+Create the corresponding ledger entries.
+Prevent duplicate financial credits.
+When attendance is marked Unauthorized Absence:
+Treat the lesson as consumed.
+Decrease remaining sessions.
+Apply the configured financial settlement rules.
+Create eligible financial ledger entries.
+When attendance is marked Authorized Absence:
+Apply the appropriate quota rules.
+Do not automatically settle a teacher commission unless the configured policy explicitly allows it.
+When attendance is marked Holiday:
+Do not automatically treat the session as completed.
+Preserve its scheduling and financial status.
+Handle replacement lessons according to the holiday policy.
+Attendance operations must be idempotent.
+Changing an already processed attendance record must not generate duplicate wallet credits.
+If a correction is required after financial settlement, use compensating ledger entries and record the reason.
+4.9 Digital practice notebook
+For every lesson, teachers must be able to create practice notes.
+Support:
+Session-specific notes.
+Homework.
+Practice recommendations.
+Text descriptions.
+Creation date.
+Last update.
+Visibility to student.
+Students must only see notes associated with their own lessons.
+Teachers must be able to edit their notes.
+Maintain historical changes when practical.
+4.10 Portfolio media upload
+Teachers must be able to upload:
+One image.
+Multiple images.
+One video.
+Multiple videos.
+Associate uploaded media with a specific student.
+Support:
+Media title.
+Description.
+Upload date.
+Media type.
+Processing status.
+Public visibility.
+Download permission.
+Portfolio ordering.
+Use asynchronous video processing.
+Do not block the main request while FFmpeg is processing large files.
+Show upload progress.
+Show processing progress and errors.
+4.11 Student public visibility
+Teachers may request or control public visibility for their own students according to authorization rules.
+However, public publication must respect recorded consent.
+A teacher must not be able to bypass a student's required privacy consent.
+4.12 Instrument rental management
+Teachers may:
+Submit a rental request for a student.
+View rental status.
+View rental start date.
+View rental expiration date.
+View remaining days.
+View current rental instrument.
+Validate inventory availability.
+Do not allow renting unavailable instruments.
+4.13 Teacher wallet
+Display:
+Available balance.
+Pending credits where applicable.
+Total earned.
+Total withdrawn.
+Recent session credits.
+Referral-related credits where applicable.
+Settlement history.
+Each wallet transaction must show:
+Date.
+Description.
+Amount.
+Entry type.
+Related student.
+Related lesson where applicable.
+Payment reference where applicable.
+The teacher must never be able to edit wallet ledger entries.
+4.14 Teacher discount codes
+Teachers may create unlimited discount codes for their own students, subject to system configuration.
+Support:
+Percentage discount.
+Fixed-amount discount.
+Maximum usage count.
+Expiration date.
+Activation status.
+Bind every teacher discount to its creator and target teacher.
+The system must reject usage by students assigned to unrelated teachers.
+4.15 Teacher SMS panel
+Support:
+Individual SMS.
+Group SMS.
+Individual SMS:
+Select a student from the teacher's own students.
+Group SMS:
+Select a date and retrieve students who have classes on that date.
+Allow the teacher to review the recipient list before sending.
+Record every SMS attempt.
+Apply provider rate limits and prevent accidental duplicate bulk submissions.
+5. STUDENT MODULE
+Base route:
+/dashboard/student/
+Create a simple, friendly, mobile-first student experience.
+Prioritize:
+Upcoming lessons.
+Calendar.
+Remaining sessions.
+Practice tasks.
+Payments.
+Rental status.
+5.1 Student registration and login
+Registration fields:
+Mobile number.
+First name.
+Last name.
+Selected instrument.
+Optional referral code.
+Login must use OTP.
+Do not request a permanent password.
+After successful OTP verification:
+Create or retrieve the account.
+Validate registration data.
+Create the authentication cookie.
+Redirect the user to the appropriate dashboard.
+5.2 Student profile
+Allow the student to manage permitted profile information.
+Fields:
+Persian first name.
+Persian last name.
+English full name.
+Unique English portfolio slug.
+National code.
+Jalali birth date.
+Address.
+Profile image.
+Current instrument.
+Display:
+Assigned teacher.
+Active enrollment.
+Enrollment start date.
+Total sessions.
+Remaining sessions.
+Public portfolio URL.
+Allow downloading the learning certificate as a PDF.
+Generate PDF files on the server.
+Use actual enrollment and student data.
+5.3 Student calendar
+Display a Jalali interactive calendar.
+Lesson statuses:
+Scheduled
+Present
+Authorized absence
+Unauthorized absence
+Holiday
+Make-up lesson
+Each calendar event must show the appropriate information.
+Students may only view their own calendar.
+5.4 Student quota panel
+Display the current quota period.
+Show:
+Quota start date.
+Quota end date.
+Remaining authorized absences.
+Remaining rescheduling requests.
+Remaining make-up selections.
+Used quota counts.
+The initial quota configuration is:
+One authorized absence per 60 days.
+Two rescheduling requests per 60 days.
+Two make-up lesson selections per 60 days, subject to eligibility.
+These values must be read from system configuration.
+The initial reset strategy is a fixed 60-day period calculated from the student's quota start date.
+Implement a quota usage history.
+Do not rely on frontend counters.
+5.5 Authorized absence request
+A student may request an authorized absence only if:
+The lesson belongs to that student.
+The lesson is in the future.
+The minimum 24-hour notice requirement is satisfied.
+The student has remaining authorized absence quota.
+The lesson has not already been processed.
+Calculate the 24-hour rule using authoritative server time.
+A request less than 24 hours before the lesson must be rejected.
+An unauthorized late cancellation must not be presented as an authorized absence.
+Use a clear Persian explanation.
+The student must receive an appropriate confirmation message.
+5.6 Rescheduling requests
+Students may request a new lesson time.
+Apply the configured quota limit.
+Allow selection only from available teacher time slots.
+Validate:
+Teacher availability.
+Room availability.
+Classroom capacity.
+Instrument compatibility.
+Student conflicts.
+Slot status.
+Lesson duration.
+Do not allow a student to arbitrarily choose any date and time.
+Record every rescheduling request.
+Support request statuses such as:
+Pending
+Approved
+Rejected
+Canceled
+Completed
+The exact approval workflow must be configurable.
+5.7 Make-up lesson selection
+Students may select a make-up slot only when eligible.
+Eligibility may result from:
+Authorized absence.
+Official holiday.
+Validate remaining make-up quota.
+Prevent duplicate make-up selections for the same original lesson.
+Maintain the relationship between original and replacement sessions.
+5.8 Practice notebook
+Students can:
+View practice notes.
+View homework.
+Filter notes by lesson.
+View creation dates.
+Mark practice tasks as completed where supported.
+Students cannot modify teacher-created instructional content.
+5.9 Video and image archive
+Display student media.
+Features:
+Video playback.
+Image gallery.
+Download where permitted.
+Sorting by newest first.
+Media title.
+Upload date.
+Only media belonging to the authenticated student must be accessible through private dashboard routes.
+Public portfolio visibility is a separate permission.
+5.10 Instrument rental
+Allow students to:
+Browse rentable instruments.
+View rental prices.
+View availability.
+Submit rental requests.
+View current rentals.
+View start and end dates.
+View remaining rental days.
+Request renewal.
+Pay rental fees online.
+View rental history.
+Validate inventory before payment.
+Do not activate a rental merely because a payment request was initiated.
+Activate only after successful payment verification and inventory confirmation.
+6. REFERRER MODULE
+Base route:
+/dashboard/referrer/
+Create a dedicated referrer dashboard.
+Features:
+6.1 Referral overview
+Display:
+Unique referral code.
+Referral link.
+Total invited users.
+Registered users.
+Users with completed first payment.
+Eligible rewards.
+Total earned commissions.
+Available wallet balance.
+6.2 Referral history
+Display:
+Referred student's name where privacy rules permit.
+Registration date.
+Registration status.
+First payment status.
+Reward eligibility.
+Reward amount.
+Reward payment status.
+Do not expose sensitive student information unnecessarily.
+6.3 Referral wallet
+Display:
+Available balance.
+Earned rewards.
+Pending rewards.
+Withdrawals.
+Transaction history.
+All balances must come from wallet ledger calculations.
+6.4 Referral commission rules
+The referrer's commission must be dynamically configurable.
+Support:
+Percentage-based commission.
+Fixed-amount commission.
+Different commission configurations where permitted.
+The administrator must be able to configure the applicable commission.
+All referral commissions must be calculated from the actual final payable amount after discount, subject to the configured commission policy.
+7. SCHEDULING ENGINE — CRITICAL SYSTEM COMPONENT
+Implement a centralized SchedulingService.
+Do not duplicate scheduling logic across controllers.
+The same scheduling service must be used by:
+Administrator.
+Teacher.
+Student.
+Enrollment creation.
+Make-up lesson registration.
+Rescheduling.
+Drag & Drop.
+Recurring session generation.
+7.1 Scheduling validation
+Every scheduling operation must validate:
+Teacher availability.
+Student availability.
+Room availability.
+Room capacity.
+Supported instrument compatibility.
+Lesson duration.
+Existing lesson conflicts.
+Enrollment status.
+Session validity.
+Slot eligibility.
+7.2 Concurrency safety
+Two users may attempt to reserve the same room or time slot simultaneously.
+Prevent double booking.
+Use appropriate database transactions, isolation strategies, concurrency tokens, and server-side conflict validation.
+Do not rely on a frontend availability check.
+The final reservation must be validated atomically.
+7.3 Recurring sessions
+Support recurring weekly lessons.
+When an enrollment is created:
+Read the selected schedule.
+Generate sessions according to the enrollment's configured session count.
+Respect the lesson duration.
+Assign the teacher.
+Assign the student.
+Assign the classroom.
+Validate all generated dates.
+Handle holidays according to the configured academy policy.
+Persist sessions in a database transaction.
+Do not generate sessions beyond the enrollment's configured session count.
+If a conflict occurs, return a clear explanation rather than partially creating an inconsistent enrollment.
+7.4 Scheduling history
+Record:
+Original date.
+Original time.
+New date.
+New time.
+Changed by.
+Change reason.
+Change date.
+Related request.
+Preserve the original scheduling information.
+8. ATTENDANCE AND QUOTA ENGINE
+Implement a centralized AttendanceService and QuotaService.
+Do not calculate quotas independently inside Razor Views or JavaScript.
+8.1 Fixed 60-day quota periods
+The initial quota period is 60 days.
+Calculate periods from the student's quota start date.
+The period must reset independently of course renewal.
+Use configurable settings for:
+Period length.
+Authorized absence limit.
+Rescheduling limit.
+Make-up selection limit.
+Minimum cancellation notice.
+8.2 Quota history
+Every usage must create a historical record.
+Support:
+Authorized absence usage.
+Rescheduling usage.
+Make-up usage.
+Administrative reset.
+Reversal of an approved operation.
+8.3 Administrative reset
+Teachers may reset quotas for their own students.
+Administrators may reset quotas for any student.
+Every reset must record:
+Student.
+Previous quota state.
+New quota state.
+Performing user.
+Timestamp.
+Reason.
+Do not silently erase historical quota usage.
+9. FINANCIAL ENGINE AND SESSION-BASED COMMISSIONS
+Implement a centralized FinancialService.
+Financial correctness is mandatory.
+9.1 Enrollment payment
+When a student purchases a course:
+Calculate the original plan price.
+Validate eligible discounts.
+Calculate the discount.
+Calculate the final payable amount.
+Create a pending payment record.
+Redirect to the payment provider.
+Verify the payment on the server.
+Mark the payment successful only after verification.
+Activate the enrollment.
+Generate the eligible lesson schedule.
+Store the financial snapshots.
+Do not create teacher wallet credits at the moment the full tuition is received.
+The academy initially holds the full tuition payment.
+Teacher and referrer shares are distributed according to eligible session events.
+9.2 Session-based settlement
+This is a core financial requirement.
+Teacher commissions must be released per eligible session.
+When a session becomes Present or Unauthorized Absence:
+Identify the related enrollment.
+Retrieve the actual paid amount.
+Retrieve the applicable discount.
+Calculate the effective payable amount.
+Determine the enrollment's eligible session count.
+Determine the applicable teacher commission percentage.
+Determine the academy share.
+Determine the referrer share if applicable.
+Create the corresponding financial ledger entries.
+Mark the session as financially processed.
+Do not release the entire teacher commission at enrollment purchase time.
+9.3 Commission calculation
+The commission basis must be the final amount after discounts.
+Example:
+Original tuition: 4,000,000 IRR
+Discount: 400,000 IRR
+Final paid amount: 3,600,000 IRR
+Eligible sessions: 8
+Effective amount per session:
+450,000 IRR
+If the teacher commission is configured as 60%:
+Teacher share per eligible session:
+270,000 IRR
+The academy share and referrer commission must be calculated from the configured rules.
+This is an illustrative example only.
+Never hardcode these amounts or percentages.
+9.4 Configurable commission distribution
+Allow the administrator to configure:
+Teacher percentage.
+Academy percentage.
+Referrer percentage.
+Referrer fixed amount.
+Commission calculation basis.
+Rounding strategy.
+Prevent invalid configurations.
+If commission percentages are configured as mutually exclusive shares of the same base, validate that their total does not exceed 100%.
+If the business model allows separate calculation bases, explicitly define and document those rules.
+9.5 Financial snapshots
+At payment and enrollment time, preserve:
+Original price.
+Discount amount.
+Final paid amount.
+Teacher commission percentage.
+Referrer commission rule.
+Eligible session count.
+Calculation basis.
+Later configuration changes must not modify existing financial obligations.
+9.6 Wallet ledger
+Implement immutable wallet ledger entries.
+Entry types should include:
+SessionCredit
+ReferralCredit
+AdjustmentCredit
+AdjustmentDebit
+SettlementWithdrawal
+Reversal
+Every entry must include:
+Beneficiary.
+Amount.
+Related session where applicable.
+Related payment where applicable.
+Description.
+Creation date.
+Idempotency reference.
+Calculate available balance from ledger entries or maintain a transactionally synchronized balance with a ledger as the authoritative audit record.
+Never permit negative balances unless an explicit administrative policy allows it.
+9.7 Teacher withdrawal
+Provide an administrative settlement workflow.
+Support:
+Withdrawal request.
+Requested amount.
+Available balance validation.
+Administrative approval.
+Rejection.
+Payment confirmation.
+Settlement date.
+Reference number.
+Only confirmed withdrawals may create completed withdrawal ledger entries.
+10. REFERRAL SYSTEM
+Implement a complete referral lifecycle.
+10.1 Referral code
+Each eligible user must have a unique referral code.
+Generate codes securely and prevent collisions.
+10.2 Referral link
+Generate a unique URL.
+Example:
+https://hamnavamusic.ir/register?ref=REFERRAL_CODE
+10.3 Referral registration
+When a new student registers through a referral link:
+Validate the referral code.
+Identify the referring user.
+Prevent self-referrals.
+Prevent duplicate referral relationships.
+Save the referral relationship.
+Record the referral registration event.
+10.4 Referral reward
+The original SRS requires an automatic 50% discount for the referring student after the invited student registers and successfully pays for their first course.
+Implement this rule.
+The reward must be granted exactly once.
+Create a unique reward record linked to:
+Referring user.
+Invited student.
+First successful payment.
+Reward type.
+Reward amount or percentage.
+Creation date.
+Expiration date.
+Usage status.
+The 50% referral reward is an initial business rule and must be configurable by the administrator.
+Prevent repeated rewards caused by duplicate payment callbacks.
+11. PAYMENT INTEGRATION
+Implement an abstraction for payment gateways.
+Create a dedicated Zarinpal payment provider.
+Requirements:
+Sandbox support.
+Production support.
+Payment request.
+Redirect.
+Callback.
+Verification.
+Transaction persistence.
+Failure handling.
+Duplicate callback protection.
+Do not assume that a browser redirect proves successful payment.
+Always verify the payment with the gateway server-to-server.
+Store:
+Payment amount.
+Payment type.
+User.
+Reference entity.
+Authority.
+RefId.
+Gateway status.
+Request timestamp.
+Verification timestamp.
+Final payment status.
+Support payment types:
+Tuition
+Instrument rental
+Consultation
+Use decimal values and the correct currency unit.
+The internal financial system must use a single consistent currency unit.
+For Hamnava, use IRR internally and convert any displayed toman amounts through a centralized formatting utility.
+Do not mix rial and toman values.
+Implement idempotency for verification.
+12. CONSULTATION BOOKING
+Create a public consultation booking process.
+Visitors must be able to:
+Select consultation type.
+Select an available time.
+Enter name and mobile number.
+Review booking details.
+Pay if payment is required.
+Receive confirmation.
+The system must validate consultant availability.
+Prevent duplicate booking of the same consultation slot.
+Allow administrators to view and manage bookings.
+Support booking statuses:
+PendingPayment
+Confirmed
+Canceled
+Completed
+Refunded
+The consultation process must be database-driven.
+13. PUBLIC STUDENT PORTFOLIO
+Route:
+/student/{englishSlug}
+Create dynamic student portfolio pages.
+Display:
+Profile image.
+Persian name.
+English name where available.
+Current instrument.
+Teacher name.
+Total duration of learning at Hamnava.
+Public videos.
+Public images.
+Performance history.
+Calculate total learning duration from actual enrollment records.
+Do not use manually entered static duration text.
+Sort media by creation date, newest first.
+Provide online playback and downloads where authorized.
+13.1 Instagram story generation
+Provide a button to generate a vertical 9:16 image.
+The generated image should contain:
+Student profile image.
+Student name.
+Instrument name.
+Hamnava logo.
+Public portfolio URL.
+Appropriate visual branding.
+Use a reliable server-side image generation/composition approach.
+Do not depend on manually edited images.
+Use actual student and academy data.
+Provide a downloadable result.
+14. INSTRUMENT RENTAL ENGINE
+Implement the complete rental lifecycle.
+Statuses:
+PendingPayment
+Active
+Extended
+Returned
+Canceled
+Expired
+14.1 Rental creation
+Validate:
+Instrument active status.
+Available inventory.
+Rental eligibility.
+User eligibility.
+Price configuration.
+Rental duration.
+14.2 Rental pricing
+Support configurable pricing models:
+Daily.
+Monthly.
+Custom duration if configured.
+The administrator controls rental prices.
+14.3 Rental renewal
+A student may request renewal.
+The system must:
+Calculate the new period.
+Calculate the renewal price.
+Create a payment request.
+Verify payment.
+Extend the rental only after successful verification.
+Prevent overlapping or inconsistent rental periods.
+14.4 Inventory integrity
+Track available and rented quantities.
+Use transactions to prevent simultaneous allocation of the same physical inventory unit.
+15. SEARCH, FILTERING, AND DATA PRESENTATION
+Every large management list must support appropriate:
+Search.
+Filtering.
+Sorting.
+Pagination.
+Date range.
+Status filtering.
+Export where permitted.
+Use server-side pagination for large datasets.
+Do not retrieve thousands of database records into the browser unnecessarily.
+Use dedicated query services.
+All filtering must respect user authorization.
+Provide clear empty states and no-results messages.
+16. GLOBAL UI INTERACTION REQUIREMENTS
+Every module must have a polished interface.
+Use the Part 1 design system.
+All user-facing text must be Persian.
+Use Persian-friendly validation.
+All forms must:
+Display validation errors.
+Preserve valid entered data after validation failure.
+Show loading states during asynchronous operations.
+Prevent accidental duplicate submissions.
+Display successful operation messages.
+Display understandable error messages.
+Use confirmation dialogs for destructive or financially important actions.
+Never silently fail.
+16.1 Mobile dashboard navigation
+On mobile, use an appropriate navigation drawer or bottom navigation depending on the role and screen.
+Do not force desktop sidebars onto small screens.
+Keep frequently used operations accessible.
+16.2 Responsive data tables
+For financial and student tables:
+Preserve important information.
+Avoid tiny text.
+Provide expandable details.
+Keep action controls reachable.
+Ensure RTL layout.
+Avoid overlapping columns.
+16.3 Accessibility
+Support:
+Keyboard navigation.
+Visible focus.
+Appropriate contrast.
+Accessible form labels.
+Clear button names.
+Screen-reader-friendly structure.
+17. REQUIRED BUSINESS TESTS
+Create automated tests for critical business rules.
+At minimum, test:
+Student authorized absence exactly 24 hours before the lesson.
+Student authorized absence less than 24 hours before the lesson.
+Authorized absence quota exhaustion.
+Rescheduling quota exhaustion.
+Make-up eligibility.
+Fixed 60-day quota reset.
+Teacher cannot access another teacher's student.
+Student cannot access another student's information.
+Administrator can access all students.
+Classroom capacity enforcement.
+Teacher scheduling conflict.
+Student scheduling conflict.
+Room scheduling conflict.
+Instrument compatibility.
+Concurrent booking attempts.
+Duplicate payment callbacks.
+Duplicate wallet credits.
+Session-based teacher commission.
+Discount calculation.
+Referral reward generation.
+Referral reward duplicate prevention.
+Rental inventory concurrency.
+Rental renewal after successful payment.
+Teacher-specific discount restrictions.
+Financial snapshot preservation after plan changes.
+Use unit tests for isolated business logic.
+Use integration tests for database, authentication, authorization, and transaction behavior.
+Do not consider critical financial or scheduling functionality complete without tests.
+18. IMPLEMENTATION DELIVERABLES FOR PART 2
+Implement the modules in the following logical sequence:
+Admin user and role management.
+Instruments and classrooms.
+Educational plans and consultation plans.
+Student management.
+Teacher management.
+Referrer management.
+Teacher calendar.
+Scheduling engine.
+Attendance engine.
+Quota engine.
+Practice notebook.
+Student dashboard.
+Teacher dashboard.
+Admin dashboard.
+Referrer dashboard.
+Financial engine.
+Wallet and settlements.
+Discounts.
+Referral system.
+Instrument rentals.
+Consultation booking.
+Public portfolio.
+Maintain a buildable solution throughout implementation.
+Update the database migrations when schema changes are required.
+Do not generate inconsistent duplicate entities.
+After every module, identify:
+Files created.
+Files modified.
+Database changes.
+Implemented features.
+Tests executed.
+Remaining limitations.
+19. COMPLETION CRITERIA
+Part 2 is complete only when the system has:
+Real role-based dashboards.
+Actual SQL Server-backed CRUD operations.
+Enforced student ownership.
+Working Jalali calendar.
+Working scheduling validation.
+Functional attendance management.
+Fixed-period quota calculation.
+Dynamic course plans.
+Configurable classrooms.
+Functional practice notebooks.
+Real financial ledger.
+Session-based commission calculations.
+Referral tracking and rewards.
+Discount validation.
+Rental management.
+Consultation booking.
+Public student portfolios.
+Responsive mobile interfaces.
+Never mark a module as complete when it contains mock data, static UI, or non-functional buttons.
+END OF PART 2 OF 3.
+WAIT FOR PART 3 BEFORE DECLARING THE PROJECT COMPLETE.
+HAMNAVA — MASTER SOFTWARE ENGINEERING PROMPT
+PART 3 OF 3
+EXTERNAL INTEGRATIONS, AUTOMATION, SMS, PAYMENT GATEWAYS, MEDIA PROCESSING, SECURITY, TESTING, DEPLOYMENT, AND FINAL DELIVERY
+1. CONTINUATION AND PROJECT PRESERVATION
+Continue the SAME Hamnava project from PART 1 and PART 2.
+You must preserve:
+Existing solution architecture.
+Existing project names.
+Existing namespaces.
+Existing database entities.
+Existing database relationships.
+Existing business rules.
+Existing MVC routing conventions.
+Existing UI design system.
+Existing Persian RTL experience.
+Existing authorization policies.
+Existing financial calculation rules.
+Do not recreate the solution.
+Do not replace working modules.
+Do not introduce a new frontend architecture.
+Do not remove existing functionality to simplify implementation.
+Before implementing this part:
+Inspect the existing solution.
+Review the completed modules.
+Review the current database schema.
+Review existing integration interfaces.
+Identify unfinished functionality.
+Identify technical inconsistencies.
+Create an implementation checklist.
+Continue from the actual project state.
+The goal is a complete, tested, deployable Hamnava application.
+2. EXTERNAL DOCUMENTATION RESEARCH POLICY
+You must research official technical documentation before implementing any external integration.
+This requirement is mandatory.
+Use official documentation and authoritative technical references.
+Do not invent:
+API endpoints.
+HTTP methods.
+Request parameters.
+Response properties.
+Authentication mechanisms.
+Webhook formats.
+Callback URLs.
+Signature algorithms.
+Error codes.
+Sandbox credentials.
+Production configuration.
+For every external integration:
+Find the official documentation.
+Verify that the documentation belongs to the exact provider.
+Identify the current API version.
+Read the authentication requirements.
+Identify request and response structures.
+Identify sandbox endpoints.
+Identify production endpoints.
+Identify error responses.
+Identify rate limits.
+Identify callback and verification requirements.
+Record the documentation URL.
+Record the date of verification.
+Implement against the verified contract.
+If official documentation cannot be found:
+Do not invent the API.
+Do not substitute an unrelated provider.
+Create the integration interface.
+Implement the infrastructure and test doubles.
+Clearly document what is missing.
+Request the exact provider documentation or credentials when needed.
+2.1 Documentation sources
+Prioritize:
+Official developer portals.
+Official API documentation.
+Official GitHub repositories maintained by the provider.
+Official SDK repositories.
+Official technical announcements.
+Community tutorials may help explain an implementation but must not replace the official API contract.
+Create:
+Documentation/External-Integrations/
+Include a separate document for each provider.
+3. ZARINPAL PAYMENT GATEWAY
+Implement a production-oriented Zarinpal payment integration.
+The system must support both Sandbox and Production environments.
+3.1 Mandatory research
+Find the official Zarinpal developer documentation.
+Verify the current API version and official endpoints.
+Investigate:
+Payment request.
+Payment redirect.
+Callback handling.
+Payment verification.
+Payment status.
+Merchant authentication.
+Sandbox behavior.
+Production behavior.
+Amount requirements.
+Currency requirements.
+Error codes.
+Transaction references.
+Do not rely on outdated examples without checking the current documentation.
+3.2 Architecture
+Create:
+IZarinpalPaymentGateway
+ZarinpalPaymentGateway
+PaymentGatewayOptions
+ZarinpalRequestDto
+ZarinpalResponseDto
+ZarinpalVerificationDto
+Use dependency injection.
+Keep payment gateway communication outside MVC controllers.
+3.3 Configuration
+Support:
+Environment: Sandbox or Production.
+Merchant ID.
+Gateway base URL.
+Callback URL.
+Request timeout.
+Retry configuration where safe.
+Read sensitive credentials from environment variables or secure configuration providers.
+Do not commit merchant credentials to Git.
+3.4 Payment workflow
+Implement this exact logical workflow:
+User selects a payable service.
+Server calculates the final amount.
+Server validates eligibility.
+Server creates a pending payment record.
+Server sends a payment request.
+Gateway returns the appropriate payment authorization information.
+User is redirected to the official gateway.
+Gateway redirects the user to the callback endpoint.
+Server validates the callback parameters.
+Server verifies the transaction directly with Zarinpal.
+Server validates the returned amount and transaction reference.
+Server atomically updates payment status.
+Server executes the related business operation exactly once.
+User receives a Persian success or failure result.
+Never trust the callback query string alone.
+Never activate an enrollment, rental, or consultation solely because the user returned from the gateway.
+3.5 Payment idempotency
+The same callback may be received multiple times.
+Prevent:
+Duplicate successful payments.
+Duplicate enrollments.
+Duplicate rental activation.
+Duplicate referral rewards.
+Duplicate wallet credits.
+Duplicate financial settlements.
+Use unique transaction identifiers and database constraints.
+Make payment verification safe to retry.
+3.6 Payment testing
+Test:
+Successful payment.
+Failed payment.
+Canceled payment.
+Invalid callback.
+Duplicate callback.
+Incorrect amount.
+Expired payment attempt.
+Gateway timeout.
+Network interruption.
+Verification failure.
+Concurrent verification.
+Use Sandbox credentials only when actually available.
+Clearly distinguish tested Sandbox functionality from untested Production functionality.
+4. SMS INTEGRATION — PISHGAMAN SMS
+Implement SMS functionality using the exact SMS provider specified by the project requirements.
+Provider:
+Pishgaman SMS
+Do not confuse this provider with other companies that have similar names.
+4.1 Mandatory provider identification
+Before writing the integration:
+Identify the exact provider.
+Search for its official website.
+Find its official developer documentation.
+Find the API reference.
+Verify its authentication method.
+Verify its SMS sending endpoint.
+Verify OTP or verification-message support.
+Verify delivery-report capabilities.
+Verify sender number requirements.
+Verify its Sandbox or test environment if available.
+If the exact provider or documentation cannot be verified, ask the project owner to provide the provider's official API documentation.
+Do not substitute another SMS provider without explicit approval.
+4.2 Architecture
+Create:
+ISmsProvider
+PishgamanSmsProvider
+SmsProviderOptions
+SmsMessageDto
+SmsSendResult
+SmsDeliveryReport
+The business application must depend on ISmsProvider rather than a provider-specific implementation.
+This makes future SMS provider replacement possible without changing the core business modules.
+4.3 SMS functionality
+Implement:
+OTP messages.
+Enrollment confirmation.
+Payment confirmation.
+Authorized absence confirmation.
+Rescheduling confirmation.
+Make-up lesson confirmation.
+Lesson reminders.
+Birthday messages.
+Discount notifications.
+Rental expiration reminders.
+Rental renewal confirmation.
+Referral reward notification.
+Administrative announcements.
+Teacher individual SMS.
+Teacher group SMS.
+4.4 Dynamic SMS templates
+All message templates must be stored in SQL Server.
+The administrator must be able to:
+Create templates.
+Edit templates.
+Disable templates.
+Preview templates.
+Configure message variables.
+Select message type.
+Configure automatic triggers.
+Example:
+"Hello {StudentName}, your lesson with {TeacherName} is scheduled for {LessonDate} at {LessonTime}."
+Persian messages must be supported.
+Implement a safe template rendering service.
+Validate available placeholders before sending.
+Do not allow arbitrary code execution through templates.
+4.5 Delivery status
+Record:
+Recipient.
+Message content or appropriate protected representation.
+Template.
+Provider message ID.
+Request timestamp.
+Provider response.
+Delivery status.
+Delivery report timestamp.
+Related user.
+Related business operation.
+Distinguish:
+Queued.
+Submitted.
+Accepted by provider.
+Delivered.
+Failed.
+Unknown.
+A successful HTTP response does not necessarily mean that the SMS was delivered.
+4.6 SMS reliability
+Use Hangfire background jobs for non-immediate bulk SMS operations.
+Implement:
+Retry policy.
+Retry limits.
+Provider throttling.
+Failure logging.
+Duplicate prevention.
+Message queue management.
+OTP messages must remain sufficiently fast.
+Do not allow bulk marketing SMS operations to block OTP delivery.
+5. OTP AUTHENTICATION AND SMS SECURITY
+Implement secure passwordless authentication.
+The OTP workflow must include:
+User enters mobile number.
+Server normalizes the number.
+Server applies rate limiting.
+Server generates a cryptographically secure OTP.
+Server stores only a protected representation of the OTP.
+Server sends the message through the SMS abstraction.
+User submits the OTP.
+Server validates expiration.
+Server validates attempt limits.
+Server validates single-use status.
+Server creates the authenticated session.
+Configuration must include:
+OTP length.
+OTP expiration.
+Resend cooldown.
+Maximum verification attempts.
+Maximum daily requests.
+Maximum requests per mobile number.
+Maximum requests per IP.
+Session expiration.
+These values must be configurable.
+Do not expose OTP codes in application logs.
+Do not return OTP codes in API responses.
+Do not use hardcoded OTP values in production.
+For local development only, provide a safe development-only test mechanism that is completely disabled in Production.
+Do not let development shortcuts bypass production security.
+6. HANGFIRE AND BACKGROUND AUTOMATION
+Use Hangfire for background processing.
+Configure persistent Hangfire storage using SQL Server.
+Do not rely on in-memory queues for production-critical jobs.
+6.1 Required background jobs
+Implement:
+SMS delivery jobs.
+Lesson reminder jobs.
+Birthday notification jobs.
+Rental expiration notifications.
+Rental renewal reminders.
+Referral reward processing.
+Media processing.
+Thumbnail generation.
+Video optimization.
+Cleanup of temporary files.
+Expired OTP cleanup.
+Expired payment attempt cleanup.
+Scheduled report generation.
+Scheduled database maintenance notifications where appropriate.
+6.2 Lesson reminders
+The administrator must be able to configure reminder intervals.
+Examples:
+24 hours before a lesson.
+2 hours before a lesson.
+These are examples, not hardcoded settings.
+Avoid sending duplicate reminders.
+If a lesson is rescheduled, cancel or invalidate its old scheduled reminder and create the correct new reminder.
+6.3 Birthday automation
+Use the user's actual birth date.
+Calculate birthdays correctly using the configured calendar policy.
+Generate eligible birthday discounts exactly once per birthday cycle.
+Send messages using the configured birthday template.
+6.4 Job reliability
+Implement:
+Retry policies.
+Failure monitoring.
+Idempotent jobs.
+Job execution history.
+Structured logging.
+Error notifications.
+Do not allow a repeated job to generate duplicate financial credits or messages.
+6.5 Hangfire dashboard
+Protect the Hangfire dashboard.
+Only authorized administrators may access it.
+Do not expose the Hangfire dashboard publicly without authentication and authorization.
+7. VIDEO AND IMAGE PROCESSING
+Implement a complete media processing architecture.
+Use:
+ASP.NET Core upload endpoints through MVC.
+File validation.
+Background processing.
+FFmpeg.
+SQL Server media metadata.
+FFmpeg must be installed and configured on the deployment server.
+Do not assume FFmpeg exists.
+Verify its installation during deployment.
+7.1 Supported media
+Initially support configurable:
+Images:
+JPEG
+PNG
+WebP
+Videos:
+MP4
+MOV
+Other formats only when explicitly configured and safely supported.
+The administrator must be able to configure allowed formats and maximum file sizes.
+7.2 Image processing
+Implement:
+Image validation.
+Dimension validation.
+Thumbnail generation.
+Optimized image generation.
+Optional WebP conversion.
+EXIF metadata handling.
+Safe file naming.
+Do not trust the filename extension.
+Validate actual file content.
+7.3 Video processing
+Use FFmpeg to:
+Validate video streams.
+Extract metadata.
+Generate thumbnails.
+Compress videos.
+Generate web-compatible output.
+Create appropriate playback assets.
+Do not process large videos synchronously inside MVC requests.
+Use background jobs.
+7.4 Upload workflow
+Validate the user.
+Validate student ownership.
+Validate media consent where required.
+Validate file type.
+Validate file size.
+Generate a unique storage name.
+Store the original file.
+Create a media database record.
+Queue processing.
+Update processing status.
+Generate optimized media.
+Mark processing complete.
+Make media visible according to permissions.
+Support upload statuses:
+Pending
+Uploaded
+Processing
+Completed
+Failed
+Deleted
+7.5 Storage architecture
+Do not store large video binary data directly inside SQL Server.
+Use filesystem-based storage with a dedicated storage abstraction.
+Create:
+IMediaStorageProvider
+Initially implement local filesystem storage.
+Keep the architecture ready for future object storage.
+Store metadata and storage references in SQL Server.
+Never expose private filesystem paths to clients.
+7.6 Media security
+Prevent:
+Path traversal.
+Malicious file uploads.
+Executable file uploads.
+Unauthorized downloads.
+Unauthorized portfolio publication.
+Cross-student media access.
+Use secure file names.
+Use proper content headers.
+Validate access permissions before returning private media.
+7.7 Media cleanup
+Implement scheduled cleanup for:
+Abandoned temporary uploads.
+Failed temporary processing files.
+Orphaned media.
+Expired temporary assets.
+Never delete media associated with a valid historical record without an explicit retention policy.
+8. PDF GENERATION
+Implement PDF generation for student learning certificates.
+Create a dedicated PDF service.
+Use a suitable .NET PDF library with documented licensing.
+Verify licensing before selecting the library.
+8.1 Certificate content
+Include:
+Hamnava logo.
+Student name.
+Instrument.
+Teacher name.
+Course information.
+Course start date.
+Course completion date.
+Total sessions.
+Certificate issue date.
+Unique certificate number.
+Optional QR code for verification.
+Use Persian typography.
+Support right-to-left layout.
+Ensure Persian characters render correctly.
+8.2 Certificate verification
+Create a public certificate verification page.
+Use a unique, non-predictable verification identifier.
+Do not expose unnecessary personal data.
+Only issue certificates after validating the configured eligibility requirements.
+Do not generate fake completion certificates.
+9. INSTAGRAM STORY IMAGE GENERATION
+Implement a server-side image composition service.
+The result must be a vertical 9:16 image.
+Create reusable templates.
+Allow the administrator to manage:
+Background images.
+Brand logo.
+Typography.
+Decorative elements.
+Color palette.
+Text placement.
+Layout presets.
+Generate the image using real student data.
+Include:
+Student name.
+Instrument.
+Profile image.
+Hamnava branding.
+Portfolio link.
+Support Persian text and correct RTL rendering.
+Provide a download action.
+Do not generate a static sample image unrelated to the selected student.
+10. PUBLIC WEBSITE SEO AND PERFORMANCE
+The public website must be search-engine friendly.
+Implement:
+Server-rendered HTML.
+Unique page titles.
+Meta descriptions.
+Canonical URLs.
+Open Graph metadata.
+Twitter metadata.
+XML sitemap.
+robots.txt.
+Semantic HTML.
+Structured data where appropriate.
+Clean URLs.
+Image alternative text.
+Support public pages for:
+Homepage.
+About.
+Teachers.
+Teacher profiles.
+Articles.
+Student portfolios.
+Pricing.
+Contact.
+Do not expose private student information through search engines.
+Respect public visibility and consent.
+10.1 Performance
+Optimize:
+CSS delivery.
+JavaScript loading.
+Image dimensions.
+Image compression.
+Browser caching.
+Static asset caching.
+Database queries.
+Server-side pagination.
+Use lazy loading for appropriate images and videos.
+Avoid unnecessary JavaScript dependencies.
+Avoid blocking the initial page render.
+Ensure the website performs well on mobile connections.
+11. APPLICATION OBSERVABILITY AND LOGGING
+Implement structured logging.
+Use Microsoft.Extensions.Logging or a compatible structured logging provider.
+Record:
+Application errors.
+Authentication events.
+Authorization failures.
+Payment operations.
+SMS operations.
+Background job failures.
+Media processing errors.
+Important administrative actions.
+Use correlation IDs to connect related operations.
+Never log:
+Passwords.
+OTP codes.
+Full payment credentials.
+Merchant secrets.
+SMS provider passwords.
+Authentication tokens.
+Implement appropriate log retention.
+Avoid uncontrolled growth of log files.
+Provide administrator-visible system health information where appropriate.
+12. SECURITY HARDENING
+Conduct a complete security review.
+12.1 Authentication
+Verify:
+OTP expiration.
+Single-use OTP.
+Rate limiting.
+Session security.
+Cookie security.
+Logout behavior.
+Account deactivation.
+12.2 Authorization
+Test every role.
+Attempt unauthorized access through:
+Direct URL access.
+Changed entity IDs.
+Manipulated form submissions.
+Modified AJAX payloads.
+Replayed requests.
+Verify that teachers cannot access unrelated students.
+Verify that students cannot access other students.
+Verify that referrers cannot access unauthorized financial records.
+12.3 CSRF and XSS
+Implement anti-forgery validation for state-changing requests.
+Use proper Razor output encoding.
+Avoid unsafe HTML rendering.
+Sanitize user-controlled rich text where HTML is allowed.
+12.4 SQL injection
+Use EF Core parameterized queries.
+Avoid unsafe raw SQL.
+If raw SQL is necessary, use properly parameterized commands.
+12.5 File upload security
+Validate actual file content.
+Use safe storage locations.
+Prevent executable uploads.
+Prevent path traversal.
+Enforce size limits.
+12.6 Payment security
+Verify payments server-to-server.
+Validate amounts.
+Validate transaction references.
+Implement idempotency.
+Protect callback processing.
+12.7 Configuration security
+Use environment variables or a secure secrets provider.
+Do not commit:
+appsettings.Production.json containing secrets.
+Merchant credentials.
+SMS passwords.
+Database passwords.
+Private API keys.
+Create an .env.example or deployment configuration template containing placeholder values only.
+12.8 Dependency security
+Review NuGet package versions.
+Avoid abandoned or vulnerable dependencies.
+Use compatible stable releases.
+Document package licensing where relevant.
+13. DATABASE MIGRATIONS AND DATA MANAGEMENT
+Implement a reliable migration strategy.
+The application must not automatically modify a production database without an intentional deployment procedure.
+For Development:
+Database creation and migration may be automated.
+For Production:
+Use a controlled migration command or deployment step.
+Back up the database first.
+Review generated migration SQL.
+Apply migrations deliberately.
+Verify database compatibility after deployment.
+Do not run destructive schema changes automatically.
+13.1 Seed data
+Create initial seed data for:
+Roles.
+Initial instrument categories.
+Initial instruments.
+Initial educational plans.
+Initial classroom.
+Initial system configuration.
+Initial SMS templates.
+Initial website content.
+Initial administrator account provisioning.
+Use realistic Persian sample content only in Development.
+Do not create fake production students or financial transactions.
+Ensure seeding is idempotent.
+Do not duplicate seed records on application restart.
+13.2 Database backup
+Provide documented SQL Server backup procedures.
+Support:
+Full backup.
+Scheduled backup.
+Backup retention.
+Restore verification.
+A backup is not considered reliable until restoration has been tested.
+14. DEPLOYMENT ARCHITECTURE
+The application must be deployable on Ubuntu Linux.
+Target:
+Ubuntu 22.04 or 24.04 LTS.
+.NET 10.
+SQL Server.
+Nginx.
+systemd.
+Linux x64.
+Framework-dependent deployment where appropriate.
+Do not assume SQL Server must run on the same machine.
+Support an external SQL Server connection through configuration.
+14.1 Production architecture
+Use this deployment architecture:
+Internet
+|
+v
+Nginx Reverse Proxy
+|
+v
+ASP.NET Core MVC Application
+|
++---- SQL Server
+|
++---- Local Media Storage
+|
++---- Hangfire Background Jobs
+|
++---- Zarinpal Gateway
+|
++---- Pishgaman SMS Provider
+14.2 Nginx
+Configure:
+Reverse proxy.
+HTTPS.
+HTTP to HTTPS redirection.
+Static asset handling.
+Appropriate upload size limits.
+Request timeouts.
+Security headers.
+Forwarded headers.
+Do not expose the internal Kestrel port publicly.
+14.3 systemd
+Create a dedicated systemd service.
+Requirements:
+Automatic startup.
+Automatic restart on failure.
+Dedicated Linux service account.
+Restricted filesystem permissions.
+Environment-based configuration.
+Correct working directory.
+Application logging.
+Do not run the application as root.
+14.4 Deployment scripts
+Create:
+Deployment/
+Include:
+publish.sh
+deploy.sh
+restart.sh
+backup-database.sh
+health-check.sh
+rollback.sh
+Scripts must be safe.
+Do not delete the existing working deployment before verifying the new release.
+Use release directories or an equivalent rollback-safe deployment strategy.
+14.5 Deployment documentation
+Create a complete deployment guide.
+Include:
+Installing the .NET 10 runtime.
+Installing Nginx.
+Configuring SQL Server connectivity.
+Publishing the application.
+Configuring environment variables.
+Creating the systemd service.
+Configuring Nginx.
+Configuring HTTPS.
+Configuring media storage permissions.
+Installing FFmpeg.
+Configuring Hangfire.
+Applying database migrations.
+Configuring payment Sandbox.
+Configuring SMS provider.
+Testing health endpoints.
+Restoring backups.
+Rolling back releases.
+Provide exact shell commands where possible.
+Verify command compatibility with the target Ubuntu version.
+15. HEALTH CHECKS AND SYSTEM MONITORING
+Implement health check endpoints.
+Examples:
+/health
+/health/ready
+/health/live
+Health checks must distinguish:
+Application availability.
+Database connectivity.
+Background job availability.
+Media storage availability.
+Required external service configuration.
+Do not expose credentials or sensitive internal infrastructure details through public health responses.
+Provide detailed health information only to authorized administrators.
+16. AUTOMATED TESTING STRATEGY
+Create a comprehensive test suite.
+Use compatible .NET 10 test packages.
+Separate:
+Unit tests.
+Integration tests.
+Authorization tests.
+Payment tests.
+Scheduling tests.
+Financial tests.
+Media tests.
+16.1 Unit tests
+Test:
+Commission calculations.
+Discount calculations.
+Quota calculations.
+Jalali date conversion.
+Lesson duration.
+Referral reward calculation.
+Rental pricing.
+Wallet ledger calculations.
+Payment amount formatting.
+16.2 Integration tests
+Test:
+SQL Server persistence.
+EF Core relationships.
+Migrations.
+Authentication.
+Role authorization.
+Teacher ownership restrictions.
+Student data isolation.
+Payment callback handling.
+Duplicate payment protection.
+Wallet transactions.
+Background job persistence.
+Use a real SQL Server test environment or an appropriate SQL Server-compatible integration setup for database-specific behaviors.
+Do not assume EF Core InMemory accurately reproduces SQL Server transactions, constraints, or query behavior.
+16.3 UI tests
+Where practical, use Playwright for browser automation.
+Test:
+Mobile navigation.
+Login.
+OTP verification.
+Student registration.
+Course purchase.
+Teacher attendance.
+Calendar interactions.
+Rescheduling.
+Responsive tables.
+Public student portfolio.
+Administrative CRUD.
+Playwright may be used as a test tool only.
+Do not use it as the frontend framework.
+16.4 Mobile testing
+Test at minimum:
+320px viewport.
+360px viewport.
+390px viewport.
+430px viewport.
+Tablet viewport.
+Desktop viewport.
+Check:
+No horizontal overflow.
+Readable tables.
+Usable buttons.
+Correct RTL layout.
+Readable forms.
+Proper calendar interaction.
+Modal usability.
+16.5 Final build
+Run:
+dotnet restore
+dotnet build
+dotnet test
+dotnet publish
+Resolve all errors.
+Do not claim success if commands have not actually been executed.
+Report warnings separately.
+17. PROJECT DOCUMENTATION
+Create a comprehensive Documentation directory.
+Required documents:
+Documentation/
+Architecture.md
+Requirements-Traceability.md
+Database-Design.md
+Entity-Relationships.md
+Business-Rules.md
+Financial-Calculations.md
+Scheduling-Engine.md
+Quota-Management.md
+Authentication-and-Security.md
+Payment-Integration.md
+Sms-Integration.md
+Media-Processing.md
+Background-Jobs.md
+Deployment-Ubuntu.md
+Backup-and-Restore.md
+Testing-Strategy.md
+User-Guide-Admin.md
+User-Guide-Teacher.md
+User-Guide-Student.md
+User-Guide-Referrer.md
+Known-Limitations.md
+Every integration document must contain:
+Provider name.
+Official documentation URL.
+API version.
+Verified endpoints.
+Configuration instructions.
+Authentication requirements.
+Sandbox instructions.
+Production instructions.
+Error handling.
+Test results.
+Known limitations.
+18. FINAL ACCEPTANCE CRITERIA
+The project must not be declared complete until all applicable acceptance criteria are satisfied.
+Architecture
+Four-project architecture exists.
+ASP.NET Core MVC on .NET 10 is used.
+Razor Views are used.
+SQL Server is used.
+EF Core migrations work.
+Business logic is separated from controllers.
+Dependency injection is correctly configured.
+Dynamic business configuration
+Course plans are database-driven.
+Prices are database-driven.
+Lesson durations are database-driven.
+Session counts are database-driven.
+Classroom capacities are database-driven.
+Instrument lists are database-driven.
+Teacher commissions are database-driven.
+Referrer commissions are database-driven.
+Discount settings are database-driven.
+Quota settings are database-driven.
+Website content is database-driven.
+SMS templates are database-driven.
+User management
+Admin dashboard works.
+Teacher dashboard works.
+Student dashboard works.
+Referrer dashboard works.
+OTP authentication works.
+Role-based access works.
+Teacher ownership restrictions work.
+Student privacy restrictions work.
+Educational operations
+Student management works.
+Teacher management works.
+Instrument management works.
+Classroom management works.
+Enrollment works.
+Recurring session generation works.
+Jalali calendar works.
+Drag & Drop scheduling works.
+Attendance works.
+Authorized absence works.
+Unauthorized absence works.
+Holiday handling works.
+Make-up lessons work.
+Rescheduling works.
+Quota management works.
+Practice notebook works.
+Financial operations
+Course payment works.
+Discounts work.
+Payment verification works.
+Teacher commissions work.
+Academy shares work.
+Referrer commissions work.
+Wallet ledger works.
+Withdrawal workflow works.
+Referral rewards work.
+Rental payments work.
+Financial history is auditable.
+Integrations
+Zarinpal Sandbox is implemented and tested where credentials are available.
+Production payment configuration is supported.
+Pishgaman SMS integration uses verified provider documentation.
+OTP delivery works.
+SMS templates work.
+Hangfire jobs work.
+FFmpeg processing works.
+PDF certificates work.
+Story image generation works.
+User experience
+Persian RTL is consistent.
+Brand colors are respected.
+Mobile-first design is implemented.
+Tables remain readable on mobile.
+Forms are usable.
+Navigation works.
+Error messages are understandable.
+No important button is decorative or non-functional.
+Deployment
+Production publish succeeds.
+Ubuntu deployment instructions are complete.
+Nginx configuration is documented.
+systemd configuration is documented.
+HTTPS configuration is documented.
+Database migration procedure is documented.
+Backup and restore procedures are tested.
+Health checks work.
+19. FINAL DEVELOPMENT EXECUTION POLICY
+You must implement the actual source code.
+Do not stop at architectural recommendations.
+Do not produce only code snippets when complete files are required.
+For each file:
+Show the exact relative path.
+Provide the complete file content.
+Keep namespaces consistent.
+Include required using statements.
+Include required dependency registrations.
+Include related Razor Views.
+Include database configurations.
+Include migrations when needed.
+If you have direct access to the project workspace:
+Create the files directly.
+Modify the actual solution.
+Run builds.
+Run tests.
+Verify outputs.
+If you are operating in a text-only environment:
+Generate complete files in manageable groups.
+Maintain a file manifest.
+Keep a list of completed files.
+Keep a list of pending files.
+Never pretend files have been created or tests have been executed.
+19.1 Handling context and output limits
+This is a large software project.
+Do not sacrifice correctness to fit everything into one response.
+When reaching an output limit:
+Stop at a complete file boundary.
+Record the last completed file.
+Record the next pending file.
+Record current build status.
+Record database migration status.
+Record unresolved issues.
+Preserve all architectural decisions.
+Wait for the next instruction.
+When the project owner sends:
+CONTINUE IMPLEMENTATION
+Resume from the exact next pending task.
+Do not repeat completed files.
+Do not regenerate working modules unless a correction is necessary.
+19.2 No fake completion
+Never claim:
+The application builds successfully without running the build.
+The database works without verifying connectivity.
+SMS delivery works without testing the provider.
+Payments work without successful verification tests.
+Media processing works without running FFmpeg.
+Deployment works without validating the deployment procedure.
+Clearly distinguish:
+Implemented.
+Built.
+Unit-tested.
+Integration-tested.
+Sandbox-tested.
+Production-verified.
+Not yet tested.
+20. FINAL DELIVERABLE
+The final deliverable must include:
+Complete Hamnava.sln.
+Four organized .NET projects.
+All required source files.
+SQL Server database schema.
+EF Core migrations.
+Initial seed data.
+Complete Persian public website.
+Complete admin dashboard.
+Complete teacher dashboard.
+Complete student dashboard.
+Complete referrer dashboard.
+Working business services.
+Working payment abstraction.
+Zarinpal integration.
+Pishgaman SMS integration where official documentation is available.
+Hangfire background jobs.
+FFmpeg media processing.
+PDF generation.
+Student public portfolios.
+Financial ledger.
+Automated tests.
+Deployment scripts.
+Nginx configuration.
+systemd service configuration.
+Complete technical documentation.
+Installation and deployment guide.
+The application must be maintainable and extensible.
+It must be possible to add new educational plans, instruments, rooms, commission percentages, discounts, SMS templates, and other configurable business items through the administrator panel without changing application source code.
+The administrator must have complete control over operational configuration.
+The user experience must be elegant, professional, Persian-first, and mobile-first.
+The application must preserve the visual identity of Hamnava and the supplied design reference.
+21. FINAL INSTRUCTION
+Now inspect the actual current project state and complete the remaining implementation.
+Do not simply summarize these requirements.
+Do not return another architecture proposal.
+Do not stop after creating a checklist.
+Start implementing the remaining source code.
+First identify the exact unfinished modules and files.
+Then implement them in dependency order.
+Build and test continuously.
+Maintain a fully traceable implementation status.
+Your objective is to deliver a real, functional, database-driven, secure, responsive ASP.NET Core MVC application for Hamnava.
+END OF PART 3 OF 3 — COMPLETE THE SOFTWARE ENGINEERING PROJECT.

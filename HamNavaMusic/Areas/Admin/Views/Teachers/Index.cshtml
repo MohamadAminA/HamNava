@@ -1,0 +1,161 @@
+@model HamNavaMusic.Application.ViewModels.AdminTeachersPageViewModel
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "مدیریت اساتید و اتاق‌ها";
+    ViewData["SectionTitle"] = "اساتید و اتاق‌ها";
+    ViewData["ActiveMenu"] = "teachers";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>مدیریت</span><span>/</span><span>اساتید و اتاق‌ها</span></div>
+        <h1 class="hn-page-title">مدیریت اساتید و اتاق‌های آموزش</h1>
+        <p class="hn-page-subtitle">تعریف اساتید، اتاق‌ها، ظرفیت هر اتاق (تک‌نفره) و سازهای مجاز در هر اتاق</p>
+    </div>
+</div>
+
+<div class="hn-grid-2">
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">افزودن استاد جدید</h2></div>
+        <form asp-action="CreateTeacher" method="post">
+            @Html.AntiForgeryToken()
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label">شماره موبایل</label>
+                    <input name="phoneNumber" class="hn-input hn-ltr" placeholder="0913..." required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">نام</label>
+                    <input name="firstName" class="hn-input" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">نام خانوادگی</label>
+                    <input name="lastName" class="hn-input" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">جنسیت</label>
+                    <select name="gender" class="hn-select">
+                        <option value="0">نامشخص</option>
+                        <option value="1">خانم</option>
+                        <option value="2">آقا</option>
+                    </select>
+                </div>
+                <div class="hn-field" style="grid-column:1 / -1;">
+                    <label class="hn-label">سازهای تدریسی استاد</label>
+                    <div style="display:flex; flex-wrap:wrap; gap:10px; padding:8px 0;">
+                        @foreach (var inst in Model.Instruments)
+                        {
+                            <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                                <input type="checkbox" name="instrumentIds" value="@inst.Id" />
+                                <span>@inst.Name</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div style="margin-top:14px;">
+                <button type="submit" class="hn-btn hn-btn-primary">ثبت استاد جدید</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">تعریف اتاق جدید</h2></div>
+        <form asp-action="SaveRoom" method="post">
+            @Html.AntiForgeryToken()
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label">نام اتاق</label>
+                    <input name="name" class="hn-input" placeholder="مثلاً: اتاق پیانو ۲" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">کد اتاق</label>
+                    <input name="code" class="hn-input hn-ltr" placeholder="RM-105" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">ظرفیت</label>
+                    <input type="number" name="capacity" class="hn-input hn-ltr" value="1" min="1" max="1" readonly />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">سازهای مجاز اتاق</label>
+                    <select name="instrumentIds" class="hn-select" multiple style="min-height:92px;">
+                        @foreach (var inst in Model.Instruments)
+                        {
+                            <option value="@inst.Id">@inst.Name</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <input type="hidden" name="isActive" value="true" />
+            <div style="margin-top:14px;">
+                <button type="submit" class="hn-btn hn-btn-warm">ذخیره اتاق</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<div class="hn-grid-2">
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">فهرست اساتید</h2></div>
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr><th>نام استاد</th><th>موبایل</th><th>سازهای تدریسی</th><th>وضعیت</th><th>برنامه</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model.Teachers)
+                    {
+                        var assignedIds = Model.TeacherInstrumentIds.TryGetValue(t.Id, out var ids) ? ids : new List<int>();
+                        <tr>
+                            <td><strong>@t.FullName</strong></td>
+                            <td class="hn-ltr">@PersianTextHelper.ToPersianDigits(t.PhoneNumber)</td>
+                            <td>
+                                <form asp-action="SaveTeacherInstruments" method="post" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="teacherId" value="@t.Id" />
+                                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                                        @foreach (var inst in Model.Instruments)
+                                        {
+                                            var isChecked = assignedIds.Contains(inst.Id);
+                                            <label style="display:inline-flex; align-items:center; gap:4px; font-size:0.78rem; cursor:pointer;">
+                                                <input type="checkbox" name="instrumentIds" value="@inst.Id" @(isChecked ? "checked" : null) />
+                                                <span>@inst.Name</span>
+                                            </label>
+                                        }
+                                    </div>
+                                    <button type="submit" class="hn-btn hn-btn-outline hn-btn-sm">ذخیره سازها</button>
+                                </form>
+                            </td>
+                            <td><span class="hn-badge @(t.IsActive ? "hn-badge--present" : "hn-badge--cancelled")">@(t.IsActive ? "فعال" : "غیرفعال")</span></td>
+                            <td><a asp-area="" asp-controller="Availability" asp-action="Index" asp-route-teacherId="@t.Id" class="hn-btn hn-btn-outline hn-btn-sm">زمان‌های آزاد</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">اتاق‌های آموزش</h2></div>
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr><th>کد</th><th>نام اتاق</th><th>ظرفیت</th><th>سازهای سازگار</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Rooms)
+                    {
+                        <tr>
+                            <td class="hn-ltr">@r.Code</td>
+                            <td><strong>@r.Name</strong></td>
+                            <td>@PersianTextHelper.ToPersianDigits(r.Capacity) هنرجو</td>
+                            <td>@string.Join("، ", r.RoomInstruments.Select(ri => ri.Instrument.Name))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>

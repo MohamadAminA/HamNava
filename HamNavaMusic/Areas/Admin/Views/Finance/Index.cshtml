@@ -1,0 +1,286 @@
+@model HamNavaMusic.Application.ViewModels.AdminFinancePageViewModel
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "تراکنش‌های مالی و سهم‌ها";
+    ViewData["SectionTitle"] = "گزارش مالی";
+    ViewData["ActiveMenu"] = "finance";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>مدیریت</span><span>/</span><span>تراکنش‌های مالی</span></div>
+        <h1 class="hn-page-title">دفتر کل تراکنش‌های مالی جلسات</h1>
+        <p class="hn-page-subtitle">تمامی سهم‌های استاد، آموزشگاه و معرف به‌صورت ثبت‌قطعی و تعدیلی (بدون حذف سابقه) نگهداری می‌شوند.</p>
+    </div>
+</div>
+
+<div class="hn-grid-kpi">
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">مجموع سهم اساتید</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.TeacherTotal.ToString("N0"))</span>
+        <span class="hn-kpi-hint">تومان</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">مجموع سهم آموزشگاه</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.AcademyTotal.ToString("N0"))</span>
+        <span class="hn-kpi-hint">تومان</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">مجموع سهم معرف‌ها</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.ReferrerTotal.ToString("N0"))</span>
+        <span class="hn-kpi-hint">تومان</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">خالص گردش تسویه‌شده</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.NetTotal.ToString("N0"))</span>
+        <span class="hn-kpi-hint">پس از احتساب تراکنش‌های تعدیلی</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">مانده پرداختنی به اساتید</span>
+        <span class="hn-kpi-value" style="color:var(--hn-caramel);">@PersianTextHelper.ToPersianDigits(Model.TotalTeachersPayable.ToString("N0"))</span>
+        <span class="hn-kpi-hint">تومان (پس از کسر واریزی‌های نقدی)</span>
+    </div>
+</div>
+
+<section class="hn-card">
+    <div class="hn-card-head">
+        <h2 class="hn-card-title">وضعیت حساب و تسویه اساتید</h2>
+    </div>
+    @if (!Model.TeacherBalances.Any())
+    {
+        <div class="hn-empty">استادی در سیستم ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr>
+                        <th>استاد</th>
+                        <th>کل سهم کسب‌شده (تومان)</th>
+                        <th>مجموع واریزشده (تومان)</th>
+                        <th>مانده حساب (تومان)</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var tb in Model.TeacherBalances)
+                    {
+                        <tr>
+                            <td><strong>@tb.TeacherName</strong></td>
+                            <td class="hn-ltr">@PersianTextHelper.ToPersianDigits(tb.TotalEarned.ToString("N0"))</td>
+                            <td class="hn-ltr" style="color:#1F5758; font-weight:600;">@PersianTextHelper.ToPersianDigits(tb.TotalPaid.ToString("N0"))</td>
+                            <td class="hn-ltr" style="font-weight:700; color:@(tb.RemainingBalance > 0 ? "var(--hn-caramel)" : (tb.RemainingBalance < 0 ? "#991B1B" : "#1F5758"));">
+                                @PersianTextHelper.ToPersianDigits(tb.RemainingBalance.ToString("N0"))
+                            </td>
+                            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <button type="button"
+                                        class="hn-btn hn-btn-primary hn-btn-sm js-payout-open"
+                                        data-teacher-id="@tb.TeacherId"
+                                        data-teacher-name="@tb.TeacherName"
+                                        data-remaining="@tb.RemainingBalance">
+                                    ثبت واریزی
+                                </button>
+                                @if (tb.RemainingBalance > 0)
+                                {
+                                    <button type="button"
+                                            class="hn-btn hn-btn-outline hn-btn-sm js-payout-full"
+                                            data-teacher-id="@tb.TeacherId"
+                                            data-teacher-name="@tb.TeacherName"
+                                            data-remaining="@tb.RemainingBalance"
+                                            data-remaining-formatted="@PersianTextHelper.ToPersianDigits(tb.RemainingBalance.ToString("N0"))">
+                                        تسویه کامل تا اینجا
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="hn-card">
+    <div class="hn-card-head"><h2 class="hn-card-title">تاریخچه واریزی‌های نقدی به اساتید</h2></div>
+    @if (!Model.TeacherPayouts.Any())
+    {
+        <div class="hn-empty">هنوز واریزی نقدی برای اساتید ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr>
+                        <th>شناسه</th>
+                        <th>استاد</th>
+                        <th>نوع</th>
+                        <th>مبلغ (تومان)</th>
+                        <th>شرح / پیگیری</th>
+                        <th>ثبت‌کننده</th>
+                        <th>زمان ثبت</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.TeacherPayouts)
+                    {
+                        <tr>
+                            <td>#@PersianTextHelper.ToPersianDigits(p.Id)</td>
+                            <td><strong>@p.TeacherName</strong></td>
+                            <td>
+                                <span class="hn-badge @(p.IsFullSettlement ? "hn-badge--present" : "hn-badge--pending")">
+                                    @(p.IsFullSettlement ? "تسویه کامل" : "واریز جزئی / علی‌الحساب")
+                                </span>
+                            </td>
+                            <td class="hn-ltr" style="font-weight:700; color:#1F5758;">
+                                @PersianTextHelper.ToPersianDigits(p.Amount.ToString("N0"))
+                            </td>
+                            <td>@(p.Description ?? "—")</td>
+                            <td>@p.PaidByName</td>
+                            <td>@p.PaidAtJalali</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="hn-card">
+    <div class="hn-card-head"><h2 class="hn-card-title">تراکنش‌های ثبت‌شده</h2></div>
+    @if (!Model.Transactions.Any())
+    {
+        <div class="hn-empty">هنوز تراکنش مالی ثبت نشده است. با ثبت حضور و غیاب جلسات، سهم‌ها به‌صورت خودکار محاسبه می‌شوند.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr>
+                        <th>شناسه</th>
+                        <th>تاریخ جلسه</th>
+                        <th>ذینفع</th>
+                        <th>نوع تراکنش</th>
+                        <th>مبلغ (تومان)</th>
+                        <th>شرح</th>
+                        <th>زمان ثبت</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model.Transactions)
+                    {
+                        <tr>
+                            <td>#@PersianTextHelper.ToPersianDigits(t.Id)</td>
+                            <td>@t.SessionJalaliDate</td>
+                            <td>@t.RecipientName</td>
+                            <td>
+                                <span class="hn-badge @(t.IsAdjustment ? "hn-badge--unauth-abs" : "hn-badge--present")">@t.TransactionTypeLabel</span>
+                            </td>
+                            <td class="hn-ltr" style="font-weight:700; color:@(t.Amount < 0 ? "#991B1B" : "#1F5758");">
+                                @PersianTextHelper.ToPersianDigits(t.Amount.ToString("N0"))
+                            </td>
+                            <td>@t.Description</td>
+                            <td>@t.CreatedAtJalali</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script>
+        (() => {
+            const D = window.HamNavaDashboard;
+            if (!D) return;
+
+            document.querySelectorAll('.js-payout-open').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const teacherId = Number(btn.dataset.teacherId);
+                    const teacherName = btn.dataset.teacherName || '';
+                    const remaining = Number(btn.dataset.remaining || 0);
+
+                    D.openModal('ثبت واریز نقدی به استاد', `
+                        <div style="padding:10px; border-radius:10px; background:var(--hn-surface-muted); font-size:0.86rem; margin-bottom:14px;">
+                            <strong>استاد:</strong> ${teacherName} • <strong>مانده فعلی:</strong> ${remaining.toLocaleString('fa-IR')} تومان
+                        </div>
+                        <form id="teacher-payout-form">
+                            <div class="hn-field" style="margin-bottom:12px;">
+                                <label class="hn-label">مبلغ واریزی (تومان)</label>
+                                <input id="payout-amount" type="number" min="1" step="1" class="hn-input" value="${remaining > 0 ? Math.round(remaining) : ''}" required placeholder="مثلاً 1500000" />
+                            </div>
+                            <div class="hn-field" style="margin-bottom:14px;">
+                                <label class="hn-label">شرح / شماره پیگیری (اختیاری)</label>
+                                <input id="payout-desc" type="text" maxlength="500" class="hn-input" placeholder="مثلاً واریز کارت به کارت / شماره پیگیری..." />
+                            </div>
+                            <button type="submit" class="hn-btn hn-btn-primary">ثبت واریزی</button>
+                        </form>
+                    `);
+
+                    document.getElementById('teacher-payout-form')?.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const amount = Number(document.getElementById('payout-amount').value);
+                        const description = document.getElementById('payout-desc').value;
+                        const res = await D.postJson('/Admin/Finance/RecordPayout', {
+                            teacherId,
+                            amount,
+                            fullSettlement: false,
+                            description
+                        });
+                        D.showToast(res.message, res.success ? 'success' : 'error');
+                        if (res.success) {
+                            D.closeModal();
+                            setTimeout(() => location.reload(), 650);
+                        }
+                    });
+                });
+            });
+
+            document.querySelectorAll('.js-payout-full').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const teacherId = Number(btn.dataset.teacherId);
+                    const teacherName = btn.dataset.teacherName || '';
+                    const remainingFormatted = btn.dataset.remainingFormatted || '۰';
+
+                    D.openModal('تأیید تسویه کامل تا این تاریخ', `
+                        <div style="padding:12px; border-radius:10px; background:var(--hn-surface-muted); font-size:0.88rem; margin-bottom:14px;">
+                            آیا از تسویه کامل حساب <strong>${teacherName}</strong> به مبلغ <strong>${remainingFormatted} تومان</strong> اطمینان دارید؟
+                        </div>
+                        <form id="teacher-full-payout-form">
+                            <div class="hn-field" style="margin-bottom:14px;">
+                                <label class="hn-label">شرح / شماره پیگیری (اختیاری)</label>
+                                <input id="full-payout-desc" type="text" maxlength="500" class="hn-input" placeholder="مثلاً تسویه کامل پایان ماه..." />
+                            </div>
+                            <div style="display:flex; gap:8px;">
+                                <button type="submit" class="hn-btn hn-btn-primary">تأیید و تسویه کامل</button>
+                                <button type="button" class="hn-btn hn-btn-outline" id="full-payout-cancel">انصراف</button>
+                            </div>
+                        </form>
+                    `);
+
+                    document.getElementById('full-payout-cancel')?.addEventListener('click', () => D.closeModal());
+                    document.getElementById('teacher-full-payout-form')?.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const description = document.getElementById('full-payout-desc').value;
+                        const res = await D.postJson('/Admin/Finance/RecordPayout', {
+                            teacherId,
+                            amount: null,
+                            fullSettlement: true,
+                            description
+                        });
+                        D.showToast(res.message, res.success ? 'success' : 'error');
+                        if (res.success) {
+                            D.closeModal();
+                            setTimeout(() => location.reload(), 650);
+                        }
+                    });
+                });
+            });
+        })();
+    </script>
+}

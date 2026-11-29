@@ -1,0 +1,153 @@
+@model HamNavaMusic.Application.ViewModels.AttendancePageViewModel
+@using HamNavaMusic.Domain.Entities
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "مدیریت حضور و غیاب";
+    ViewData["SectionTitle"] = "حضور و غیاب";
+    ViewData["ActiveMenu"] = "attendance";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>هم‌نوا</span><span>/</span><span>حضور و غیاب</span></div>
+        <h1 class="hn-page-title">ثبت و مدیریت حضور و غیاب کلاس‌های تک‌نفره</h1>
+        <p class="hn-page-subtitle">هر تغییر در وضعیت حضور و غیاب با حفظ سوابق قبلی در تاریخچه ثبت می‌شود و محاسبات مالی به‌صورت یکتا و بدون تکرار اعمال می‌گردند.</p>
+    </div>
+</div>
+
+<section class="hn-card">
+    <form method="get" class="hn-form-grid" style="align-items:end;">
+        <div class="hn-field">
+            <label class="hn-label">بازه زمانی</label>
+            <select name="scope" class="hn-select">
+                <option value="all" selected="@(Model.Scope == "all" ? "selected" : null)">همه جلسات</option>
+                <option value="today" selected="@(Model.Scope == "today" ? "selected" : null)">کلاس‌های امروز</option>
+                <option value="past" selected="@(Model.Scope == "past" ? "selected" : null)">روزهای گذشته</option>
+                <option value="upcoming" selected="@(Model.Scope == "upcoming" ? "selected" : null)">جلسات آینده</option>
+            </select>
+        </div>
+
+        @if (Model.CurrentRole == UserRole.Admin)
+        {
+            <div class="hn-field">
+                <label class="hn-label">استاد</label>
+                <select name="teacherId" class="hn-select">
+                    <option value="">همه اساتید</option>
+                    @foreach (var t in Model.Filters.Teachers)
+                    {
+                        <option value="@t.Id" selected="@(Model.TeacherIdFilter == t.Id ? "selected" : null)">@t.Name</option>
+                    }
+                </select>
+            </div>
+        }
+
+        <div class="hn-field">
+            <label class="hn-label">هنرجو</label>
+            <select name="studentId" class="hn-select">
+                <option value="">همه هنرجویان</option>
+                @foreach (var s in Model.Filters.Students)
+                {
+                    <option value="@s.Id" selected="@(Model.StudentIdFilter == s.Id ? "selected" : null)">@s.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="hn-field">
+            <label class="hn-label">وضعیت حضور</label>
+            <select name="status" class="hn-select">
+                <option value="">همه وضعیت‌ها</option>
+                <option value="0" selected="@(Model.StatusFilter == AttendanceStatus.Pending ? "selected" : null)">در انتظار ثبت</option>
+                <option value="1" selected="@(Model.StatusFilter == AttendanceStatus.Present ? "selected" : null)">حاضر</option>
+                <option value="2" selected="@(Model.StatusFilter == AttendanceStatus.AuthorizedAbsence ? "selected" : null)">غیبت موجه</option>
+                <option value="3" selected="@(Model.StatusFilter == AttendanceStatus.UnauthorizedAbsence ? "selected" : null)">غیبت غیرموجه</option>
+                <option value="4" selected="@(Model.StatusFilter == AttendanceStatus.ClassHoliday ? "selected" : null)">تعطیلی کلاس</option>
+                <option value="5" selected="@(Model.StatusFilter == AttendanceStatus.ClassCancelled ? "selected" : null)">لغو جلسه</option>
+            </select>
+        </div>
+
+        <div class="hn-field" style="flex-direction:row; align-items:center; gap:10px;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem;">
+                <input type="checkbox" name="onlyUnrecorded" value="true" checked="@(Model.OnlyUnrecorded ? "checked" : null)" />
+                <span>فقط ثبت‌نشده‌ها</span>
+            </label>
+            <button type="submit" class="hn-btn hn-btn-primary hn-btn-sm">اعمال فیلتر</button>
+        </div>
+    </form>
+</section>
+
+<section class="hn-card">
+    @if (!Model.Sessions.Any())
+    {
+        <div class="hn-empty">جلسه‌ای با این فیلتر یافت نشد.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr>
+                        <th>هنرجو</th>
+                        <th>استاد</th>
+                        <th>ساز</th>
+                        <th>تاریخ جلالی</th>
+                        <th>ساعت</th>
+                        <th>مدت</th>
+                        <th>نوع جلسه</th>
+                        <th>وضعیت حضور</th>
+                        <th>وضعیت ثبت</th>
+                        <th>آخرین تغییر</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model.Sessions)
+                    {
+                        <tr>
+                            <td><strong>@s.StudentName</strong></td>
+                            <td>@s.TeacherName</td>
+                            <td>@s.InstrumentName</td>
+                            <td>@s.JalaliDate (@s.DayOfWeekName)</td>
+                            <td>@PersianTextHelper.ToPersianDigits($"{s.StartTime:HH:mm} - {s.EndTime:HH:mm}")</td>
+                            <td>@PersianTextHelper.ToPersianDigits(s.DurationMinutes) دقیقه</td>
+                            <td><span class="hn-badge @(s.SessionType == SessionType.MakeUp ? "hn-badge--makeup" : "hn-badge--pending")">@s.SessionTypeLabel</span></td>
+                            <td><span class="hn-badge @Badge(s.AttendanceStatus)">@s.AttendanceStatusLabel</span></td>
+                            <td>@(s.IsRecorded ? "ثبت‌شده" : "در انتظار ثبت")</td>
+                            <td>@(s.LastModifiedJalali ?? "—")</td>
+                            <td style="display:flex; gap:6px;">
+                                <button type="button"
+                                        class="hn-btn hn-btn-primary hn-btn-sm js-att-edit"
+                                        data-session-id="@s.SessionId"
+                                        data-student="@s.StudentName"
+                                        data-date="@s.JalaliDate"
+                                        data-status="@((int)s.AttendanceStatus)"
+                                        data-recorded="@(s.IsRecorded ? "true" : "false")"
+                                        data-notes="@(s.Notes ?? "")">
+                                    @(s.IsRecorded ? "اصلاح" : "ثبت حضور")
+                                </button>
+                                <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-att-history" data-session-id="@s.SessionId">تاریخچه</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script src="~/js/attendance.js" asp-append-version="true" defer></script>
+}
+
+@functions {
+    static string Badge(AttendanceStatus st) => st switch
+    {
+        AttendanceStatus.Present => "hn-badge--present",
+        AttendanceStatus.AuthorizedAbsence => "hn-badge--auth-abs",
+        AttendanceStatus.UnauthorizedAbsence => "hn-badge--unauth-abs",
+        AttendanceStatus.ClassHoliday => "hn-badge--holiday",
+        AttendanceStatus.ClassCancelled => "hn-badge--cancelled",
+        _ => "hn-badge--pending"
+    };
+}

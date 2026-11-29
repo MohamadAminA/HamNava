@@ -1,0 +1,72 @@
+@model List<HamNavaMusic.Application.Interfaces.AttendanceSessionItemDto>
+@using HamNavaMusic.Domain.Entities
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "سوابق حضور و غیاب";
+    ViewData["SectionTitle"] = "سوابق حضور و غیاب";
+    ViewData["ActiveMenu"] = "attendance";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>پورتال هنرجو</span><span>/</span><span>سوابق حضور و غیاب</span></div>
+        <h1 class="hn-page-title">تاریخچه حضور و غیاب کلاس‌های شما</h1>
+        <p class="hn-page-subtitle">این صفحه فقط‌خواندنی است. برای ثبت غیبت موجه یا تغییر زمان جلسه از بخش درخواست‌ها اقدام کنید.</p>
+    </div>
+    <a asp-area="" asp-controller="Requests" asp-action="Index" class="hn-btn hn-btn-primary">ثبت درخواست غیبت / جابه‌جایی</a>
+</div>
+
+<section class="hn-card">
+    @if (!Model.Any())
+    {
+        <div class="hn-empty">هنوز جلسه‌ای در سوابق شما ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr>
+                        <th>تاریخ جلالی</th>
+                        <th>ساعت</th>
+                        <th>مدت</th>
+                        <th>استاد</th>
+                        <th>ساز</th>
+                        <th>نوع جلسه</th>
+                        <th>وضعیت حضور و غیاب</th>
+                        <th>توضیحات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model)
+                    {
+                        <tr>
+                            <td><strong>@s.JalaliDate</strong> (@s.DayOfWeekName)</td>
+                            <td>@PersianTextHelper.ToPersianDigits($"{s.StartTime:HH:mm} - {s.EndTime:HH:mm}")</td>
+                            <td>@PersianTextHelper.ToPersianDigits(s.DurationMinutes) دقیقه</td>
+                            <td>@s.TeacherName</td>
+                            <td>@s.InstrumentName</td>
+                            <td><span class="hn-badge @(s.SessionType == SessionType.MakeUp ? "hn-badge--makeup" : "hn-badge--pending")">@s.SessionTypeLabel</span></td>
+                            <td><span class="hn-badge @Badge(s.AttendanceStatus)">@s.AttendanceStatusLabel</span></td>
+                            <td>@(s.Notes ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@functions {
+    static string Badge(AttendanceStatus st) => st switch
+    {
+        AttendanceStatus.Present => "hn-badge--present",
+        AttendanceStatus.AuthorizedAbsence => "hn-badge--auth-abs",
+        AttendanceStatus.UnauthorizedAbsence => "hn-badge--unauth-abs",
+        AttendanceStatus.ClassHoliday => "hn-badge--holiday",
+        AttendanceStatus.ClassCancelled => "hn-badge--cancelled",
+        _ => "hn-badge--pending"
+    };
+}

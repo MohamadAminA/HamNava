@@ -1,0 +1,148 @@
+@model HamNavaMusic.Application.ViewModels.AdminStudentsPageViewModel
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "مدیریت هنرجویان و ثبت‌نام‌ها";
+    ViewData["SectionTitle"] = "مدیریت هنرجویان";
+    ViewData["ActiveMenu"] = "students";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>مدیریت</span><span>/</span><span>هنرجویان و ثبت‌نام‌ها</span></div>
+        <h1 class="hn-page-title">مدیریت هنرجویان و تخصیص استاد</h1>
+        <p class="hn-page-subtitle">هر هنرجو برای انتخاب زمان کلاس باید یک ثبت‌نام فعال با استاد و ساز مشخص داشته باشد.</p>
+    </div>
+</div>
+
+<div class="hn-grid-2">
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">ثبت هنرجوی جدید</h2></div>
+        <form asp-action="CreateStudent" method="post">
+            @Html.AntiForgeryToken()
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label">شماره موبایل</label>
+                    <input name="phoneNumber" class="hn-input hn-ltr" placeholder="09123456789" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">نام</label>
+                    <input name="firstName" class="hn-input" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">نام خانوادگی</label>
+                    <input name="lastName" class="hn-input" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">جنسیت</label>
+                    <select name="gender" class="hn-select">
+                        <option value="0">نامشخص</option>
+                        <option value="1">خانم</option>
+                        <option value="2">آقا</option>
+                    </select>
+                </div>
+            </div>
+            <div style="margin-top:14px;">
+                <button type="submit" class="hn-btn hn-btn-warm">افزودن هنرجو</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">تخصیص استاد و تعریف دوره هنرجو</h2></div>
+        <form asp-action="SaveEnrollment" method="post">
+            @Html.AntiForgeryToken()
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label">هنرجو</label>
+                    <select name="studentId" class="hn-select" required>
+                        @foreach (var s in Model.Students)
+                        {
+                            <option value="@s.Id">@s.FullName (@PersianTextHelper.ToPersianDigits(s.PhoneNumber))</option>
+                        }
+                    </select>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">استاد</label>
+                    <select name="teacherId" class="hn-select" required>
+                        @foreach (var t in Model.Teachers)
+                        {
+                            <option value="@t.Id">@t.FullName</option>
+                        }
+                    </select>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">ساز</label>
+                    <select name="instrumentId" class="hn-select" required>
+                        @foreach (var inst in Model.Instruments)
+                        {
+                            <option value="@inst.Id">@inst.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">تعداد جلسات دوره</label>
+                    <input type="number" name="totalSessions" class="hn-input hn-ltr" value="8" min="1" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">شهریه هر جلسه (تومان)</label>
+                    <input type="number" name="sessionFee" class="hn-input hn-ltr" value="@((long)Model.Settings.DefaultSessionFee)" min="0" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">سقف غیبت موجه / جابه‌جایی</label>
+                    <div style="display:flex; gap:8px;">
+                        <input type="number" name="maxAbsences" class="hn-input hn-ltr" value="@Model.Settings.DefaultAuthorizedAbsenceQuota" min="0" title="غیبت موجه" />
+                        <input type="number" name="maxReschedules" class="hn-input hn-ltr" value="@Model.Settings.DefaultRescheduleQuota" min="0" title="جابه‌جایی" />
+                    </div>
+                </div>
+            </div>
+            <div style="margin-top:14px;">
+                <button type="submit" class="hn-btn hn-btn-primary">ثبت و فعال‌سازی دوره</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<section class="hn-card">
+    <div class="hn-card-head">
+        <h2 class="hn-card-title">فهرست ثبت‌نام‌ها و سهمیه هنرجویان</h2>
+    </div>
+    <div class="hn-table-wrap">
+        <table class="hn-table">
+            <thead>
+                <tr>
+                    <th>هنرجو</th>
+                    <th>موبایل</th>
+                    <th>استاد فعلی</th>
+                    <th>ساز</th>
+                    <th>جلسات باقی‌مانده</th>
+                    <th>غیبت موجه</th>
+                    <th>جابه‌جایی</th>
+                    <th>شهریه جلسه</th>
+                    <th>وضعیت</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var e in Model.Enrollments)
+                {
+                    <tr>
+                        <td><strong>@e.StudentName</strong></td>
+                        <td class="hn-ltr">@e.StudentPhone</td>
+                        <td>@e.TeacherName</td>
+                        <td>@e.InstrumentName</td>
+                        <td>@PersianTextHelper.ToPersianDigits($"{e.RemainingSessions} از {e.TotalSessions}")</td>
+                        <td>@PersianTextHelper.ToPersianDigits($"{e.UsedAuthorizedAbsences} از {e.MaxAuthorizedAbsences}")</td>
+                        <td>@PersianTextHelper.ToPersianDigits($"{e.UsedReschedules} از {e.MaxReschedules}")</td>
+                        <td>@PersianTextHelper.ToPersianDigits(e.SessionFee.ToString("N0")) تومان</td>
+                        <td>
+                            <span class="hn-badge @(e.IsActive ? "hn-badge--present" : "hn-badge--cancelled")">
+                                @(e.IsActive ? "فعال" : "غیرفعال")
+                            </span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

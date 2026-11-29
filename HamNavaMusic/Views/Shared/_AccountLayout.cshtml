@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <meta name="description" content="آکادمی موسیقی هم نوا — ورود، ثبت‌نام و مدیریت مسیر هنری شما." />
+    <link rel="icon" type="image/x-icon" href="~/assets/media/logo/favicon.ico" />
+    <link rel="preload" href="~/assets/fonts/vazirmatn/Vazirmatn-RD-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="~/assets/fonts/vazirmatn/Vazirmatn-RD-Medium.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="~/assets/fonts/vazirmatn/Vazirmatn-RD-Bold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="~/assets/media/logo/logo%20header.png" as="image" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+    <script src="~/js/header-menu.js" asp-append-version="true" defer></script>
+</head>
+<body>
+    @await Html.PartialAsync("_Header")
+
+    @RenderBody()
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

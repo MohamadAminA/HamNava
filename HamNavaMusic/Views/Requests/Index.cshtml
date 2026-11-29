@@ -1,0 +1,193 @@
+@model HamNavaMusic.Application.ViewModels.RequestsPageViewModel
+@using HamNavaMusic.Domain.Entities
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "درخواست‌های غیبت و تغییر زمان";
+    ViewData["SectionTitle"] = "درخواست‌های آموزشی";
+    ViewData["ActiveMenu"] = "requests";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>هم‌نوا</span><span>/</span><span>درخواست‌ها</span></div>
+        <h1 class="hn-page-title">مدیریت درخواست‌های غیبت موجه و تغییر زمان کلاس</h1>
+        <p class="hn-page-subtitle">
+            @(Model.CurrentRole == UserRole.Student
+                ? "درخواست‌های غیبت موجه با رعایت مهلت زمانی و سهمیه دوره و درخواست‌های جابه‌جایی تنها از زمان‌های آزاد استاد فعلی شما ثبت می‌شوند."
+                : "بررسی، تأیید یا رد درخواست‌های غیبت موجه و تغییر زمان هنرجویان")
+        </p>
+    </div>
+</div>
+
+@if (Model.CurrentRole == UserRole.Student && Model.StudentContext is not null)
+{
+    var ctx = Model.StudentContext;
+    <div class="hn-grid-kpi">
+        <div class="hn-kpi-card">
+            <span class="hn-kpi-label">سهمیه غیبت موجه باقی‌مانده</span>
+            <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits($"{Math.Max(0, ctx.MaxAuthorizedAbsences - ctx.UsedAuthorizedAbsences)} از {ctx.MaxAuthorizedAbsences}")</span>
+        </div>
+        <div class="hn-kpi-card">
+            <span class="hn-kpi-label">سهمیه تغییر زمان باقی‌مانده</span>
+            <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits($"{Math.Max(0, ctx.MaxReschedules - ctx.UsedReschedules)} از {ctx.MaxReschedules}")</span>
+        </div>
+    </div>
+
+    <div class="hn-grid-2">
+        <section class="hn-card">
+            <div class="hn-card-head"><h2 class="hn-card-title">ثبت درخواست غیبت موجه</h2></div>
+            @if (!Model.EligibleSessionsForRequest.Any())
+            {
+                <div class="hn-empty">جلسه آینده‌ی واجد شرایطی برای ثبت درخواست غیبت موجه ندارید.</div>
+            }
+            else
+            {
+                <form id="req-absence-form">
+                    <div class="hn-field" style="margin-bottom:12px;">
+                        <label class="hn-label">انتخاب جلسه</label>
+                        <select id="abs-session-id" class="hn-select" required>
+                            @foreach (var s in Model.EligibleSessionsForRequest)
+                            {
+                                <option value="@s.Id">@s.JalaliDate (@s.DayOfWeekName) — @PersianTextHelper.ToPersianDigits(s.StartTime.ToString("HH:mm"))</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="hn-field" style="margin-bottom:14px;">
+                        <label class="hn-label">دلیل غیبت موجه</label>
+                        <textarea id="abs-reason" class="hn-textarea" required placeholder="توضیح خود را بنویسید..."></textarea>
+                    </div>
+                    <button type="submit" class="hn-btn hn-btn-warm">ارسال درخواست غیبت موجه</button>
+                </form>
+            }
+        </section>
+
+        <section class="hn-card">
+            <div class="hn-card-head"><h2 class="hn-card-title">ثبت درخواست تغییر زمان کلاس</h2></div>
+            @if (!Model.EligibleSessionsForRequest.Any())
+            {
+                <div class="hn-empty">جلسه آینده‌ی واجد شرایطی برای جابه‌جایی وجود ندارد.</div>
+            }
+            else
+            {
+                <form id="req-resched-form">
+                    <div class="hn-form-grid">
+                        <div class="hn-field">
+                            <label class="hn-label">جلسه فعلی</label>
+                            <select id="resched-session-id" class="hn-select" required>
+                                @foreach (var s in Model.EligibleSessionsForRequest)
+                                {
+                                    <option value="@s.Id">@s.JalaliDate — @PersianTextHelper.ToPersianDigits(s.StartTime.ToString("HH:mm"))</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="hn-field">
+                            <label class="hn-label">تاریخ جلالی پیشنهادی جدید</label>
+                            <div style="display:flex; gap:6px;">
+                                <input id="resched-date" class="hn-input hn-ltr" value="@Model.TodayJalali" required />
+                                <button type="button" id="resched-load-slots" class="hn-btn hn-btn-outline hn-btn-sm">نوبت‌ها</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="hn-field" style="margin-top:12px;">
+                        <label class="hn-label">زمان آزاد استاد شما در تاریخ انتخاب‌شده</label>
+                        <select id="resched-slot" class="hn-select" required>
+                            <option value="">ابتدا تاریخ را انتخاب کرده و دکمه «نوبت‌ها» را بزنید</option>
+                        </select>
+                    </div>
+                    <div class="hn-field" style="margin-top:12px;">
+                        <label class="hn-label">دلیل جابه‌جایی</label>
+                        <textarea id="resched-reason" class="hn-textarea" required placeholder="علت درخواست تغییر زمان..."></textarea>
+                    </div>
+                    <div style="margin-top:14px;">
+                        <button type="submit" class="hn-btn hn-btn-primary">ارسال درخواست تغییر زمان</button>
+                    </div>
+                </form>
+            }
+        </section>
+    </div>
+}
+
+<section class="hn-card">
+    <div class="hn-card-head"><h2 class="hn-card-title">سوابق و صف بررسی درخواست‌ها</h2></div>
+    @if (!Model.Requests.Any())
+    {
+        <div class="hn-empty">درخواستی ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr>
+                        <th>نوع درخواست</th>
+                        <th>هنرجو</th>
+                        <th>استاد</th>
+                        <th>جلسه اصلی</th>
+                        <th>زمان پیشنهادی</th>
+                        <th>دلیل</th>
+                        <th>وضعیت</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Requests)
+                    {
+                        <tr>
+                            <td><strong>@r.RequestTypeLabel</strong></td>
+                            <td>@r.StudentName</td>
+                            <td>@r.TeacherName</td>
+                            <td>@r.OriginalJalaliDate (@PersianTextHelper.ToPersianDigits(r.OriginalStartTime.ToString("HH:mm")))</td>
+                            <td>
+                                @if (r.ProposedJalaliDate is not null)
+                                {
+                                    <span>@r.ProposedJalaliDate (@PersianTextHelper.ToPersianDigits(r.ProposedStartTime!.Value.ToString("HH:mm")))</span>
+                                    if (!string.IsNullOrWhiteSpace(r.ProposedTeacherName) && r.ProposedTeacherName != r.TeacherName)
+                                    {
+                                        <div style="font-size:0.75rem; color:var(--hn-text-muted);">استاد مقصد: @r.ProposedTeacherName</div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </td>
+                            <td>@(string.IsNullOrWhiteSpace(r.Reason) ? "—" : r.Reason)</td>
+                            <td><span class="hn-badge @ReqBadge(r.Status)">@r.StatusLabel</span></td>
+                            <td style="display:flex; gap:6px;">
+                                @if (r.CanCancel)
+                                {
+                                    <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-req-cancel" data-id="@r.Id">لغو</button>
+                                }
+                                @if (r.CanReview)
+                                {
+                                    <button type="button" class="hn-btn hn-btn-primary hn-btn-sm js-req-review" data-id="@r.Id" data-approve="true">تأیید</button>
+                                    <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-req-review" data-id="@r.Id" data-approve="false">رد</button>
+                                }
+                                @if (!r.CanCancel && !r.CanReview)
+                                {
+                                    <span style="font-size:0.76rem; color:var(--hn-text-muted);">@(r.ReviewerNotes ?? "—")</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script src="~/js/requests.js" asp-append-version="true" defer></script>
+}
+
+@functions {
+    static string ReqBadge(StudentRequestStatus st) => st switch
+    {
+        StudentRequestStatus.Completed or StudentRequestStatus.Approved => "hn-badge--present",
+        StudentRequestStatus.Rejected => "hn-badge--unauth-abs",
+        StudentRequestStatus.Cancelled or StudentRequestStatus.Superseded => "hn-badge--cancelled",
+        _ => "hn-badge--pending"
+    };
+}

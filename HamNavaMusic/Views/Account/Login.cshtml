@@ -1,115 +1,106 @@
 @{
     ViewData["Title"] = "ورود و ثبت‌نام | آکادمی موسیقی هم نوا";
+    var smsEnabled = ViewData["SmsEnabled"] as bool? ?? true;
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true"/>
+    <link rel="stylesheet" href="~/css/auth-tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/auth-components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/auth-login.css" asp-append-version="true" />
 }
 
-@await Html.PartialAsync("_Header")
+<div class="login-page">
+    <!-- Subtle musical staff decorative element (inspired by brand artwork) -->
+    <svg class="login-staff-decor login-staff-decor--top" viewBox="0 0 420 140" fill="none" aria-hidden="true">
+        <path d="M-10 38C85 8 190 74 295 44C348 29 385 16 430 22" stroke="currentColor" stroke-width="1.15" />
+        <path d="M-10 52C85 22 190 88 295 58C348 43 385 30 430 36" stroke="currentColor" stroke-width="1.15" />
+        <path d="M-10 66C85 36 190 102 295 72C348 57 385 44 430 50" stroke="currentColor" stroke-width="1.15" />
+        <path d="M-10 80C85 50 190 116 295 86C348 71 385 58 430 64" stroke="currentColor" stroke-width="1.15" />
+        <!-- Eighth note -->
+        <ellipse cx="148" cy="49" rx="5.2" ry="3.7" transform="rotate(-18 148 49)" fill="currentColor" />
+        <path d="M152.6 48V24C157 27 161 30 162 35" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        <!-- Beamed eighth notes -->
+        <ellipse cx="294" cy="56" rx="4.8" ry="3.4" transform="rotate(-18 294 56)" fill="currentColor" />
+        <ellipse cx="315" cy="50" rx="4.8" ry="3.4" transform="rotate(-18 315 50)" fill="currentColor" />
+        <path d="M298.3 55V33L319.3 27V49" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M298.3 33L319.3 27" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" />
+    </svg>
 
-<div class="auth-page">
-    <div class="auth-backdrop" aria-hidden="true">
-        <img src="/assets/media/img/hero-background.png" alt="" class="auth-backdrop-img"/>
-        <div class="auth-backdrop-scrim"></div>
-        <img src="/assets/media/img/left-elegant-brown-musical-&-botanical-flourishes.png" alt="" class="auth-flourish auth-flourish--left"/>
-        <img src="/assets/media/img/right-elegant-brown-musical-&-botanical-flourishes.png" alt="" class="auth-flourish auth-flourish--right"/>
-    </div>
+    <svg class="login-staff-decor login-staff-decor--bottom" viewBox="0 0 360 120" fill="none" aria-hidden="true">
+        <path d="M-10 64C78 92 178 36 270 54C312 62 340 52 370 40" stroke="currentColor" stroke-width="1.15" />
+        <path d="M-10 78C78 106 178 50 270 68C312 76 340 66 370 54" stroke="currentColor" stroke-width="1.15" />
+        <path d="M-10 92C78 120 178 64 270 82C312 90 340 80 370 68" stroke="currentColor" stroke-width="1.15" />
+        <ellipse cx="195" cy="58" rx="4.8" ry="3.4" transform="rotate(-18 195 58)" fill="currentColor" />
+        <path d="M199.3 57V35C203.5 38 207 41 208 45" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+    </svg>
 
-    <main class="auth-shell">
-        <section class="auth-form-pane" aria-label="فرم ورود و ثبت‌نام">
-            <div class="auth-steps" aria-label="مراحل احراز هویت">
-                <span class="auth-step-pill is-active" id="pill-step-1">۱. شماره موبایل</span>
-                <span class="auth-step-pill" id="pill-step-2">۲. کد تأیید</span>
-                <span class="auth-step-pill" id="pill-step-3">۳. تکمیل ثبت‌نام</span>
-            </div>
+    <!-- Organic curved bottom wave unifying both sections -->
+    <svg class="login-bottom-wave" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 78C260 20 560 44 880 76C1120 100 1300 84 1440 52V110H0V78Z" fill="#B78A65" fill-opacity="0.22" />
+        <path d="M0 54C210 18 430 62 710 86C960 107 1210 92 1440 72V110H0V54Z" fill="#482817" fill-opacity="0.92" />
+    </svg>
 
-            @Html.AntiForgeryToken()
-
-            <!-- Step 1: Enter Mobile Number -->
-            <div id="step-phone">
-                <h1 class="auth-heading">ورود یا ثبت‌نام</h1>
-                <p class="auth-subtext">
-                    شماره موبایل خود را وارد کنید تا کد تأیید یک‌بارمصرف برایتان ارسال شود.
-                </p>
-
-                <form id="phone-form" novalidate>
-                    <div class="auth-field">
-                        <label class="auth-label" for="phone-input">شماره موبایل</label>
-                        <input id="phone-input"
-                               name="phoneNumber"
-                               type="tel"
-                               inputmode="numeric"
-                               autocomplete="tel"
-                               maxlength="14"
-                               placeholder="09123456789"
-                               class="auth-input auth-input--ltr"
-                               required/>
-                        <div id="phone-error" class="auth-error" role="alert" aria-live="polite"></div>
+    <main class="login-shell">
+        <!-- Authentication Section (Right on Desktop RTL, Main focus below compact header on Mobile) -->
+        <section class="login-auth-pane" aria-label="فرم احراز هویت هم نوا">
+            <div class="login-auth-box">
+                <header class="login-brand-header">
+                    <div class="login-clef-divider" aria-hidden="true">
+                        <span class="login-hairline"></span>
+                        <span class="login-clef-icon"></span>
+                        <span class="login-hairline login-hairline--left"></span>
                     </div>
 
-                    <button type="submit" id="phone-submit-btn" class="auth-btn-primary">
-                        <span>ادامه</span>
-                        <span class="auth-spinner is-hidden" aria-hidden="true"></span>
-                    </button>
-                </form>
-            </div>
+                    <h1 class="login-brand-name">هم نوا</h1>
+                    <p class="login-brand-slogan">باهم بنوازیم</p>
+                </header>
 
-            <!-- Step 2: Verify 4-digit OTP -->
-            <div id="step-otp" class="is-hidden">
-                <h1 class="auth-heading">تأیید شماره موبایل</h1>
-                <p class="auth-subtext">
-                    کد ۴ رقمی ارسال‌شده به شماره <strong id="otp-target-phone" dir="ltr"></strong> را وارد کنید.
-                </p>
+                @Html.AntiForgeryToken()
 
-                <form id="otp-form" novalidate>
-                    <div class="otp-boxes" role="group" aria-label="کد تأیید ۴ رقمی">
-                        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="رقم اول کد تأیید" autocomplete="one-time-code"/>
-                        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="رقم دوم کد تأیید"/>
-                        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="رقم سوم کد تأیید"/>
-                        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="رقم چهارم کد تأیید"/>
+                @await Html.PartialAsync("_PhoneAuthStep")
+                @if (smsEnabled)
+                {
+                    @await Html.PartialAsync("_OtpVerifyStep")
+
+                    <div class="login-trust-note" aria-hidden="true">
+                        <span class="login-hairline"></span>
+                        <span class="login-trust-text">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2 4 5.5v6.2c0 5.1 3.4 9.8 8 11.3 4.6-1.5 8-6.2 8-11.3V5.5L12 2Zm-1.1 13.6-3.2-3.2 1.4-1.4 1.8 1.8 4.2-4.2 1.4 1.4-5.6 5.6Z" />
+                            </svg>
+                            ورود امن با کد یک‌بارمصرف
+                        </span>
+                        <span class="login-hairline login-hairline--left"></span>
                     </div>
-
-                    <div id="otp-error" class="auth-error" role="alert" aria-live="polite" style="text-align:center; margin-bottom:14px;"></div>
-
-                    <div class="auth-meta-row">
-                        <button type="button" id="edit-phone-btn" class="auth-btn-link">ویرایش شماره موبایل</button>
-                        <div>
-                            <span id="resend-countdown"></span>
-                            <button type="button" id="resend-otp-btn" class="auth-btn-link" disabled>ارسال مجدد کد</button>
-                        </div>
-                    </div>
-
-                    <button type="submit" id="otp-submit-btn" class="auth-btn-primary">
-                        <span>تأیید و ورود</span>
-                        <span class="auth-spinner is-hidden" aria-hidden="true"></span>
-                    </button>
-                </form>
+                }
             </div>
         </section>
 
-        <aside class="auth-showcase-pane" aria-label="معرفی آکادمی موسیقی هم نوا">
-            <div class="auth-crest">
-                <img src="/assets/media/logo/logo.webp" alt="نشان آکادمی موسیقی هم نوا"/>
+        <!-- Brand & Visual Artwork Section (Left on Desktop RTL, Compact Curved Header on Mobile) -->
+        <aside class="login-artwork-pane" aria-label="فضای هنری آکادمی موسیقی هم نوا">
+            <!-- SVG organic curve clip-path for desktop -->
+            <svg width="0" height="0" class="login-svg-defs" aria-hidden="true">
+                <defs>
+                    <clipPath id="login-piano-curve-clip" clipPathUnits="objectBoundingBox">
+                        <path d="M0 0 H0.34 C0.62 0.08, 0.96 0.25, 0.96 0.56 C0.96 0.77, 0.80 0.84, 0.62 0.82 C0.42 0.80, 0.22 0.84, 0 0.92 Z" />
+                    </clipPath>
+                </defs>
+            </svg>
+
+            <div class="login-artwork-frame">
+                <img src="/assets/media/img/hero-background.png"
+                     alt="پیانوی گرند در فضای گرم و نورگیر آکادمی موسیقی هم نوا"
+                     class="login-artwork-img"
+                     loading="eager"
+                     fetchpriority="high"
+                     decoding="async" />
+                <div class="login-artwork-tint" aria-hidden="true"></div>
             </div>
-            <div class="auth-slogan-badge">♪ باهم بنوازیم</div>
-            <p class="auth-showcase-desc">
-                خوش اومدی، اینجا هم نواست؛ مسیر یادگیری تخصصی موسیقی با اساتید مجرب را از همین‌جا آغاز کن.
-            </p>
-            <div class="auth-feature-list">
-                <div class="auth-feature-item">
-                    <span class="auth-feature-dot" aria-hidden="true"></span>
-                    <span>ورود سریع و ایمن بدون نیاز به رمز عبور</span>
-                </div>
-                <div class="auth-feature-item">
-                    <span class="auth-feature-dot" aria-hidden="true"></span>
-                    <span>انتخاب ساز تخصصی پس از ثبت‌نام</span>
-                </div>
-                <div class="auth-feature-item">
-                    <span class="auth-feature-dot" aria-hidden="true"></span>
-                    <span>مشاهده و رزرو زمان‌های آزاد کلاس</span>
-                </div>
-            </div>
+
+            <!-- Mobile compact bottom organic wave mask -->
+            <svg class="login-mobile-curve" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 36C340 118 760 -12 1140 62C1270 88 1370 86 1440 66V120H0V36Z" fill="#F4E3D3" />
+            </svg>
         </aside>
     </main>
 </div>

@@ -1,0 +1,156 @@
+@model HamNavaMusic.Application.Interfaces.AdminOverviewDto
+@using HamNavaMusic.Domain.Entities
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "داشبورد مدیریت";
+    ViewData["SectionTitle"] = "داشبورد مدیریت";
+    ViewData["ActiveMenu"] = "dashboard";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs">
+            <span>هم‌نوا</span>
+            <span>/</span>
+            <span>مدیریت</span>
+        </div>
+        <h1 class="hn-page-title">نمای کلی آموزشگاه موسیقی هم‌نوا</h1>
+        <p class="hn-page-subtitle">مدیریت متمرکز کلاس‌ها، حضور و غیاب، زمان‌بندی اساتید و درخواست‌ها</p>
+    </div>
+
+    <div class="hn-actions-row">
+        <a asp-area="" asp-controller="Calendar" asp-action="Index" class="hn-btn hn-btn-primary">تقویم جلالی و Drag & Drop</a>
+        <a asp-area="" asp-controller="Attendance" asp-action="Index" asp-route-onlyUnrecorded="true" class="hn-btn hn-btn-outline">ثبت حضور و غیاب‌های معوق</a>
+    </div>
+</div>
+
+<div class="hn-grid-kpi hn-grid-kpi--mobile-2">
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">هنرجویان فعال</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.TotalStudents)</span>
+        <span class="hn-kpi-hint">کل هنرجویان دارای حساب فعال</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">اساتید فعال</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.TotalTeachers)</span>
+        <span class="hn-kpi-hint">دارای برنامه هفتگی و کلاس</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">جلسات امروز</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.TodaySessionsCount)</span>
+        <span class="hn-kpi-hint">کل جلسات برنامه‌ریزی‌شده امروز</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">در انتظار ثبت حضور</span>
+        <span class="hn-kpi-value" style="color:var(--hn-caramel);">@PersianTextHelper.ToPersianDigits(Model.PendingAttendanceCount)</span>
+        <span class="hn-kpi-hint">جلسات امروز و گذشته بدون ثبت</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">درخواست‌های در انتظار</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.PendingRequestsCount)</span>
+        <span class="hn-kpi-hint">غیبت موجه و تغییر زمان</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">تعداد کلاس‌های برگزارشده این ماه</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.MonthlyCompletedClassesCount)</span>
+        <span class="hn-kpi-hint">جلسات حاضر در @Model.CurrentJalaliMonthName</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">تعداد غیبت‌های این ماه</span>
+        <span class="hn-kpi-value" style="color:var(--hn-caramel);">@PersianTextHelper.ToPersianDigits(Model.MonthlyTotalAbsencesCount)</span>
+        <span class="hn-kpi-hint">موجه: @PersianTextHelper.ToPersianDigits(Model.MonthlyAuthorizedAbsencesCount) • غیرموجه: @PersianTextHelper.ToPersianDigits(Model.MonthlyUnauthorizedAbsencesCount)</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">سهم پرداختنی به اساتید</span>
+        <span class="hn-kpi-value">
+            @PersianTextHelper.ToPersianDigits(Model.TeachersPayableBalance.ToString("N0")) <span class="hn-kpi-hint">تومان</span>
+        </span>
+        <span class="hn-kpi-hint">مانده طلب اساتید پس از کسر واریزی‌ها</span>
+    </div>
+</div>
+
+<div class="hn-grid-2">
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">کلاس‌های امروز</h2>
+            <a asp-area="" asp-controller="Calendar" asp-action="Index" asp-route-view="day" class="hn-btn hn-btn-outline hn-btn-sm">مشاهده در تقویم</a>
+        </div>
+
+        @if (!Model.TodaySessions.Any())
+        {
+            <div class="hn-empty">برای امروز جلسه‌ای ثبت نشده است.</div>
+        }
+        else
+        {
+            <div class="hn-table-wrap">
+                <table class="hn-table">
+                    <thead>
+                        <tr>
+                            <th>ساعت</th>
+                            <th>استاد</th>
+                            <th>هنرجو</th>
+                            <th>ساز</th>
+                            <th>وضعیت</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Model.TodaySessions)
+                        {
+                            <tr>
+                                <td>@PersianTextHelper.ToPersianDigits($"{s.StartTime:HH:mm} - {s.EndTime:HH:mm}")</td>
+                                <td>@s.TeacherName</td>
+                                <td>@(s.StudentName ?? "کلاس خالی")</td>
+                                <td>@(s.InstrumentName ?? "—")</td>
+                                <td><span class="hn-badge @GetBadgeClass(s.AttendanceStatus)">@s.AttendanceStatusLabel</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">آخرین درخواست‌های در انتظار بررسی</h2>
+            <a asp-area="" asp-controller="Requests" asp-action="Index" class="hn-btn hn-btn-outline hn-btn-sm">مدیریت همه درخواست‌ها</a>
+        </div>
+
+        @if (!Model.RecentRequests.Any())
+        {
+            <div class="hn-empty">درخواست در انتظار بررسی وجود ندارد.</div>
+        }
+        else
+        {
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                @foreach (var r in Model.RecentRequests)
+                {
+                    <div style="padding:12px; border-radius:12px; border:1px solid var(--hn-border); background:var(--hn-surface-solid);">
+                        <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+                            <strong>@r.StudentName — @r.RequestTypeLabel</strong>
+                            <span class="hn-badge hn-badge--pending">@r.StatusLabel</span>
+                        </div>
+                        <div style="font-size:0.80rem; color:var(--hn-text-muted); margin-top:4px;">
+                            استاد: @r.TeacherName | جلسه: @r.OriginalJalaliDate (@PersianTextHelper.ToPersianDigits(r.OriginalStartTime.ToString("HH:mm")))
+                        </div>
+                        <div style="font-size:0.80rem; margin-top:4px;">@r.Reason</div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@functions {
+    static string GetBadgeClass(AttendanceStatus status) => status switch
+    {
+        AttendanceStatus.Present => "hn-badge--present",
+        AttendanceStatus.AuthorizedAbsence => "hn-badge--auth-abs",
+        AttendanceStatus.UnauthorizedAbsence => "hn-badge--unauth-abs",
+        AttendanceStatus.ClassHoliday => "hn-badge--holiday",
+        AttendanceStatus.ClassCancelled => "hn-badge--cancelled",
+        _ => "hn-badge--pending"
+    };
+}

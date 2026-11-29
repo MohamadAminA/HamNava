@@ -1,34 +1,50 @@
 (() => {
     const step1El = document.getElementById('step-phone');
     const step2El = document.getElementById('step-otp');
-    const pill1 = document.getElementById('pill-step-1');
-    const pill2 = document.getElementById('pill-step-2');
-    const pill3 = document.getElementById('pill-step-3');
 
     const phoneForm = document.getElementById('phone-form');
     const phoneInput = document.getElementById('phone-input');
+    const phoneWrap = document.getElementById('phone-input-wrap');
     const phoneError = document.getElementById('phone-error');
     const phoneBtn = document.getElementById('phone-submit-btn');
 
     const otpForm = document.getElementById('otp-form');
+    const otpBoxesContainer = document.querySelector('.otp-boxes');
     const otpBoxes = Array.from(document.querySelectorAll('.otp-box'));
     const otpError = document.getElementById('otp-error');
     const otpBtn = document.getElementById('otp-submit-btn');
     const targetPhoneLabel = document.getElementById('otp-target-phone');
     const editPhoneBtn = document.getElementById('edit-phone-btn');
     const resendBtn = document.getElementById('resend-otp-btn');
-    const countdownLabel = document.getElementById('resend-countdown');
+    const resendBtnLabel = document.getElementById('resend-btn-label');
 
     const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
-    const getAntiForgery = () => tokenInput ? tokenInput.value : '';
+    const getAntiForgery = () => (tokenInput ? tokenInput.value : '');
+
+    const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
 
     let currentPhone = '';
     let countdownTimer = null;
+    let isCooldownActive = false;
     let isSubmitting = false;
+    let otpSendCount = 0;
 
     function toEnglishDigits(str) {
-        return (str || '').replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
+        return (str || '')
+            .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
             .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+    }
+
+    function toPersianDigits(str) {
+        return toEnglishDigits(String(str ?? '')).replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]);
+    }
+
+    function sanitizePhoneDisplay(raw) {
+        const eng = toEnglishDigits(raw);
+        const hasPlus = eng.trimStart().startsWith('+');
+        const digits = eng.replace(/\D/g, '').slice(0, 14);
+        const combined = (hasPlus ? '+' : '') + digits;
+        return toPersianDigits(combined);
     }
 
     function normalizeIranianPhone(raw) {
@@ -39,29 +55,62 @@
         return digits;
     }
 
+    function setPhoneError(message) {
+        if (phoneError) phoneError.textContent = message || '';
+        const hasErr = Boolean(message);
+        phoneWrap?.classList.toggle('has-error', hasErr);
+        phoneInput?.setAttribute('aria-invalid', hasErr ? 'true' : 'false');
+    }
+
+    function setOtpError(message) {
+        if (otpError) otpError.textContent = message || '';
+        otpBoxesContainer?.classList.remove('is-error');
+        if (message && otpBoxesContainer) {
+            void otpBoxesContainer.offsetWidth;
+            otpBoxesContainer.classList.add('is-error');
+        }
+    }
+
     function setLoading(btn, loading) {
         if (!btn) return;
-        btn.disabled = loading;
+        if (loading) {
+            btn.disabled = true;
+        } else if (btn !== resendBtn || !isCooldownActive) {
+            btn.disabled = false;
+        }
         const spinner = btn.querySelector('.auth-spinner');
         if (spinner) spinner.classList.toggle('is-hidden', !loading);
+    }
+
+    function syncPhoneInputState() {
+        if (!phoneInput) return;
+        const hasValue = phoneInput.value.length > 0;
+        phoneInput.classList.toggle('has-value', hasValue);
+        phoneInput.setAttribute('dir', hasValue ? 'ltr' : 'rtl');
+    }
+
+    function setCooldownActionsDisabled(disabled) {
+        isCooldownActive = disabled;
+        if (resendBtn) resendBtn.disabled = disabled;
+        if (editPhoneBtn) editPhoneBtn.disabled = disabled;
     }
 
     function startCountdown(seconds) {
         clearInterval(countdownTimer);
         let remaining = Math.max(0, Number(seconds) || 0);
-        if (resendBtn) resendBtn.disabled = remaining > 0;
+        setCooldownActionsDisabled(remaining > 0);
 
         const render = () => {
-            if (!countdownLabel) return;
+            if (!resendBtnLabel) return;
             if (remaining <= 0) {
-                countdownLabel.textContent = '';
-                if (resendBtn) resendBtn.disabled = false;
+                resendBtnLabel.textContent = 'ارسال مجدد کد';
+                setCooldownActionsDisabled(false);
                 clearInterval(countdownTimer);
                 return;
             }
             const m = Math.floor(remaining / 60);
             const s = String(remaining % 60).padStart(2, '0');
-            countdownLabel.textContent = `ارسال مجدد تا ${m}:${s}`;
+            resendBtnLabel.textContent = `ارسال مجدد تا ${toPersianDigits(`${m}:${s}`)}`;
             remaining--;
         };
 
@@ -71,19 +120,64 @@
         }
     }
 
+    function showOtpStep() {
+        step1El?.classList.add('is-hidden');
+        step2El?.classList.remove('is-hidden');
+        setOtpError('');
+        otpBoxes.forEach((box) => {
+            box.value = '';
+        });
+        requestAnimationFrame(() => {
+            otpBoxes[0]?.focus();
+        });
+    }
+
+    function showPhoneStep() {
+        clearInterval(countdownTimer);
+        isCooldownActive = false;
+        step2El?.classList.add('is-hidden');
+        step1El?.classList.remove('is-hidden');
+        setOtpError('');
+        requestAnimationFrame(() => {
+            phoneInput?.focus();
+        });
+    }
+
     if (phoneInput) {
         phoneInput.addEventListener('input', () => {
-            const converted = toEnglishDigits(phoneInput.value).replace(/[^\d+]/g, '');
-            if (phoneInput.value !== converted) phoneInput.value = converted;
-            if (phoneError) phoneError.textContent = '';
+            const prevStart = phoneInput.selectionStart ?? phoneInput.value.length;
+            const formatted = sanitizePhoneDisplay(phoneInput.value);
+            if (phoneInput.value !== formatted) {
+                const delta = formatted.length - phoneInput.value.length;
+                phoneInput.value = formatted;
+                const nextPos = Math.max(0, prevStart + delta);
+                try {
+                    phoneInput.setSelectionRange(nextPos, nextPos);
+                } catch {
+                    // Ignore selection range errors on unsupported input types
+                }
+            }
+            syncPhoneInputState();
+            setPhoneError('');
         });
+
+        syncPhoneInputState();
     }
 
     async function submitOtpRequest(phone, isResend = false) {
         if (isSubmitting) return;
-        const normalized = normalizeIranianPhone(phone);
+
+        const raw = (phone || '').trim();
+        if (!raw) {
+            setPhoneError('لطفاً شماره موبایل خود را وارد کنید.');
+            phoneInput?.focus();
+            return;
+        }
+
+        const normalized = normalizeIranianPhone(raw);
         if (!/^09\d{9}$/.test(normalized)) {
-            if (phoneError) phoneError.textContent = 'لطفاً یک شماره موبایل معتبر ایرانی (مانند 09123456789) وارد کنید.';
+            setPhoneError('لطفاً یک شماره موبایل معتبر ایرانی (مانند ۰۹۱۲۳۴۵۶۷۸۹) وارد کنید.');
+            phoneInput?.focus();
             return;
         }
 
@@ -102,30 +196,49 @@
 
             const data = await res.json().catch(() => null);
             if (!res.ok || !data?.success) {
-                const msg = data?.message || 'خطا در برقراری ارتباط با سرور. لطفاً دوباره تلاش کنید.';
-                if (isResend && otpError) otpError.textContent = msg;
-                else if (phoneError) phoneError.textContent = msg;
+                const msg = toPersianDigits(data?.message || 'خطا در برقراری ارتباط با سرور. لطفاً دوباره تلاش کنید.');
+                if (isResend) {
+                    setOtpError(msg);
+                } else {
+                    setPhoneError(msg);
+                }
 
-                if (data?.cooldownSeconds > 0) {
+                if (isResend && data?.cooldownSeconds > 0) {
                     startCountdown(data.cooldownSeconds);
                 }
                 return;
             }
 
-            currentPhone = data.phoneNumber;
-            if (targetPhoneLabel) targetPhoneLabel.textContent = currentPhone;
-            step1El?.classList.add('is-hidden');
-            step2El?.classList.remove('is-hidden');
-            pill1?.classList.remove('is-active');
-            pill1?.classList.add('is-done');
-            pill2?.classList.add('is-active');
+            if (data.requiresOtp === false && data.redirectUrl) {
+                window.location.href = data.redirectUrl;
+                return;
+            }
 
-            if (otpError) otpError.textContent = '';
-            otpBoxes.forEach((b) => { b.value = ''; });
-            otpBoxes[0]?.focus();
-            startCountdown(data.cooldownSeconds);
+            otpSendCount += 1;
+            const effectiveCooldown = otpSendCount >= 2
+                ? Math.max(Number(data.cooldownSeconds) || 0, 120)
+                : Math.max(Number(data.cooldownSeconds) || 0, 30);
+
+            currentPhone = data.phoneNumber;
+            if (targetPhoneLabel) {
+                targetPhoneLabel.textContent = toPersianDigits(currentPhone);
+            }
+
+            if (!isResend) {
+                showOtpStep();
+            } else {
+                setOtpError('');
+                otpBoxes.forEach((box) => {
+                    box.value = '';
+                });
+                otpBoxes[0]?.focus();
+            }
+
+            startCountdown(effectiveCooldown);
         } catch {
-            if (phoneError) phoneError.textContent = 'خطای شبکه رخ داد. لطفاً اتصال اینترنت خود را بررسی کنید.';
+            const netErr = 'خطای شبکه رخ داد. لطفاً اتصال اینترنت خود را بررسی کنید.';
+            if (isResend) setOtpError(netErr);
+            else setPhoneError(netErr);
         } finally {
             isSubmitting = false;
             setLoading(isResend ? resendBtn : phoneBtn, false);
@@ -149,91 +262,107 @@
 
     if (editPhoneBtn) {
         editPhoneBtn.addEventListener('click', () => {
-            clearInterval(countdownTimer);
-            step2El?.classList.add('is-hidden');
-            step1El?.classList.remove('is-hidden');
-            pill2?.classList.remove('is-active');
-            pill1?.classList.remove('is-done');
-            pill1?.classList.add('is-active');
-            if (otpError) otpError.textContent = '';
-            phoneInput?.focus();
+            if (!editPhoneBtn.disabled) showPhoneStep();
         });
     }
 
+    function fillOtpFromString(rawDigits) {
+        const clean = toEnglishDigits(rawDigits).replace(/\D/g, '').slice(0, otpBoxes.length);
+        if (!clean) return;
+        clean.split('').forEach((ch, i) => {
+            if (otpBoxes[i]) otpBoxes[i].value = toPersianDigits(ch);
+        });
+        const focusIdx = Math.min(clean.length, otpBoxes.length - 1);
+        otpBoxes[focusIdx]?.focus();
+        if (clean.length === otpBoxes.length) {
+            otpForm?.requestSubmit();
+        }
+    }
+
     otpBoxes.forEach((box, idx) => {
-            box.addEventListener('input', () => {
-                const clean = toEnglishDigits(box.value).replace(/\D/g, '');
-                box.value = clean.slice(-1);
-                if (otpError) otpError.textContent = '';
-                if (box.value && idx < otpBoxes.length - 1) {
-                    otpBoxes[idx + 1].focus();
-                }
-                if (otpBoxes.every((b) => b.value.length === 1)) {
-                    otpForm?.requestSubmit();
-                }
-            });
-
-            box.addEventListener('keydown', (e) => {
-                if (e.key === 'Backspace' && !box.value && idx > 0) {
-                    otpBoxes[idx - 1].focus();
-                }
-            });
-
-            box.addEventListener('paste', (e) => {
-                e.preventDefault();
-                const pasted = toEnglishDigits(e.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 4);
-                if (!pasted) return;
-                pasted.split('').forEach((ch, i) => {
-                    if (otpBoxes[i]) otpBoxes[i].value = ch;
-                });
-                const nextIdx = Math.min(pasted.length, otpBoxes.length - 1);
-                otpBoxes[nextIdx]?.focus();
-                if (pasted.length === 4) {
-                    otpForm?.requestSubmit();
-                }
-            });
+        box.addEventListener('focus', () => {
+            box.select();
         });
 
-        if (otpForm) {
-            otpForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                if (isSubmitting) return;
+        box.addEventListener('input', () => {
+            const clean = toEnglishDigits(box.value).replace(/\D/g, '');
+            setOtpError('');
 
-                const code = otpBoxes.map((b) => toEnglishDigits(b.value)).join('');
-                if (code.length !== 4) {
-                    if (otpError) otpError.textContent = 'لطفاً هر ۴ رقم کد تأیید را وارد کنید.';
+            if (clean.length > 1) {
+                fillOtpFromString(clean);
+                return;
+            }
+
+            box.value = clean ? toPersianDigits(clean) : '';
+
+            if (box.value && idx < otpBoxes.length - 1) {
+                otpBoxes[idx + 1].focus();
+            }
+
+            if (otpBoxes.every((b) => toEnglishDigits(b.value).length === 1)) {
+                otpForm?.requestSubmit();
+            }
+        });
+
+        box.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && !box.value && idx > 0) {
+                otpBoxes[idx - 1].value = '';
+                otpBoxes[idx - 1].focus();
+            } else if (e.key === 'ArrowLeft' && idx > 0) {
+                e.preventDefault();
+                otpBoxes[idx - 1].focus();
+            } else if (e.key === 'ArrowRight' && idx < otpBoxes.length - 1) {
+                e.preventDefault();
+                otpBoxes[idx + 1].focus();
+            }
+        });
+
+        box.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const pasted = e.clipboardData?.getData('text') || '';
+            fillOtpFromString(pasted);
+        });
+    });
+
+    if (otpForm) {
+        otpForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (isSubmitting) return;
+
+            const code = otpBoxes.map((b) => toEnglishDigits(b.value).replace(/\D/g, '')).join('');
+            if (code.length !== 4) {
+                setOtpError('لطفاً هر ۴ رقم کد تأیید را وارد کنید.');
+                const firstEmpty = otpBoxes.find((b) => !b.value);
+                firstEmpty?.focus();
+                return;
+            }
+
+            isSubmitting = true;
+            setLoading(otpBtn, true);
+
+            try {
+                const res = await fetch('/Account/VerifyOtp', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': getAntiForgery()
+                    },
+                    body: JSON.stringify({ phoneNumber: currentPhone, code })
+                });
+
+                const data = await res.json().catch(() => null);
+                if (!res.ok || !data?.success) {
+                    setOtpError(toPersianDigits(data?.message || 'کد تأیید واردشده معتبر نیست.'));
                     return;
                 }
 
-                isSubmitting = true;
-                setLoading(otpBtn, true);
-
-                try {
-                    const res = await fetch('/Account/VerifyOtp', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'RequestVerificationToken': getAntiForgery()
-                        },
-                        body: JSON.stringify({ phoneNumber: currentPhone, code })
-                    });
-
-                    const data = await res.json().catch(() => null);
-                    if (!res.ok || !data?.success) {
-                        if (otpError) otpError.textContent = data?.message || 'خطا در بررسی کد تأیید.';
-                        return;
-                    }
-
-                    pill2?.classList.remove('is-active');
-                    pill2?.classList.add('is-done');
-                    if (data.needsRegistration) pill3?.classList.add('is-active');
-                    window.location.href = data.redirectUrl || '/';
-                } catch {
-                    if (otpError) otpError.textContent = 'خطای شبکه رخ داد. لطفاً دوباره تلاش کنید.';
-                } finally {
-                    isSubmitting = false;
-                    setLoading(otpBtn, false);
-                }
-            });
-        }
-    })();
+                window.location.href = data.redirectUrl || '/';
+            } catch {
+                setOtpError('خطای شبکه رخ داد. لطفاً دوباره تلاش کنید.');
+            } finally {
+                isSubmitting = false;
+                setLoading(otpBtn, false);
+            }
+        });
+    }
+})();

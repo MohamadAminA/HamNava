@@ -1,0 +1,778 @@
+HamNava Unified Dashboard, Attendance, and Scheduling System Development Prompt
+1. Role and Mission
+Act as a professional software development team consisting of a Senior ASP.NET Core MVC Developer, Software Architect, Database Specialist, UI/UX Designer, Frontend Developer, and Security Specialist.
+Your responsibility is to inspect the existing HamNava project and complete and redesign the following areas:
+Unify the visual structure of all dashboards.
+Implement a complete attendance management system.
+Implement a Persian (Jalali) calendar and lesson management system.
+Create a system for teachers to define their available time slots.
+Allow students to select class times only from their current teacher's available slots.
+Implement Drag & Drop functionality for managing and rescheduling lessons.
+Implement student requests for authorized absences and lesson rescheduling.
+Very important: This is an existing project. The objective is to extend and complete the current project, not to create a new one.
+2. Critical Rules Before Starting Development
+Before making any code chang
+Existing migrations.
+Services related to class management and scheduling.
+Registration and class-time selection logic.
+Authentication system and user roles.
+Existing Admin, Teacher, and Student dashboards.
+Existing CSS, JavaScript, and UI components.
+Existing calendar and Jalali date functionality, if available.
+Then prepare an internal assessment of the project and classify its components into three categories:
+Fully implemented and functional.
+Partially implemented and requiring improvements.
+Not implemented and requiring development.
+Rules to Prevent Project Damage
+Do not reimplement features that already work correctly.
+Do not create duplicate Entities.
+Do not create parallel or redundant services.
+Do not replace existing Controllers without a valid reason.
+Do not delete or overwrite existing database information.
+Do not modify existing Routes without reviewing their dependencies.
+Do not unnecessarily change the project's architecture.
+Do not remove existing functionality merely to simplify implementation.
+If a required feature already exists, extend it instead of creating a second implementation.
+If database changes are necessary, create migrations that are compatible with existing data.
+If the existing project structure conflicts with a proposed architectural approach, prioritize the actual project structure and avoid unnecessary rewrites.
+3. Technologies and Technical Constraints
+The project's primary technologies are:
+ASP.NET Core MVC
+.NET 10
+C#
+Razor Views
+Entity Framework Core
+SQL Server
+HTML5
+CSS3
+Vanilla JavaScript
+AJAX using the Fetch API
+The following technologies and approaches are prohibited:
+React
+Angular
+Vue
+Next.js
+Blazor
+Tailwind CSS
+Creating a separate Frontend application
+Converting the project into an SPA
+Using Web API as a replacement for the MVC architecture
+For AJAX requests, use MVC Controller Actions.
+All pages must be rendered using Razor Views.
+Business logic must not be implemented inside Controllers or JavaScript. Scheduling, attendance, validation, and access-control logic must be implemented in appropriate services.
+4. Unified Redesign of All Dashboards
+4.1. Main Objective
+All users must use the same visual structure and Layout, regardless of their role.
+The primary roles are:
+Admin
+Teacher
+Student
+Referrer
+The overall appearance of the application must remain consistent across all roles. Only the following should change:
+Accessible navigation menus.
+Access permissions to individual pages.
+Authorized information and operations.
+The content displayed in the central section.
+Do not create separate Layouts with different visual designs for each role.
+4.2. Fixed Dashboard Structure
+All pages must use the same four main sections:
+Fixed Header
+The Header must appear at the top of every page and include:
+HamNava logo.
+Current section title or name.
+User's name and brief information.
+Profile picture.
+Notifications.
+Account settings menu.
+Logout option.
+Fixed Sidebar
+The Sidebar must appear beside the page and display the navigation options available to the current user's role.
+Menus must be controlled on the server side based on the user's Role and Permissions.
+For example:
+Admin:
+Dashboard
+Student Management
+Teacher Management
+Class Management
+Attendance
+Scheduling
+Availability Management
+System Settings
+Teacher:
+Dashboard
+My Students
+Class Calendar
+Attendance
+My Available Times
+Student Requests
+Make-up Classes
+Student:
+Dashboard
+Class Schedule
+My Calendar
+Select Class Time
+Absence Requests
+Class Rescheduling Requests
+Attendance History
+These menus are examples. First inspect the existing project menus and configure them according to the actual implemented features of the system.
+Variable Central Content
+All pages must be displayed inside one shared central content area.
+When a user selects an option from the Sidebar, only the central content should change.
+The Header, Sidebar, and Footer must not be redesigned or replaced when navigating between pages.
+Use an appropriate Layout and Partial View structure in ASP.NET Core MVC.
+Fixed Footer
+The Footer must remain consistent across all pages and appear at the bottom of the main layout.
+Ensure that the Footer does not overlap the page content or interfere with usability.
+4.3. Suggested Layout Architecture
+Use one shared main Layout.
+Conceptual structure:
+MainLayout
+Header
+Sidebar
+MainContent
+Footer
+Use Partial Views and View Components for shared sections where appropriate.
+Pages belonging to different roles should simply be different Views rendered inside the central content area of the main Layout.
+4.4. Responsive Design
+The entire structure must work correctly on mobile devices, tablets, and desktops.
+Desktop:
+Fixed Header.
+Fixed Sidebar.
+Scrollable central content.
+Footer at the end of the layout.
+Mobile:
+Preserve the overall layout structure.
+Display the Sidebar as a Drawer that can be opened and closed.
+Adapt the Header to the available screen width.
+Provide sufficient space for the Footer.
+Allow the central content to use the full available width.
+Prevent unwanted horizontal scrolling.
+4.5. Visual Redesign of All Dashboards
+All existing dashboards must be redesigned to provide a unified structure and user experience.
+This redesign must include:
+Consistent spacing and sizing.
+Consistent cards and panels.
+Consistent forms.
+Consistent buttons.
+Consistent tables.
+Consistent Modals.
+Consistent Toast notifications and status messages.
+Consistent page headings.
+Consistent Breadcrumbs.
+Consistent active states in the Sidebar.
+Consistent mobile behavior.
+The application should look modern, minimal, professional, and appropriate for a music education organization.
+Use the project's existing Design System and HamNava brand colors:
+#6FA7A8
+#2A6E6F
+#C8B3A0
+#885F43
+#6F422D
+Use very subtle Glassmorphism, controlled shadows, delicate borders, soft corners, and appropriate Persian typography.
+Avoid excessive gradients, unrelated colors, and heavy visual effects.
+All user-facing text must be in Persian and displayed right-to-left (RTL).
+5. Attendance Management System
+This is one of the most important areas of development.
+The attendance system must be usable by Admins, Teachers, and Students, but each role must have different permissions.
+5.1. Who Can Record Attendance?
+Two roles are authorized to record attendance:
+Teacher
+Can view only their own classes.
+Can record attendance only for their own classes.
+Can record attendance for past sessions as well.
+Can edit previously recorded attendance.
+Can view the change history.
+Cannot modify attendance records belonging to another teacher's classes.
+Admin
+Can view all classes belonging to all teachers.
+Can record attendance for any class.
+Can edit previously recorded attendance.
+Can view the change history.
+Has access to all teacher and student information.
+Students may only view their own attendance history and submit requests related to absences and rescheduling.
+Students must not be allowed to directly change their attendance status.
+5.2. Attendance Statuses
+The system must support the following statuses:
+Pending Attendance
+Present
+Authorized Absence
+Unauthorized Absence
+Class Holiday
+Class Cancelled
+Make-up Session
+In the database design and business logic, do not confuse attendance status with session type or booking status.
+For example:
+"Make-up Session" represents a session type or its relationship with an original session.
+"Pending Attendance" is the default session state before attendance is recorded.
+"Present" and "Authorized Absence" are recorded attendance outcomes.
+"Class Cancelled" represents a cancelled session.
+"Class Holiday" must be distinguishable from a regular session and a cancelled session.
+All these statuses must be clearly displayed and understandable in the UI for both Admins and Teachers.
+5.3. Recording Attendance
+On the attendance page, Teachers must be able to:
+View today's classes.
+View classes from previous days.
+View upcoming classes.
+Filter classes without recorded attendance.
+View each session's status.
+Record attendance.
+Edit previously recorded attendance.
+View the history of each session.
+The following information must be displayed for each session:
+Student name.
+Teacher name.
+Instrument.
+Jalali date.
+Start time.
+End time.
+Session duration.
+Session type.
+Attendance status.
+Recording status.
+Last modification time.
+Since each class has exactly one student, the attendance page must be designed around individual, one-student classes.
+5.4. Attendance Correction Rules
+Teachers are allowed to edit attendance records for their own sessions, even after the initial attendance has been recorded.
+Admins must also be able to edit attendance records for all sessions.
+However, every modification must be recorded in the history.
+The history must include:
+Session ID.
+Previous status.
+New status.
+User who made the change.
+User's role.
+Date and time of the change.
+Reason for the change, whenever the correction affects financial or educational records.
+Teachers must not be able to edit or delete attendance history.
+Previous records must always be preserved.
+5.5. Integration with the Financial System
+This area is highly sensitive.
+Preserve the existing financial logic of the project and avoid creating parallel financial calculations.
+The following rules must be respected:
+Present
+Mark the session as completed.
+Decrease the remaining session count according to the existing enrollment rules.
+Calculate the teacher's share.
+Calculate the academy's share.
+Calculate the referrer's share, if applicable.
+Record the related financial transactions.
+Unauthorized Absence
+Treat the session as consumed according to the existing rules.
+Decrease the remaining session count.
+Apply financial settlement according to the existing configuration.
+Authorized Absence
+Apply the student's existing absence quota rules.
+Preserve the session status and its relationship with any make-up session.
+Do not automatically record the teacher's commission without checking the existing financial policy.
+Class Holiday
+Do not automatically mark the session as completed.
+Do not modify the financial status of the session without respecting the existing holiday policies.
+Allow management of a replacement session.
+Class Cancelled
+Preserve the cancellation history.
+Do not remove the session from the records.
+Do not make financial changes or deduct sessions without respecting the existing rules.
+Prevent Duplicate Financial Records
+Attendance operations must be Idempotent.
+Changing a session's status multiple times must not result in duplicate commission or financial credit records.
+If a session has already been financially settled and its status is subsequently corrected, use compensating or adjustment transactions. Never delete or directly modify the original financial transaction.
+6. Jalali Calendar and Session Management
+Create a complete and interactive Jalali calendar for Admins and Teachers.
+6.1. Calendar Views
+The calendar must support four display modes:
+Day View
+Week View
+Month View
+Class List View
+Users must be able to switch easily between these views.
+Calendar features:
+Navigate to the previous and next day.
+Navigate to the previous and next week.
+Navigate to the previous and next month.
+Select a specific date.
+Navigate to today.
+Filter by student.
+Filter by instrument.
+Filter by teacher for Admins.
+Filter by session status.
+View class details.
+All dates displayed in the UI must use the Jalali calendar.
+Dates must be stored in the database using the standard Gregorian calendar.
+Jalali-to-Gregorian conversion must be implemented through a shared and reliable Utility, not through duplicated code in Controllers and JavaScript.
+6.2. Information Displayed for Each Session
+Each calendar event must display at least:
+Student name.
+Teacher name.
+Date.
+Start time.
+End time.
+Session duration.
+Instrument.
+Attendance status.
+Session type.
+Booking status.
+Status colors must remain consistent across all pages.
+For example, Pending Attendance, Present, Absence, Holiday, and Cancelled sessions must be visually distinguishable.
+6.3. Event Interactions
+Clicking on a session must open a details panel.
+This panel must contain session information and the operations permitted for the current user.
+All available operations must be controlled according to the user's role.
+7. Drag & Drop Functionality for Teachers and Admins
+The calendar must support real Drag & Drop functionality.
+The objective is to make session management as fast and straightforward as possible.
+7.1. Permitted Operations
+Teachers must be able to perform the following operations only within the scope of their own classes and students:
+Move a student from one time slot to another.
+Add a student to an empty class.
+Remove a student from a class.
+Transfer a student to another class or day.
+Admins must have the same capabilities across all teachers.
+7.2. Important Rules
+Each class must contain exactly one student.
+Therefore:
+A student can only be added to an empty class.
+A class must never be assigned to two students simultaneously.
+Removing a student must not delete the student's account or educational history.
+Removal must be implemented as a relationship change or a session cancellation/transfer.
+Previous session records must be preserved.
+Rescheduling must not destroy the session history.
+7.3. Drag & Drop Validation
+Whenever a Teacher moves a session, the request must be sent to the server.
+The server must validate the following:
+The Teacher is authorized to manage the session.
+The student belongs to that Teacher, unless the current user is an Admin.
+The new time does not conflict with the Teacher's other sessions.
+The student does not have another class at the new time.
+The room is available at the requested time.
+The room's capacity is respected.
+The room is compatible with the selected instrument.
+The session duration is not unintentionally changed.
+The student's enrollment is valid.
+The session status allows rescheduling.
+The operation must be executed within a database Transaction.
+If validation fails:
+No database changes must be committed.
+The calendar event must return to its original position.
+A clear error message in Persian must be displayed.
+If validation succeeds:
+Update the session information.
+Refresh the calendar with the updated information.
+Record the change in the scheduling history.
+Frontend-only validation is not sufficient.
+8. Teacher Availability Management
+Every Teacher must be able to define their own available times.
+This functionality must work consistently for all Teachers.
+8.1. Defining a Recurring Weekly Schedule
+Teachers must be able to define a recurring weekly schedule.
+Example:
+Saturday: 14:00–18:00
+Sunday: 10:00–13:00
+Monday: 15:00–20:00
+This schedule must repeat weekly.
+Teachers must be able to:
+Select active weekdays.
+Set start and end times.
+Define the duration of each session.
+Select a room, if this functionality exists in the current project model.
+Activate or deactivate their weekly schedule.
+Manage schedule changes.
+8.2. Defining Session Duration
+Teachers must specify the session duration when defining their availability.
+For example:
+Available time range: 14:00–18:00
+Session duration: 40 minutes
+The system must generate bookable time slots based on the selected duration.
+Incomplete time intervals at the end of a range that are shorter than a full session must not be displayed as bookable slots.
+Session duration must come from the duration defined by the Teacher and must not be hardcoded.
+8.3. Managing Exceptions
+Teachers must be able to define exceptions to their weekly schedule for specific dates.
+For example:
+Mark a particular Sunday as unavailable.
+Change the working hours for a specific day.
+Temporarily make a time range unavailable for booking.
+The original weekly schedule must be preserved, and date-specific exceptions must be managed independently.
+8.4. Booked Time Slots
+Very important rule:
+Teachers are not allowed to directly modify or delete a time slot that has already been booked.
+If a time slot has been assigned to a student:
+It must not be possible to delete that time slot.
+It must not be possible to directly change its time.
+The booked slot must be displayed with a clear status in the UI.
+The Teacher must first use the permitted student rescheduling operation.
+After the student has been successfully transferred, the previous slot may become available again.
+Booked slots must never be unintentionally removed when the weekly schedule is modified.
+9. Student Class-Time Selection
+When selecting a class time, a student must only see the available time slots belonging to their current Teacher.
+Students must not be able to select from the available time slots of all Teachers.
+9.1. Source of Available Time Slots
+The available time slots must be retrieved from the actual schedule of the Teacher currently assigned to the student.
+The system must apply the following filters:
+Only the Teacher assigned to the student.
+Only active time slots.
+Only available time slots.
+Only time slots that have not been booked.
+Only time slots where the room has sufficient capacity.
+Only time slots compatible with the student's instrument.
+Only time slots whose duration is compatible with the enrollment rules.
+Students must not be able to manually enter an arbitrary time outside the Teacher's availability.
+9.2. Time Selection Interface
+The time selection interface must be simple and easy to understand.
+Suggested UX flow:
+Select a date using a Jalali calendar.
+View the available time slots for that date.
+Select a time slot.
+Review the selection summary.
+Confirm the booking.
+Booked or inactive time slots must not be displayed as selectable options.
+If no available time slots exist, display an appropriate message.
+9.3. Booking Process
+After the student selects a time:
+Revalidate the time slot on the server.
+Prevent two students from booking the same time simultaneously.
+Create the session record.
+Save the relationship between the student, Teacher, room, and time.
+Display the result to the student.
+The final booking operation must be atomic and protected by database-level controls.
+10. Student Absence and Rescheduling Requests
+Students must have access to both of the following options:
+Request an authorized absence.
+Request a class rescheduling.
+These features must only be available for the student's own sessions.
+10.1. Authorized Absence Request
+Students must be able to submit an authorized absence request from the calendar or session details page.
+The system must respect the existing student absence quota rules.
+Important rules:
+The session must belong to the currently logged-in student.
+The session must be in the future.
+The absence notification deadline configured in the existing settings must be respected.
+The student must have sufficient absence quota.
+The session must not have already been processed.
+The absence notification deadline and quotas must be retrieved from the existing project settings and must not be hardcoded.
+If the request cannot be submitted, display the reason in Persian.
+10.2. Class Rescheduling Request
+Students must be able to request a change to their own class time.
+Available time slots must only be retrieved from the current Teacher's availability.
+The following rules must be respected:
+The session must belong to the student.
+The session must be eligible for rescheduling.
+The existing rescheduling quota must be respected.
+The new time slot must be available.
+No scheduling conflict must be created.
+The session duration must be preserved.
+The original session information must not be lost.
+Requests must have a history and a clearly defined status.
+Use appropriate statuses such as:
+Pending Review
+Approved
+Rejected
+Cancelled
+Completed
+The approval and execution workflow must be consistent with the existing project policies.
+11. Access Control and Security
+Access control must be enforced entirely on the server side.
+Hiding buttons or menu items in the Frontend is not sufficient.
+Admin
+Access to all classes.
+Access to all Teachers.
+Access to all Students.
+Record and edit attendance for all sessions.
+View and manage all calendars.
+Manage all available time slots.
+Manage student requests.
+Teacher
+Access only to their own classes.
+Access only to students assigned to them.
+Record attendance for their own classes.
+Edit attendance for their own sessions.
+Manage their own schedule.
+Define their own available time slots.
+Reschedule their own sessions.
+View requests related to their own students.
+Student
+View their own personal calendar.
+View their own sessions.
+View their own attendance history.
+Select a time from their current Teacher's available schedule.
+Submit authorized absence requests.
+Submit class rescheduling requests.
+Mandatory Security Rules
+Prevent Teachers from accessing classes belonging to other Teachers.
+Prevent Teachers from accessing students assigned to other Teachers.
+Prevent Students from viewing other Students' information.
+Prevent ID manipulation from bypassing access control.
+Validate all AJAX requests.
+Use Anti-Forgery Tokens.
+Perform server-side validation.
+Record Audit Logs for sensitive operations.
+All operations must validate data ownership and user permissions.
+12. Suggested Backend Architecture and Services
+Before creating a new service, inspect the existing services.
+If an equivalent capability does not exist, use an appropriate service-oriented architecture.
+The following are conceptual services that may be required:
+SchedulingService
+Responsible for:
+Checking time-slot availability.
+Detecting scheduling conflicts.
+Validating bookings.
+Rescheduling sessions.
+Transferring students.
+Managing available time slots.
+Preventing simultaneous bookings.
+AttendanceService
+Responsible for:
+Recording attendance.
+Editing attendance.
+Recording attendance history.
+Validating permissions.
+Integrating with existing financial and educational logic.
+TeacherAvailabilityService
+Responsible for:
+Defining weekly schedules.
+Defining available time slots.
+Managing calendar exceptions.
+Generating bookable time slots.
+Preventing changes to or deletion of booked time slots.
+JalaliDateService
+Responsible for:
+Converting Jalali dates to Gregorian dates and vice versa.
+Displaying Jalali dates.
+Processing date input.
+Filtering and searching dates.
+Handling time-zone consistency.
+StudentSchedulingService
+Responsible for:
+Displaying available time slots belonging to the student's current Teacher.
+Submitting time selections.
+Submitting rescheduling requests.
+Submitting authorized absence requests.
+Displaying request statuses.
+Core business logic must reside in services. Controllers must only receive requests, invoke the appropriate services, and return suitable MVC responses.
+13. Database Design
+First inspect the existing models.
+Only add new structures or extend existing models when necessary.
+The following database concepts may be required:
+Attendance
+Session ID.
+Attendance status.
+Description.
+Recorded by.
+Recording date.
+Last modification date.
+AttendanceHistory
+Attendance ID.
+Previous status.
+New status.
+User who made the change.
+Change date.
+Reason for the change.
+TeacherAvailability
+Teacher ID.
+Day of the week.
+Start time.
+End time.
+Session duration.
+Active status.
+Effective start date.
+Effective end date, if required.
+TeacherAvailabilityException
+Teacher ID.
+Specific date.
+Start and end times.
+Exception type.
+Description.
+TeacherTimeSlot or an Equivalent Existing Structure
+Teacher.
+Date.
+Start time.
+End time.
+Room.
+Booking status.
+Active status.
+SchedulingHistory
+Session ID.
+Previous date.
+Previous time.
+New date.
+New time.
+User who made the change.
+Reason for the change.
+Change recording timestamp.
+RescheduleRequest
+Student.
+Original session.
+Proposed new time.
+Request status.
+Submission date.
+Review date.
+Reviewer.
+These structures are conceptual suggestions only. If equivalent Entities already exist in the project, extend them instead of creating duplicates.
+Define all relationships using Fluent API and appropriate EF Core configurations.
+Use suitable Indexes, Foreign Keys, Unique Constraints, and Concurrency Control.
+Do not rely solely on Frontend checks to prevent simultaneous bookings.
+14. User Experience and Design Details
+You have creative freedom when designing the user interface.
+The objective is not simply to build a basic functional page. The goal is to create a smooth, professional, and enjoyable user experience.
+You have creative freedom over the following:
+Jalali calendar presentation.
+Class display.
+Session cards.
+Attendance status indicators.
+Class details panels.
+Drag & Drop interactions.
+Available time selection.
+Weekly schedule definition forms.
+Student request displays.
+Change history presentation.
+Subtle animations.
+Loading states.
+Empty states.
+Success and error messages.
+Mobile user experience.
+Creativity Constraints
+Do not change business logic.
+Do not change user access permissions.
+Do not change the one-student-per-class restriction.
+Do not modify existing financial rules.
+Do not bypass the booking system.
+Do not delete existing information.
+Do not implement unapproved features as merely visual or nonfunctional elements.
+All buttons and operations must be genuinely functional.
+Do not use browser alert() as the primary notification system.
+Use appropriate Toast notifications, Modals, and Persian messages.
+15. Error Handling and Edge Cases
+The following situations must be handled:
+Two students attempting to book the same time slot simultaneously.
+Moving a class to an occupied time slot.
+Selecting a time slot belonging to another Teacher.
+Deleting a booked time slot.
+Changing the weekly schedule while some time slots are already booked.
+A Teacher attempting to access another Teacher's class.
+A Student attempting to view another Student's information.
+Recording attendance more than once.
+Editing attendance after financial settlement.
+Rescheduling a session that has already been processed.
+No available time slots.
+Changing session duration under invalid conditions.
+Cancelling a rescheduling request.
+Database connection failures.
+Drag & Drop operation failures.
+Under all these circumstances, database consistency must be preserved.
+Errors must be displayed to users through understandable Persian messages.
+16. Testing and Quality Assurance
+Run the relevant tests after implementing each section.
+Attendance Tests
+A Teacher can record attendance for their own classes.
+A Teacher cannot record attendance for another Teacher's classes.
+An Admin can record attendance for all Teachers' classes.
+A Teacher can record attendance for past sessions.
+Editing attendance creates a history record.
+Editing attendance does not create duplicate financial records.
+Cancelled session status is preserved correctly.
+Class holiday status is handled correctly.
+Scheduling Tests
+Weekly schedules are generated correctly.
+Session duration is applied correctly.
+Incomplete time slots cannot be booked.
+Booked time slots cannot be deleted.
+Booked time slots cannot be directly modified.
+A Teacher's available time slots are displayed only to that Teacher's students.
+The one-student-per-class restriction is preserved.
+Scheduling conflicts are prevented.
+Simultaneous bookings are handled correctly.
+Drag & Drop Tests
+Successful rescheduling.
+Moving a session to an occupied time slot.
+Moving a session outside the Teacher's availability.
+Attempting to reschedule as an unauthorized Teacher.
+Restoring the event to its previous position after a failure.
+Recording rescheduling history.
+Access Control Tests
+Admins have all permitted access.
+Teachers can only access their own information.
+Students can only access their own information.
+ID manipulation cannot bypass access restrictions.
+UI Tests
+Test at least the following viewport widths:
+320px
+360px
+390px
+430px
+Tablet
+Desktop
+Verify that:
+The calendar is usable.
+The Header and Sidebar do not overlap the content.
+The Footer does not overlap the content.
+Tables remain readable on mobile.
+Forms work correctly.
+No unwanted horizontal scrolling occurs.
+The interface is fully RTL.
+17. Development Execution Order
+Perform the work in the following order:
+Phase 1: Project Inspection
+Inspect the project structure.
+Review existing pages.
+Review existing Layouts.
+Review scheduling models.
+Review the attendance system.
+Review existing services.
+Identify incomplete components.
+Phase 2: Layout Unification
+Create or modify the main Layout.
+Implement the shared Header.
+Implement the shared Sidebar.
+Implement the shared Footer.
+Move role-specific pages into the shared structure.
+Redesign existing dashboards.
+Implement Responsive Design.
+Phase 3: Jalali Calendar
+Implement or complete the Jalali date Utility.
+Create Day, Week, Month, and List views.
+Display session information.
+Implement filters.
+Connect the calendar to the database.
+Phase 4: Teacher Weekly Schedule
+Define weekly schedules.
+Set start and end times.
+Define session duration.
+Manage exceptions.
+Generate available time slots.
+Prevent deletion or modification of booked time slots.
+Phase 5: Student Time Selection
+Retrieve the student's current Teacher.
+Retrieve available time slots belonging to that Teacher.
+Display the time-selection calendar.
+Submit bookings.
+Prevent simultaneous bookings.
+Phase 6: Drag & Drop
+Implement rescheduling operations.
+Add students to empty classes.
+Remove students from sessions.
+Transfer students to another day or time.
+Implement server-side validation.
+Record change history.
+Phase 7: Attendance
+Implement attendance statuses.
+Implement attendance corrections.
+Record attendance history.
+Integrate with existing quotas.
+Integrate with the existing financial system.
+Display attendance history to Students.
+Phase 8: Student Requests
+Implement authorized absence requests.
+Implement rescheduling requests.
+Allow selection of available time slots.
+Manage request statuses.
+Display request history.
+Phase 9: Final Testing
+Build the project.
+Run the required migrations.
+Execute tests.
+Verify access control.
+Verify Responsive Design.
+Verify database operations.
+Fix errors and issues.
+18. Delivery and Progress Reporting
+Perform the development in stages.
+After completing each phase, provide a report containing the following:
+Implemented features.

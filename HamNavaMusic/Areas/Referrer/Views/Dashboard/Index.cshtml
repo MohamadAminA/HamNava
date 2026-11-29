@@ -1,0 +1,96 @@
+@model HamNavaMusic.Application.Interfaces.ReferrerOverviewDto
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "داشبورد همکار معرف";
+    ViewData["SectionTitle"] = "داشبورد همکار معرف";
+    ViewData["ActiveMenu"] = "dashboard";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>هم‌نوا</span><span>/</span><span>همکار معرف</span></div>
+        <h1 class="hn-page-title">پنل همکاری و معرفی هنرجو</h1>
+        <p class="hn-page-subtitle">پیگیری کد معرف اختصاصی، هنرجویان معرفی‌شده و سهم پورسانت‌های محاسبه‌شده</p>
+    </div>
+</div>
+
+<div class="hn-grid-kpi">
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">کد معرف اختصاصی شما</span>
+        <span class="hn-kpi-value hn-ltr" style="text-align:right;">@Model.ReferralCode</span>
+        <span class="hn-kpi-hint">قابل ارائه هنگام ثبت‌نام هنرجویان</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">هنرجویان معرفی‌شده</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.ReferredStudentsCount)</span>
+        <span class="hn-kpi-hint">ثبت‌نام‌شده با کد معرف شما</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">جمع پورسانت خالص</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.TotalCommissionEarned.ToString("N0"))</span>
+        <span class="hn-kpi-hint">تومان</span>
+    </div>
+</div>
+
+<div class="hn-grid-2">
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">هنرجویان معرفی‌شده</h2>
+            <a asp-action="Students" class="hn-btn hn-btn-outline hn-btn-sm">مشاهده همه</a>
+        </div>
+        @if (!Model.ReferredStudents.Any())
+        {
+            <div class="hn-empty">هنوز هنرجویی با کد معرف شما ثبت‌نام نکرده است.</div>
+        }
+        else
+        {
+            <div class="hn-table-wrap">
+                <table class="hn-table">
+                    <thead><tr><th>نام هنرجو</th><th>ساز</th><th>استاد</th><th>تاریخ عضویت</th></tr></thead>
+                    <tbody>
+                        @foreach (var s in Model.ReferredStudents)
+                        {
+                            <tr>
+                                <td><strong>@s.FullName</strong></td>
+                                <td>@(s.CurrentInstrument ?? "—")</td>
+                                <td>@(s.CurrentTeacher ?? "—")</td>
+                                <td>@s.JoinedJalali</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">آخرین پورسانت‌ها</h2>
+            <a asp-action="Commissions" class="hn-btn hn-btn-outline hn-btn-sm">گزارش کامل</a>
+        </div>
+        @if (!Model.Commissions.Any())
+        {
+            <div class="hn-empty">پورسانت تسویه‌شده‌ای ثبت نشده است.</div>
+        }
+        else
+        {
+            <div class="hn-table-wrap">
+                <table class="hn-table">
+                    <thead><tr><th>تاریخ جلسه</th><th>هنرجو</th><th>مبلغ (تومان)</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in Model.Commissions.Take(8))
+                        {
+                            <tr>
+                                <td>@c.SessionJalaliDate</td>
+                                <td>@c.StudentName</td>
+                                <td class="hn-ltr" style="font-weight:700;">@PersianTextHelper.ToPersianDigits(c.Amount.ToString("N0"))</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

@@ -1,0 +1,86 @@
+/* ==========================================================================
+   HamNava Authentication Design Tokens & Subtle Animations
+   Matches the warm cream, ivory, caramel, and deep chocolate HamNava palette
+   ========================================================================== */
+
+:root {
+    --auth-bg: #F4E3D3;
+    --auth-bg-soft: #F9EFE4;
+    --auth-surface: #FFF8F0;
+    --auth-surface-hover: #FFFCF8;
+    --auth-primary: #482817;
+    --auth-primary-hover: #5E3520;
+    --auth-secondary: #70452F;
+    --auth-accent: #B78A65;
+    --auth-text: #39251B;
+    --auth-text-muted: #70452F;
+    --auth-border: #E2CDB9;
+    --auth-border-focus: #8A5A3E;
+    --auth-error: #A62B28;
+    --auth-error-bg: rgba(166, 43, 40, 0.08);
+    --auth-shadow-sm: 0 6px 18px rgba(72, 40, 23, 0.08);
+    --auth-shadow-md: 0 12px 32px rgba(72, 40, 23, 0.14);
+    --auth-shadow-btn: 0 10px 24px rgba(72, 40, 23, 0.22);
+    --auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.is-hidden {
+    display: none !important;
+}
+
+@keyframes authStepEnter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes authSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes authShake {
+    0%, 100% {
+        transform: translateX(0);
+    }
+    20% {
+        transform: translateX(-5px);
+    }
+    40% {
+        transform: translateX(5px);
+    }
+    60% {
+        transform: translateX(-3px);
+    }
+    80% {
+        transform: translateX(3px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-step,
+    .auth-btn-primary,
+    .auth-input-wrap,
+    .otp-box {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+    }
+}

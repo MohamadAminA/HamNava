@@ -1,0 +1,35 @@
+@{
+    var smsEnabled = ViewData["SmsEnabled"] as bool? ?? true;
+}
+<div id="step-phone" class="auth-step">
+    <form id="phone-form" class="auth-form" novalidate>
+        <div class="auth-field">
+            <label class="sr-only" for="phone-input">شماره موبایل</label>
+            <div class="auth-input-wrap" id="phone-input-wrap">
+                <span class="auth-input-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+                        <line x1="10.5" y1="18" x2="13.5" y2="18" />
+                    </svg>
+                </span>
+                <input id="phone-input"
+                       name="phoneNumber"
+                       type="tel"
+                       inputmode="numeric"
+                       autocomplete="tel"
+                       dir="rtl"
+                       maxlength="16"
+                       placeholder="شماره موبایل خود را وارد کنید"
+                       class="auth-phone-input"
+                       aria-describedby="phone-error"
+                       required />
+            </div>
+            <div id="phone-error" class="auth-error" role="alert" aria-live="polite"></div>
+        </div>
+
+        <button type="submit" id="phone-submit-btn" class="auth-btn-primary">
+            <span class="auth-btn-label">@(smsEnabled ? "ارسال کد تأیید" : "ادامه")</span>
+            <span class="auth-spinner is-hidden" aria-hidden="true"></span>
+        </button>
+    </form>
+</div>

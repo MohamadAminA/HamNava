@@ -1,4 +1,4 @@
-@model HamNavaMusic.Models.ViewModels.RegisterViewModel
+@model HamNavaMusic.Application.ViewModels.RegisterViewModel
 @{
     ViewData["Title"] = "تکمیل ثبت‌نام هنرجو | آکادمی موسیقی هم نوا";
 }
@@ -6,8 +6,6 @@
 @section Styles {
     <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true"/>
 }
-
-@await Html.PartialAsync("_Header")
 
 <div class="auth-page">
     <div class="auth-backdrop" aria-hidden="true">

@@ -1,6 +1,6 @@
-using HamNavaMusic.Configuration;
-using HamNavaMusic.Data;
-using HamNavaMusic.Services;
+using HamNavaMusic.Application.Configuration;
+using HamNavaMusic.Infrastructure;
+using HamNavaMusic.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,15 +14,11 @@ builder.Services.AddResponseCompression(options =>
 
 builder.Services.Configure<OtpOptions>(builder.Configuration.GetSection(OtpOptions.SectionName));
 builder.Services.Configure<SmsProviderOptions>(builder.Configuration.GetSection(SmsProviderOptions.SectionName));
-
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is not configured.");
-
-builder.Services.AddDbContext<HamNavaDbContext>(options =>
-    options.UseNpgsql(connectionString));
-
-builder.Services.AddScoped<IOtpSmsSender, DevelopmentOtpSmsSender>();
-builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.Configure<SmsSettings>(builder.Configuration.GetSection(SmsSettings.SectionName));
+builder.Services.AddInfrastructure(
+    builder.Configuration,
+    builder.Environment.IsDevelopment(),
+    builder.Environment.ContentRootPath);
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -59,8 +55,24 @@ app.UseAuthorization();
 app.MapStaticAssets();
 
 app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")
+    .WithStaticAssets();
+
+app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<HamNavaDbContext>();
+    if ((await db.Database.GetPendingMigrationsAsync()).Any())
+    {
+        await db.Database.MigrateAsync();
+    }
+    await DbInitializer.SeedDemoAcademyDataAsync(app.Services);
+}
 
 app.Run();
