@@ -1,0 +1,392 @@
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Domain.Entities
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "مدیریت محتوا و رسانه وب‌سایت";
+    ViewData["SectionTitle"] = "محتوای وب‌سایت";
+    ViewData["ActiveMenu"] = "content";
+
+    var activeTab = (ViewBag.ActiveTab as string) ?? "items";
+    var selectedSection = ViewBag.SelectedSection as PublicContentSectionType?;
+    var site = ViewBag.SiteSetting as PublicSiteSetting ?? new PublicSiteSetting();
+    var items = ViewBag.Items as List<PublicContentItem> ?? [];
+    var messages = ViewBag.ContactMessages as List<ContactMessage> ?? [];
+
+    string SectionLabel(PublicContentSectionType t) => t switch
+    {
+        PublicContentSectionType.WorldShowcase => "دنیای هم‌نوا (تب‌های معرفی)",
+        PublicContentSectionType.HomepageTeacher => "اساتید صفحه اصلی",
+        PublicContentSectionType.StudentShowcase => "نمونه کار هنرجویان",
+        PublicContentSectionType.BlogArticle => "مقالات وبلاگ",
+        PublicContentSectionType.GalleryMedia => "گالری عمومی تصاویر و ویدیوها",
+        PublicContentSectionType.PromotionalBanner => "بنرهای تبلیغاتی",
+        _ => "سایر"
+    };
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>مدیریت</span><span>/</span><span>محتوا و رسانه سایت</span></div>
+        <h1 class="hn-page-title">مدیریت تصاویر، بنرها و محتوای صفحه اصلی و گالری</h1>
+        <p class="hn-page-subtitle">ویرایش، بارگذاری تصویر/ویدیو، مرتب‌سازی و مدیریت انتشار بخش‌های عمومی سایت بدون تغییر کد منبع</p>
+    </div>
+
+    <div class="hn-segmented">
+        <a asp-action="Index" asp-route-tab="items" class="@(activeTab == "items" ? "is-active" : null)">بخش‌های محتوایی و گالری</a>
+        <a asp-action="Index" asp-route-tab="settings" class="@(activeTab == "settings" ? "is-active" : null)">بنر اصلی، تماس و فوتر</a>
+        <a asp-action="Index" asp-route-tab="messages" class="@(activeTab == "messages" ? "is-active" : null)">
+            پیام‌های تماس (@PersianTextHelper.ToPersianDigits(messages.Count(m => !m.IsReviewed)))
+        </a>
+    </div>
+</div>
+
+@if (activeTab == "settings")
+{
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">تنظیمات بخش Hero، بنرهای تبلیغاتی و اطلاعات تماس</h2>
+            <a href="/" target="_blank" class="hn-btn hn-btn-outline hn-btn-sm">پیش‌نمایش سایت عمومی</a>
+        </div>
+        <form asp-action="SaveSiteSettings" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="@site.Id" />
+            <input type="hidden" name="HeroBackgroundImagePath" value="@site.HeroBackgroundImagePath" />
+
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label">عنوان اصلی (Hero Title)</label>
+                    <input name="HeroTitle" class="hn-input" value="@site.HeroTitle" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">متن دکمه اصلی</label>
+                    <input name="HeroCtaText" class="hn-input" value="@site.HeroCtaText" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">لینک دکمه اصلی</label>
+                    <input name="HeroCtaUrl" class="hn-input hn-ltr" value="@site.HeroCtaUrl" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">تغییر تصویر پس‌زمینه Hero (اختیاری)</label>
+                    <input type="file" name="heroBgFile" accept="image/*" class="hn-input" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">آمار هنرجویان</label>
+                    <input name="HeroStudentsCountText" class="hn-input" value="@site.HeroStudentsCountText" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">آمار اساتید</label>
+                    <input name="HeroTeachersCountText" class="hn-input" value="@site.HeroTeachersCountText" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">آمار سازها</label>
+                    <input name="HeroInstrumentsCountText" class="hn-input" value="@site.HeroInstrumentsCountText" />
+                </div>
+            </div>
+
+            <div class="hn-field" style="margin-top:12px;">
+                <label class="hn-label">زیرعنوان بخش اصلی</label>
+                <textarea name="HeroSubtitle" class="hn-textarea" rows="2">@site.HeroSubtitle</textarea>
+            </div>
+
+            <hr style="margin:18px 0; border-color:var(--hn-border);" />
+            <h3 style="font-size:0.95rem; margin-bottom:10px;">بنر تبلیغاتی جلسه رایگان</h3>
+            <label style="display:flex; align-items:center; gap:8px; margin-bottom:10px; cursor:pointer;">
+                <input type="checkbox" name="ShowFreeTrialBanner" value="true" @(site.ShowFreeTrialBanner ? "checked" : null) />
+                <input type="hidden" name="ShowFreeTrialBanner" value="false" />
+                <span>نمایش بنر جلسه رایگان در صفحه اصلی</span>
+            </label>
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label">نشان بالای بنر</label>
+                    <input name="FreeTrialBadgeText" class="hn-input" value="@site.FreeTrialBadgeText" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">تیتر بنر</label>
+                    <input name="FreeTrialHeading" class="hn-input" value="@site.FreeTrialHeading" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">متن دکمه بنر</label>
+                    <input name="FreeTrialCtaText" class="hn-input" value="@site.FreeTrialCtaText" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">توضیح بنر</label>
+                    <input name="FreeTrialDescription" class="hn-input" value="@site.FreeTrialDescription" />
+                </div>
+            </div>
+
+            <hr style="margin:18px 0; border-color:var(--hn-border);" />
+            <h3 style="font-size:0.95rem; margin-bottom:10px;">بنر دعوت به ثبت‌نام پایین صفحه و اطلاعات تماس</h3>
+            <label style="display:flex; align-items:center; gap:8px; margin-bottom:10px; cursor:pointer;">
+                <input type="checkbox" name="ShowCtaBanner" value="true" @(site.ShowCtaBanner ? "checked" : null) />
+                <input type="hidden" name="ShowCtaBanner" value="false" />
+                <span>نمایش بنر دعوت به اقدام (CTA)</span>
+            </label>
+            <div class="hn-form-grid">
+                <div class="hn-field"><label class="hn-label">تیتر CTA</label><input name="CtaHeading" class="hn-input" value="@site.CtaHeading" /></div>
+                <div class="hn-field"><label class="hn-label">متن CTA</label><input name="CtaSubtext" class="hn-input" value="@site.CtaSubtext" /></div>
+                <div class="hn-field"><label class="hn-label">دکمه CTA</label><input name="CtaButtonText" class="hn-input" value="@site.CtaButtonText" /></div>
+                <div class="hn-field"><label class="hn-label">لینک CTA</label><input name="CtaButtonUrl" class="hn-input hn-ltr" value="@site.CtaButtonUrl" /></div>
+                <div class="hn-field"><label class="hn-label">تلفن اول</label><input name="PrimaryPhone" class="hn-input hn-ltr" value="@site.PrimaryPhone" /></div>
+                <div class="hn-field"><label class="hn-label">تلفن دوم</label><input name="SecondaryPhone" class="hn-input hn-ltr" value="@site.SecondaryPhone" /></div>
+                <div class="hn-field"><label class="hn-label">لینک نقشه نشان</label><input name="MapNeshanUrl" class="hn-input hn-ltr" value="@site.MapNeshanUrl" /></div>
+                <div class="hn-field"><label class="hn-label">اینستاگرام</label><input name="InstagramUrl" class="hn-input hn-ltr" value="@site.InstagramUrl" /></div>
+                <div class="hn-field"><label class="hn-label">زیرعنوان فوتر</label><input name="FooterSubtitle" class="hn-input" value="@site.FooterSubtitle" /></div>
+                <div class="hn-field"><label class="hn-label">آدرس آموزشگاه</label><input name="AddressText" class="hn-input" value="@site.AddressText" /></div>
+            </div>
+
+            <div style="margin-top:18px;">
+                <button type="submit" class="hn-btn hn-btn-primary">ذخیره تنظیمات سایت عمومی</button>
+            </div>
+        </form>
+    </section>
+}
+else if (activeTab == "messages")
+{
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">پیام‌های فرم تماس صفحه اصلی</h2></div>
+        @if (!messages.Any())
+        {
+            <div class="hn-empty">پیامی از طریق فرم تماس سایت ثبت نشده است.</div>
+        }
+        else
+        {
+            <div class="hn-table-wrap">
+                <table class="hn-table">
+                    <thead><tr><th>نام</th><th>شماره تماس</th><th>پیام</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in messages)
+                        {
+                            <tr>
+                                <td><strong>@m.FullName</strong></td>
+                                <td class="hn-ltr">@PersianTextHelper.ToPersianDigits(m.PhoneNumber)</td>
+                                <td>@m.Message</td>
+                                <td><span class="hn-badge @(m.IsReviewed ? "hn-badge--present" : "hn-badge--pending")">@(m.IsReviewed ? "بررسی‌شده" : "جدید")</span></td>
+                                <td>
+                                    <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-msg-toggle" data-id="@m.Id">
+                                        @(m.IsReviewed ? "علامت جدید" : "بررسی شد")
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+else
+{
+    <div class="hn-grid-2">
+        <section class="hn-card">
+            <div class="hn-card-head">
+                <h2 class="hn-card-title" id="cms-form-title">افزودن / ویرایش آیتم محتوایی و رسانه</h2>
+                <button type="button" id="cms-reset-btn" class="hn-btn hn-btn-outline hn-btn-sm">آیتم جدید</button>
+            </div>
+            <form asp-action="SaveItem" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="cms-id" value="" />
+                <input type="hidden" name="imagePath" id="cms-image-path" value="" />
+                <input type="hidden" name="videoPath" id="cms-video-path" value="" />
+
+                <div class="hn-form-grid">
+                    <div class="hn-field">
+                        <label class="hn-label">بخش سایت</label>
+                        <select name="sectionType" id="cms-section" class="hn-select" required>
+                            @foreach (PublicContentSectionType st in Enum.GetValues(typeof(PublicContentSectionType)))
+                            {
+                                <option value="@((int)st)" selected="@(selectedSection == st ? "selected" : null)">@SectionLabel(st)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">عنوان</label>
+                        <input name="title" id="cms-title" class="hn-input" required maxlength="180" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">زیرعنوان / تخصص / سن</label>
+                        <input name="subtitle" id="cms-subtitle" class="hn-input" maxlength="200" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">نشان / برچسب (Badge)</label>
+                        <input name="badgeText" id="cms-badge" class="hn-input" maxlength="80" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">دسته‌بندی (برای گالری/وبلاگ)</label>
+                        <input name="category" id="cms-category" class="hn-input" maxlength="80" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">ترتیب نمایش</label>
+                        <input type="number" name="displayOrder" id="cms-order" class="hn-input hn-ltr" value="1" min="1" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">متن جایگزین تصویر (Alt SEO)</label>
+                        <input name="altText" id="cms-alt" class="hn-input" maxlength="220" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">لینک مرتبط (اختیاری)</label>
+                        <input name="linkUrl" id="cms-link" class="hn-input hn-ltr" maxlength="300" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">آپلود تصویر (یا جایگزینی تصویر فعلی)</label>
+                        <input type="file" name="imageFile" accept="image/*" class="hn-input" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">آپلود ویدیو (اختیاری - MP4/WebM)</label>
+                        <input type="file" name="videoFile" accept="video/*" class="hn-input" />
+                    </div>
+                </div>
+
+                <div class="hn-field" style="margin-top:12px;">
+                    <label class="hn-label">توضیحات / متن کامل</label>
+                    <textarea name="description" id="cms-desc" class="hn-textarea" rows="3"></textarea>
+                </div>
+
+                <label style="display:flex; align-items:center; gap:8px; margin-top:12px; cursor:pointer;">
+                    <input type="checkbox" name="isVisible" id="cms-visible" value="true" checked />
+                    <input type="hidden" name="isVisible" value="false" />
+                    <span>در سایت عمومی منتشر و قابل مشاهده باشد</span>
+                </label>
+
+                <div style="margin-top:14px;">
+                    <button type="submit" class="hn-btn hn-btn-primary">ذخیره آیتم محتوایی</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="hn-card">
+            <div class="hn-card-head">
+                <h2 class="hn-card-title">لیست محتوا و رسانه‌های سایت</h2>
+                <div class="hn-actions-row">
+                    <a asp-action="Index" asp-route-tab="items" class="hn-btn hn-btn-outline hn-btn-sm">همه</a>
+                    <a asp-action="Index" asp-route-tab="items" asp-route-section="@((int)PublicContentSectionType.GalleryMedia)" class="hn-btn hn-btn-outline hn-btn-sm">گالری</a>
+                    <a href="/Gallery" target="_blank" class="hn-btn hn-btn-warm hn-btn-sm">مشاهده گالری عمومی</a>
+                </div>
+            </div>
+            @if (!items.Any())
+            {
+                <div class="hn-empty">آیتم محتوایی یافت نشد.</div>
+            }
+            else
+            {
+                <div class="hn-table-wrap">
+                    <table class="hn-table">
+                        <thead><tr><th>پیش‌نمایش</th><th>عنوان و بخش</th><th>ترتیب</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in items)
+                            {
+                                <tr>
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+                                        {
+                                            <img src="@item.ImagePath" alt="@item.AltText" style="width:52px; height:40px; object-fit:cover; border-radius:8px;" />
+                                        }
+                                        else
+                                        {
+                                            <span>—</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <strong>@item.Title</strong>
+                                        <div style="font-size:0.74rem; color:var(--hn-text-muted);">@SectionLabel(item.SectionType)</div>
+                                    </td>
+                                    <td>@PersianTextHelper.ToPersianDigits(item.DisplayOrder)</td>
+                                    <td>
+                                        <span class="hn-badge @(item.IsVisible ? "hn-badge--present" : "hn-badge--unauth-abs")">
+                                            @(item.IsVisible ? "منتشرشده" : "مخفی")
+                                        </span>
+                                    </td>
+                                    <td style="display:flex; gap:5px; flex-wrap:wrap;">
+                                        <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-cms-edit"
+                                                data-json='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(item))'>ویرایش</button>
+                                        <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-cms-order" data-id="@item.Id" data-delta="-1">↑</button>
+                                        <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-cms-order" data-id="@item.Id" data-delta="1">↓</button>
+                                        <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-cms-vis" data-id="@item.Id">@(item.IsVisible ? "مخفی" : "انتشار")</button>
+                                        <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-cms-del" data-id="@item.Id">حذف</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+}
+
+@section Scripts {
+<script>
+(() => {
+    const D = window.HamNavaDashboard;
+
+    document.getElementById('cms-reset-btn')?.addEventListener('click', () => {
+        document.getElementById('cms-id').value = '';
+        document.getElementById('cms-image-path').value = '';
+        document.getElementById('cms-video-path').value = '';
+        document.getElementById('cms-title').value = '';
+        document.getElementById('cms-subtitle').value = '';
+        document.getElementById('cms-badge').value = '';
+        document.getElementById('cms-category').value = '';
+        document.getElementById('cms-alt').value = '';
+        document.getElementById('cms-link').value = '';
+        document.getElementById('cms-desc').value = '';
+        document.getElementById('cms-order').value = '1';
+        document.getElementById('cms-visible').checked = true;
+        document.getElementById('cms-form-title').textContent = 'افزودن آیتم محتوایی جدید';
+    });
+
+    document.querySelectorAll('.js-cms-edit').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const c = JSON.parse(btn.dataset.json);
+            document.getElementById('cms-id').value = c.Id;
+            document.getElementById('cms-section').value = String(c.SectionType);
+            document.getElementById('cms-title').value = c.Title || '';
+            document.getElementById('cms-subtitle').value = c.Subtitle || '';
+            document.getElementById('cms-badge').value = c.BadgeText || '';
+            document.getElementById('cms-category').value = c.Category || '';
+            document.getElementById('cms-order').value = c.DisplayOrder || 1;
+            document.getElementById('cms-alt').value = c.AltText || '';
+            document.getElementById('cms-link').value = c.LinkUrl || '';
+            document.getElementById('cms-desc').value = c.Description || '';
+            document.getElementById('cms-image-path').value = c.ImagePath || '';
+            document.getElementById('cms-video-path').value = c.VideoPath || '';
+            document.getElementById('cms-visible').checked = !!c.IsVisible;
+            document.getElementById('cms-form-title').textContent = `ویرایش «${c.Title}»`;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    });
+
+    document.querySelectorAll('.js-cms-vis').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const res = await D.postJson('/Admin/Content/ToggleVisibility', { id: Number(btn.dataset.id) });
+            D.showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) setTimeout(() => location.reload(), 450);
+        });
+    });
+
+    document.querySelectorAll('.js-cms-order').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const res = await D.postJson('/Admin/Content/MoveOrder', { id: Number(btn.dataset.id), delta: Number(btn.dataset.delta) });
+            D.showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) setTimeout(() => location.reload(), 450);
+        });
+    });
+
+    document.querySelectorAll('.js-cms-del').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            if (!confirm('آیا از حذف این آیتم مطمئن هستید؟')) return;
+            const res = await D.postJson('/Admin/Content/DeleteItem', { id: Number(btn.dataset.id) });
+            D.showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) setTimeout(() => location.reload(), 450);
+        });
+    });
+
+    document.querySelectorAll('.js-msg-toggle').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const res = await D.postJson('/Admin/Content/ToggleMessageReviewed', { id: Number(btn.dataset.id) });
+            D.showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) setTimeout(() => location.reload(), 450);
+        });
+    });
+})();
+</script>
+}

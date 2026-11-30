@@ -20,11 +20,54 @@ public class AcademySetting
     [Column(TypeName = "numeric(5,2)")]
     public decimal AcademySharePercent { get; set; } = 40m;
 
+    public ReferrerShareType ReferrerShareType { get; set; } = ReferrerShareType.FixedAmount;
+
     [Column(TypeName = "numeric(5,2)")]
     public decimal ReferrerSharePercent { get; set; } = 5m;
 
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal ReferrerShareFixedAmount { get; set; } = 200000m;
+
     public bool ChargeTeacherOnUnauthorizedAbsence { get; set; } = true;
     public bool PayTeacherOnAuthorizedAbsence { get; set; } = false;
+
+    // Birthday Discount Policy
+    public bool BirthdayDiscountEnabled { get; set; } = true;
+    public DiscountValueType BirthdayDiscountType { get; set; } = DiscountValueType.Percent;
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal BirthdayDiscountValue { get; set; } = 15m;
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal? BirthdayDiscountMaxAmount { get; set; } = 500000m;
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal BirthdayDiscountMinPurchaseAmount { get; set; } = 0m;
+    public int BirthdayDiscountValidDaysBefore { get; set; } = 3;
+    public int BirthdayDiscountValidDaysAfter { get; set; } = 7;
+    public bool BirthdayDiscountActiveStudentsOnly { get; set; } = false;
+
+    // Teacher Discount Code Policy
+    public bool AllowTeacherDiscountCodes { get; set; } = true;
+    public bool TeacherDiscountRequireApproval { get; set; } = false;
+    [Column(TypeName = "numeric(5,2)")]
+    public decimal TeacherDiscountMaxPercent { get; set; } = 20m;
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal TeacherDiscountMaxFixedAmount { get; set; } = 500000m;
+    public int TeacherDiscountMaxUsageLimit { get; set; } = 50;
+    [Column(TypeName = "numeric(5,2)")]
+    public decimal TeacherDiscountCommissionPercent { get; set; } = 5m;
+
+    // Teacher SMS Policy
+    public bool TeacherSmsEnabled { get; set; } = true;
+    public int TeacherSmsMaxRecipientsPerBatch { get; set; } = 50;
+    public int TeacherSmsDailyLimit { get; set; } = 200;
+
+    // Wallet & Withdrawal Policy
+    public bool AllowTeacherWithdrawalRequests { get; set; } = true;
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal MinTeacherWithdrawalAmount { get; set; } = 100000m;
+    public bool AllowReferrerWithdrawalRequests { get; set; } = true;
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal MinReferrerWithdrawalAmount { get; set; } = 100000m;
+
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
@@ -71,6 +114,71 @@ public class TeacherInstrument
     public DateTimeOffset CreatedAt { get; set; }
 }
 
+public class EnrollmentPlan
+{
+    public int Id { get; set; }
+
+    [Required, MaxLength(120)]
+    public string Name { get; set; } = string.Empty;
+
+    public int DurationMinutes { get; set; }
+
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal StandardPricePerSession { get; set; }
+
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal DiscountedPricePerSession { get; set; }
+
+    public int UpfrontPaymentPeriodMonths { get; set; } = 3;
+
+    [MaxLength(400)]
+    public string? Description { get; set; }
+
+    [MaxLength(1500)]
+    public string? FeaturesText { get; set; }
+
+    public bool IsPopular { get; set; } = false;
+
+    [MaxLength(60)]
+    public string? PopularBadgeText { get; set; }
+
+    public int DisplayOrder { get; set; } = 1;
+    public bool IsActive { get; set; } = true;
+    public bool IsDeleted { get; set; } = false;
+
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+
+    public ICollection<TeacherPlanPricing> TeacherPricings { get; set; } = new List<TeacherPlanPricing>();
+    public ICollection<StudentEnrollment> Enrollments { get; set; } = new List<StudentEnrollment>();
+}
+
+public class TeacherPlanPricing
+{
+    public int Id { get; set; }
+
+    public int TeacherId { get; set; }
+    public User Teacher { get; set; } = null!;
+
+    public int EnrollmentPlanId { get; set; }
+    public EnrollmentPlan EnrollmentPlan { get; set; } = null!;
+
+    public int? CustomDurationMinutes { get; set; }
+
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal? CustomStandardPricePerSession { get; set; }
+
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal? CustomDiscountedPricePerSession { get; set; }
+
+    public int? CustomUpfrontPaymentPeriodMonths { get; set; }
+
+    public bool IsActive { get; set; } = true;
+
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
 public class StudentEnrollment
 {
     public int Id { get; set; }
@@ -84,11 +192,45 @@ public class StudentEnrollment
     public int InstrumentId { get; set; }
     public Instrument Instrument { get; set; } = null!;
 
+    public int? EnrollmentPlanId { get; set; }
+    public EnrollmentPlan? EnrollmentPlan { get; set; }
+
+    [MaxLength(120)]
+    public string? PlanNameSnapshot { get; set; }
+
+    public int DurationMinutes { get; set; } = 20;
+
+    public EnrollmentPaymentType PaymentType { get; set; } = EnrollmentPaymentType.Standard;
+    public int PeriodMonths { get; set; } = 1;
+    public DateOnly? PeriodStartDate { get; set; }
+    public DateOnly? PeriodEndDate { get; set; }
+
     public int TotalSessions { get; set; } = 8;
     public int RemainingSessions { get; set; } = 8;
 
     [Column(TypeName = "numeric(18,2)")]
+    public decimal StandardPricePerSessionSnapshot { get; set; } = 450000m;
+
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal DiscountedPricePerSessionSnapshot { get; set; } = 400000m;
+
+    [Column(TypeName = "numeric(18,2)")]
     public decimal SessionFee { get; set; } = 450000m;
+
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal TotalAmount { get; set; }
+
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal DiscountAmount { get; set; }
+
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal PaidAmount { get; set; }
+
+    public int? AppliedDiscountCodeId { get; set; }
+    public DiscountCode? AppliedDiscountCode { get; set; }
+
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal PromoDiscountAmount { get; set; }
 
     public int MaxAuthorizedAbsences { get; set; } = 2;
     public int UsedAuthorizedAbsences { get; set; } = 0;
@@ -105,6 +247,62 @@ public class StudentEnrollment
     public DateTimeOffset UpdatedAt { get; set; }
 
     public ICollection<ClassSession> ClassSessions { get; set; } = new List<ClassSession>();
+    public ICollection<EnrollmentPayment> Payments { get; set; } = new List<EnrollmentPayment>();
+}
+
+public class EnrollmentPayment
+{
+    public int Id { get; set; }
+
+    [Required, MaxLength(40)]
+    public string InvoiceNumber { get; set; } = string.Empty;
+
+    public int EnrollmentId { get; set; }
+    public StudentEnrollment Enrollment { get; set; } = null!;
+
+    public int StudentId { get; set; }
+    public User Student { get; set; } = null!;
+
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal Amount { get; set; }
+
+    public EnrollmentPaymentType PaymentTypeSnapshot { get; set; }
+
+    [Required, MaxLength(120)]
+    public string PlanNameSnapshot { get; set; } = string.Empty;
+
+    public int DurationMinutesSnapshot { get; set; }
+    public int PeriodMonthsSnapshot { get; set; }
+    public int SessionCountSnapshot { get; set; }
+
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal PricePerSessionSnapshot { get; set; }
+
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal TotalEnrollmentAmountSnapshot { get; set; }
+
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal DiscountAmountSnapshot { get; set; }
+
+    [MaxLength(32)]
+    public string? AppliedDiscountCode { get; set; }
+
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal PromoDiscountAmountSnapshot { get; set; }
+
+    [Required, MaxLength(50)]
+    public string PaymentMethod { get; set; } = "نقدی / کارت به کارت";
+
+    [MaxLength(100)]
+    public string? ReferenceCode { get; set; }
+
+    [MaxLength(500)]
+    public string? Notes { get; set; }
+
+    public int? RecordedByUserId { get; set; }
+    public User? RecordedByUser { get; set; }
+
+    public DateTimeOffset PaidAt { get; set; }
 }
 
 public class TeacherAvailability

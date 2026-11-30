@@ -6,56 +6,89 @@
     ViewData["Title"] = "داشبورد همکار معرف";
     ViewData["SectionTitle"] = "داشبورد همکار معرف";
     ViewData["ActiveMenu"] = "dashboard";
+    var inviteUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/ref/{Model.ReferralCode}";
 }
 
 <div class="hn-page-head">
     <div>
         <div class="hn-breadcrumbs"><span>هم‌نوا</span><span>/</span><span>همکار معرف</span></div>
-        <h1 class="hn-page-title">پنل همکاری و معرفی هنرجو</h1>
-        <p class="hn-page-subtitle">پیگیری کد معرف اختصاصی، هنرجویان معرفی‌شده و سهم پورسانت‌های محاسبه‌شده</p>
+        <h1 class="hn-page-title">پنل همکاری، لینک دعوت اختصاصی و پیگیری پاداش‌ها</h1>
+        <p class="hn-page-subtitle">@Model.RewardPolicySummary</p>
+    </div>
+    <div class="hn-actions-row">
+        <a asp-action="Wallet" class="hn-btn hn-btn-primary">کیف پول و برداشت وجه</a>
     </div>
 </div>
 
+<section class="hn-card" style="margin-bottom:16px;">
+    <div class="hn-card-head">
+        <h2 class="hn-card-title">کد معرف و لینک دعوت شخصی شما</h2>
+        <span class="hn-badge hn-badge--present">فعال</span>
+    </div>
+    <div class="hn-form-grid">
+        <div class="hn-field">
+            <label class="hn-label">کد معرف یکتا</label>
+            <div style="display:flex; gap:8px;">
+                <input type="text" id="ref-code-input" class="hn-input hn-ltr" value="@Model.ReferralCode" readonly />
+                <button type="button" id="copy-ref-code" class="hn-btn hn-btn-outline">کپی کد</button>
+            </div>
+        </div>
+        <div class="hn-field">
+            <label class="hn-label">لینک دعوت اختصاصی (حفظ خودکار معرف در ثبت‌نام)</label>
+            <div style="display:flex; gap:8px;">
+                <input type="text" id="ref-link-input" class="hn-input hn-ltr" value="@inviteUrl" readonly />
+                <button type="button" id="copy-ref-link" class="hn-btn hn-btn-primary">کپی لینک</button>
+                <button type="button" id="share-ref-link" class="hn-btn hn-btn-warm">اشتراک‌گذاری</button>
+            </div>
+        </div>
+    </div>
+</section>
+
 <div class="hn-grid-kpi">
     <div class="hn-kpi-card">
-        <span class="hn-kpi-label">کد معرف اختصاصی شما</span>
-        <span class="hn-kpi-value hn-ltr" style="text-align:right;">@Model.ReferralCode</span>
-        <span class="hn-kpi-hint">قابل ارائه هنگام ثبت‌نام هنرجویان</span>
+        <span class="hn-kpi-label">بازدید لینک دعوت</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.InvitedClicksCount)</span>
+        <span class="hn-kpi-hint">کلیک‌های یکتا روی لینک شما</span>
     </div>
     <div class="hn-kpi-card">
-        <span class="hn-kpi-label">هنرجویان معرفی‌شده</span>
+        <span class="hn-kpi-label">ثبت‌نام‌شده‌ها</span>
         <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.ReferredStudentsCount)</span>
-        <span class="hn-kpi-hint">ثبت‌نام‌شده با کد معرف شما</span>
+        <span class="hn-kpi-hint">دارای دوره: @PersianTextHelper.ToPersianDigits(Model.EnrolledStudentsCount) | پرداخت‌دار: @PersianTextHelper.ToPersianDigits(Model.PaidStudentsCount)</span>
     </div>
     <div class="hn-kpi-card">
-        <span class="hn-kpi-label">جمع پورسانت خالص</span>
-        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.TotalCommissionEarned.ToString("N0"))</span>
-        <span class="hn-kpi-hint">تومان</span>
+        <span class="hn-kpi-label">وضعیت پاداش معرفی</span>
+        <span class="hn-kpi-value" style="color:#1F5758;">@PersianTextHelper.ToPersianDigits(Model.RewardEligibleCount)</span>
+        <span class="hn-kpi-hint">در انتظار اولین حضور: @PersianTextHelper.ToPersianDigits(Model.RewardPendingCount)</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">موجودی قابل برداشت</span>
+        <span class="hn-kpi-value" style="color:var(--hn-caramel);">@PersianTextHelper.ToPersianDigits(Model.AvailableWalletBalance.ToString("N0"))</span>
+        <span class="hn-kpi-hint">کل درآمد: @PersianTextHelper.ToPersianDigits(Model.TotalCommissionEarned.ToString("N0")) | تسویه‌شده: @PersianTextHelper.ToPersianDigits(Model.TotalSettledPayouts.ToString("N0"))</span>
     </div>
 </div>
 
 <div class="hn-grid-2">
     <section class="hn-card">
         <div class="hn-card-head">
-            <h2 class="hn-card-title">هنرجویان معرفی‌شده</h2>
+            <h2 class="hn-card-title">هنرجویان معرفی‌شده و وضعیت تبدیل</h2>
             <a asp-action="Students" class="hn-btn hn-btn-outline hn-btn-sm">مشاهده همه</a>
         </div>
         @if (!Model.ReferredStudents.Any())
         {
-            <div class="hn-empty">هنوز هنرجویی با کد معرف شما ثبت‌نام نکرده است.</div>
+            <div class="hn-empty">هنوز هنرجویی با کد یا لینک دعوت شما ثبت‌نام نکرده است.</div>
         }
         else
         {
             <div class="hn-table-wrap">
                 <table class="hn-table">
-                    <thead><tr><th>نام هنرجو</th><th>ساز</th><th>استاد</th><th>تاریخ عضویت</th></tr></thead>
+                    <thead><tr><th>نام هنرجو</th><th>وضعیت ثبت‌نام</th><th>وضعیت پاداش</th><th>تاریخ عضویت</th></tr></thead>
                     <tbody>
-                        @foreach (var s in Model.ReferredStudents)
+                        @foreach (var s in Model.ReferredStudents.Take(8))
                         {
                             <tr>
-                                <td><strong>@s.FullName</strong></td>
-                                <td>@(s.CurrentInstrument ?? "—")</td>
-                                <td>@(s.CurrentTeacher ?? "—")</td>
+                                <td><strong>@s.FullName</strong><div style="font-size:0.74rem; color:var(--hn-text-muted);">@(s.CurrentInstrument ?? "بدون ساز")</div></td>
+                                <td><span class="hn-badge @(s.HasPaidTuition ? "hn-badge--present" : s.HasEnrollment ? "hn-badge--auth-abs" : "hn-badge--pending")">@s.ReferralStageLabel</span></td>
+                                <td style="font-size:0.8rem;">@s.RewardStatusLabel</td>
                                 <td>@s.JoinedJalali</td>
                             </tr>
                         }
@@ -67,12 +100,12 @@
 
     <section class="hn-card">
         <div class="hn-card-head">
-            <h2 class="hn-card-title">آخرین پورسانت‌ها</h2>
+            <h2 class="hn-card-title">آخرین پاداش‌ها و پورسانت‌ها</h2>
             <a asp-action="Commissions" class="hn-btn hn-btn-outline hn-btn-sm">گزارش کامل</a>
         </div>
         @if (!Model.Commissions.Any())
         {
-            <div class="hn-empty">پورسانت تسویه‌شده‌ای ثبت نشده است.</div>
+            <div class="hn-empty">پورسانت تسویه‌شده‌ای ثبت نشده است. پاداش پس از اولین حضور موفق هنرجوی معرفی‌شده محاسبه می‌شود.</div>
         }
         else
         {
@@ -85,7 +118,7 @@
                             <tr>
                                 <td>@c.SessionJalaliDate</td>
                                 <td>@c.StudentName</td>
-                                <td class="hn-ltr" style="font-weight:700;">@PersianTextHelper.ToPersianDigits(c.Amount.ToString("N0"))</td>
+                                <td class="hn-ltr" style="font-weight:700; color:@(c.Amount < 0 ? "#991B1B" : "#1F5758");">@PersianTextHelper.ToPersianDigits(c.Amount.ToString("N0"))</td>
                             </tr>
                         }
                     </tbody>
@@ -94,3 +127,30 @@
         }
     </section>
 </div>
+
+@section Scripts {
+<script>
+(() => {
+    const D = window.HamNavaDashboard;
+    document.getElementById('copy-ref-code')?.addEventListener('click', async () => {
+        const val = document.getElementById('ref-code-input')?.value || '';
+        await navigator.clipboard?.writeText(val);
+        D.showToast('کد معرف کپی شد.', 'success');
+    });
+    document.getElementById('copy-ref-link')?.addEventListener('click', async () => {
+        const val = document.getElementById('ref-link-input')?.value || '';
+        await navigator.clipboard?.writeText(val);
+        D.showToast('لینک دعوت کپی شد.', 'success');
+    });
+    document.getElementById('share-ref-link')?.addEventListener('click', async () => {
+        const url = document.getElementById('ref-link-input')?.value || '';
+        if (navigator.share) {
+            await navigator.share({ title: 'دعوت به آکادمی موسیقی هم‌نوا', text: 'با این لینک در آکادمی موسیقی هم‌نوا ثبت‌نام کنید:', url }).catch(() => {});
+        } else {
+            await navigator.clipboard?.writeText(url);
+            D.showToast('لینک دعوت کپی شد و آماده اشتراک‌گذاری است.', 'success');
+        }
+    });
+})();
+</script>
+}

@@ -20,6 +20,8 @@
 
     const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
     const getAntiForgery = () => (tokenInput ? tokenInput.value : '');
+    const loginPageEl = document.querySelector('.login-page');
+    const returnUrl = loginPageEl?.dataset?.returnUrl || new URLSearchParams(window.location.search).get('returnUrl') || null;
 
     const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
 
@@ -191,7 +193,7 @@
                     'Content-Type': 'application/json',
                     'RequestVerificationToken': getAntiForgery()
                 },
-                body: JSON.stringify({ phoneNumber: normalized })
+                body: JSON.stringify({ phoneNumber: normalized, returnUrl })
             });
 
             const data = await res.json().catch(() => null);
@@ -347,7 +349,7 @@
                         'Content-Type': 'application/json',
                         'RequestVerificationToken': getAntiForgery()
                     },
-                    body: JSON.stringify({ phoneNumber: currentPhone, code })
+                    body: JSON.stringify({ phoneNumber: currentPhone, code, returnUrl })
                 });
 
                 const data = await res.json().catch(() => null);

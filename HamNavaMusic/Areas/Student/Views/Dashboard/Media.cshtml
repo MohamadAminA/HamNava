@@ -1,0 +1,79 @@
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@using HamNavaMusic.Domain.Entities
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "ویدیوها و جزوات آموزشی";
+    ViewData["SectionTitle"] = "آرشیو آموزشی من";
+    ViewData["ActiveMenu"] = "media";
+
+    var items = ViewBag.MediaItems as List<EducationalMediaItemDto> ?? [];
+    var instruments = ViewBag.Instruments as List<Instrument> ?? [];
+    var selectedInst = ViewBag.SelectedInstrumentId as int?;
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>پورتال هنرجو</span><span>/</span><span>ویدیوها و جزوات آموزشی</span></div>
+        <h1 class="hn-page-title">محتوای آموزشی اختصاصی شما</h1>
+        <p class="hn-page-subtitle">ویدیوها، تصاویر و نکات تمرینی ارسال‌شده توسط اساتید شما</p>
+    </div>
+    <div class="hn-actions-row">
+        <a asp-action="Media" class="hn-btn @(selectedInst is null ? "hn-btn-primary" : "hn-btn-outline") hn-btn-sm">همه</a>
+        @foreach (var i in instruments)
+        {
+            <a asp-action="Media" asp-route-instrumentId="@i.Id" class="hn-btn @(selectedInst == i.Id ? "hn-btn-primary" : "hn-btn-outline") hn-btn-sm">@i.Name</a>
+        }
+    </div>
+</div>
+
+@if (!items.Any())
+{
+    <section class="hn-card">
+        <div class="hn-empty">هنوز ویدیو یا تصویر آموزشی برای شما منتشر نشده است.</div>
+    </section>
+}
+else
+{
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px;">
+        @foreach (var m in items)
+        {
+            <article class="hn-card" style="display:flex; flex-direction:column; gap:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                    <div>
+                        <h2 class="hn-card-title">@m.Title</h2>
+                        <div style="font-size:0.78rem; color:var(--hn-text-muted); margin-top:2px;">
+                            استاد: @m.TeacherName
+                            @(m.InstrumentName is null ? "" : $" • ساز: {m.InstrumentName}")
+                            @(m.LessonTopic is null ? "" : $" • {m.LessonTopic}")
+                        </div>
+                    </div>
+                    <span class="hn-badge hn-badge--present">@m.MediaTypeLabel</span>
+                </div>
+
+                @if (m.MediaType == EducationalMediaType.Video)
+                {
+                    <video controls preload="metadata" style="width:100%; border-radius:12px; max-height:240px; background:#000;">
+                        <source src="/Media/Educational/@m.Id" type="@m.ContentType" />
+                    </video>
+                }
+                else
+                {
+                    <a href="/Media/Educational/@m.Id" target="_blank">
+                        <img src="/Media/Educational/@m.Id" alt="@m.Title" style="width:100%; border-radius:12px; max-height:240px; object-fit:cover;" />
+                    </a>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(m.Description))
+                {
+                    <p style="font-size:0.84rem; color:var(--hn-text); line-height:1.7;">@m.Description</p>
+                }
+
+                <div style="margin-top:auto; display:flex; justify-content:space-between; align-items:center; font-size:0.76rem; color:var(--hn-text-muted);">
+                    <span>@m.CreatedAtJalali</span>
+                    <a href="/Media/Educational/@m.Id" target="_blank" class="hn-btn hn-btn-outline hn-btn-sm">مشاهده تمام‌صفحه</a>
+                </div>
+            </article>
+        }
+    </div>
+}

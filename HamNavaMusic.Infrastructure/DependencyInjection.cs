@@ -30,11 +30,28 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddSingleton<IJalaliDateService, JalaliDateService>();
         services.AddScoped<IDashboardNavigationService, DashboardNavigationService>();
+        services.AddScoped<IPricingService, PricingService>();
         services.AddScoped<ITeacherAvailabilityService, TeacherAvailabilityService>();
         services.AddScoped<ISchedulingService, SchedulingService>();
         services.AddScoped<IAttendanceService, AttendanceService>();
         services.AddScoped<IStudentRequestService, StudentRequestService>();
         services.AddScoped<IAcademyManagementService, AcademyManagementService>();
+        services.AddScoped<IProfileImageService, ProfileImageService>();
+        services.AddScoped<IDiscountService, DiscountService>();
+        services.AddScoped<IPublicContentService, PublicContentService>();
+        services.AddScoped<IRentalService, RentalService>();
+        services.AddScoped<IPracticeNotebookService, PracticeNotebookService>();
+        services.AddScoped<IEducationalMediaService, EducationalMediaService>();
+        services.AddScoped<IWalletService, WalletService>();
+        services.AddScoped<ISmsService>(sp => new SmsService(
+            sp.GetRequiredService<HamNavaDbContext>(),
+            sp.GetRequiredService<IJalaliDateService>(),
+            sp.GetRequiredService<IDashboardNavigationService>(),
+            sp.GetRequiredService<IOptions<SmsProviderOptions>>(),
+            sp.GetRequiredService<IOptions<SmsSettings>>(),
+            isDevelopment,
+            contentRootPath));
+        services.AddScoped<ICertificateService, CertificateService>();
 
         return services;
     }

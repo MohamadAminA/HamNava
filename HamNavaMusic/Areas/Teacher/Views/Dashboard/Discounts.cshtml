@@ -1,0 +1,192 @@
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@using HamNavaMusic.Domain.Entities
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "کدهای تخفیف استاد";
+    ViewData["SectionTitle"] = "کدهای تخفیف من";
+    ViewData["ActiveMenu"] = "discounts";
+
+    var codes = ViewBag.Codes as List<DiscountCodeItemDto> ?? [];
+    var redemptions = ViewBag.Redemptions as List<DiscountRedemptionItemDto> ?? [];
+    var settings = ViewBag.Settings as AcademySetting ?? new AcademySetting();
+    var todayJalali = ViewBag.TodayJalali as string ?? "";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>پنل استاد</span><span>/</span><span>کدهای تخفیف من</span></div>
+        <h1 class="hn-page-title">کدهای تخفیف اختصاصی شما برای معرفی هنرجویان</h1>
+        <p class="hn-page-subtitle">
+            سقف مجاز تعریف‌شده توسط مدیریت:
+            حداکثر <strong>@PersianTextHelper.ToPersianDigits(settings.TeacherDiscountMaxPercent.ToString("0.#"))٪</strong> یا
+            <strong>@PersianTextHelper.ToPersianDigits(settings.TeacherDiscountMaxFixedAmount.ToString("N0")) تومان</strong> —
+            کمیسیون استاد: <strong>@PersianTextHelper.ToPersianDigits(settings.TeacherDiscountCommissionPercent.ToString("0.#"))٪</strong>
+        </p>
+    </div>
+</div>
+
+<div class="hn-grid-kpi">
+    <div class="hn-kpi-card"><span class="hn-kpi-label">کدهای من</span><span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(codes.Count)</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">تعداد ثبت‌نام با کدهای من</span><span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(redemptions.Count)</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">مجموع پاداش / کمیسیون کدها</span><span class="hn-kpi-value" style="color:#1F5758;">@PersianTextHelper.ToPersianDigits(redemptions.Sum(r => r.TeacherCommissionAmount).ToString("N0"))</span><span class="hn-kpi-hint">تومان</span></div>
+</div>
+
+<div class="hn-grid-2">
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">ساخت کد تخفیف جدید</h2></div>
+        @if (!settings.AllowTeacherDiscountCodes)
+        {
+            <div class="hn-empty">ایجاد کد تخفیف توسط اساتید در تنظیمات مدیریت غیرفعال است.</div>
+        }
+        else
+        {
+            <form id="tdc-form">
+                <div class="hn-form-grid">
+                    <div class="hn-field">
+                        <label class="hn-label">کد (لاتین)</label>
+                        <input type="text" id="tdc-code" class="hn-input hn-ltr" required placeholder="OSTAD10" maxlength="32" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">عنوان</label>
+                        <input type="text" id="tdc-title" class="hn-input" required placeholder="تخفیف معرفی شاگردان جدید" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">نوع تخفیف</label>
+                        <select id="tdc-type" class="hn-select">
+                            <option value="1">درصدی (حداکثر @PersianTextHelper.ToPersianDigits(settings.TeacherDiscountMaxPercent.ToString("0.#"))٪)</option>
+                            <option value="2">مبلغ ثابت (حداکثر @PersianTextHelper.ToPersianDigits(settings.TeacherDiscountMaxFixedAmount.ToString("N0")) تومان)</option>
+                        </select>
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">مقدار تخفیف</label>
+                        <input type="number" id="tdc-value" class="hn-input hn-ltr" min="1" required />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">تاریخ پایان اعتبار (جلالی - اختیاری)</label>
+                        <input type="text" id="tdc-to" class="hn-input hn-ltr" placeholder="@todayJalali" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">سقف تعداد استفاده (حداکثر @PersianTextHelper.ToPersianDigits(settings.TeacherDiscountMaxUsageLimit))</label>
+                        <input type="number" id="tdc-limit" class="hn-input hn-ltr" min="1" max="@settings.TeacherDiscountMaxUsageLimit" value="@Math.Min(20, settings.TeacherDiscountMaxUsageLimit)" />
+                    </div>
+                </div>
+                <div style="margin-top:14px;">
+                    <button type="submit" class="hn-btn hn-btn-primary">ثبت کد تخفیف</button>
+                </div>
+            </form>
+        }
+    </section>
+
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">کدهای تخفیف شما</h2></div>
+        @if (!codes.Any())
+        {
+            <div class="hn-empty">هنوز کدی ایجاد نکرده‌اید.</div>
+        }
+        else
+        {
+            <div class="hn-table-wrap">
+                <table class="hn-table">
+                    <thead><tr><th>کد</th><th>مقدار</th><th>مصرف</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in codes)
+                        {
+                            <tr>
+                                <td><strong class="hn-ltr">@c.Code</strong><div style="font-size:0.74rem;">@c.Title</div></td>
+                                <td>@(c.DiscountType == DiscountValueType.Percent ? $"{PersianTextHelper.ToPersianDigits(c.DiscountValue.ToString("0.#"))}٪" : $"{PersianTextHelper.ToPersianDigits(c.DiscountValue.ToString("N0"))} تومان")</td>
+                                <td>@PersianTextHelper.ToPersianDigits(c.UsedCount) / @(c.UsageLimit.HasValue ? PersianTextHelper.ToPersianDigits(c.UsageLimit.Value) : "∞")</td>
+                                <td>
+                                    @if (!c.IsApproved)
+                                    {
+                                        <span class="hn-badge hn-badge--pending">در انتظار تأیید مدیر</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="hn-badge @(c.IsActive ? "hn-badge--present" : "hn-badge--unauth-abs")">@(c.IsActive ? "فعال" : "غیرفعال")</span>
+                                    }
+                                </td>
+                                <td style="display:flex; gap:6px;">
+                                    <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-copy-code" data-code="@c.Code">کپی</button>
+                                    <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-tdc-toggle" data-id="@c.Id">@(c.IsActive ? "غیرفعال" : "فعال")</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+<section class="hn-card">
+    <div class="hn-card-head"><h2 class="hn-card-title">ثبت‌نام‌ها و پرداخت‌های انجام‌شده با کدهای شما</h2></div>
+    @if (!redemptions.Any())
+    {
+        <div class="hn-empty">هنوز هنرجویی با کد تخفیف شما ثبت‌نام نکرده است.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead><tr><th>کد</th><th>هنرجو</th><th>مبلغ ثبت‌نام نهایی</th><th>کمیسیون استاد</th><th>تاریخ</th></tr></thead>
+                <tbody>
+                    @foreach (var r in redemptions)
+                    {
+                        <tr>
+                            <td class="hn-ltr"><strong>@r.Code</strong></td>
+                            <td>@r.UserName</td>
+                            <td class="hn-ltr">@PersianTextHelper.ToPersianDigits(r.FinalAmount.ToString("N0")) تومان</td>
+                            <td class="hn-ltr" style="color:#1F5758; font-weight:700;">@PersianTextHelper.ToPersianDigits(r.TeacherCommissionAmount.ToString("N0")) تومان</td>
+                            <td>@r.RedeemedAtJalali</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+<script>
+(() => {
+    const D = window.HamNavaDashboard;
+
+    document.getElementById('tdc-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await D.postJson('/Teacher/Dashboard/SaveDiscountCode', {
+            id: null,
+            code: document.getElementById('tdc-code').value,
+            title: document.getElementById('tdc-title').value,
+            description: null,
+            discountType: Number(document.getElementById('tdc-type').value),
+            discountValue: Number(D.toEnglishDigits(document.getElementById('tdc-value').value || 0)),
+            maxDiscountAmount: null,
+            minPurchaseAmount: 0,
+            validFromJalali: null,
+            validToJalali: document.getElementById('tdc-to').value || null,
+            usageLimit: Number(document.getElementById('tdc-limit').value || 10),
+            perUserUsageLimit: 1,
+            isActive: true
+        });
+        D.showToast(res.message, res.success ? 'success' : 'error');
+        if (res.success) setTimeout(() => location.reload(), 650);
+    });
+
+    document.querySelectorAll('.js-tdc-toggle').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const res = await D.postJson('/Teacher/Dashboard/ToggleDiscountActive', { id: Number(btn.dataset.id) });
+            D.showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) setTimeout(() => location.reload(), 500);
+        });
+    });
+
+    document.querySelectorAll('.js-copy-code').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            await navigator.clipboard?.writeText(btn.dataset.code);
+            D.showToast(`کد ${btn.dataset.code} کپی شد.`, 'success');
+        });
+    });
+})();
+</script>
+}

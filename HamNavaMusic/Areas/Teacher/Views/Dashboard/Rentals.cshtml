@@ -1,0 +1,115 @@
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@using HamNavaMusic.Domain.Entities
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "اجاره ساز هنرجویان";
+    ViewData["SectionTitle"] = "اجاره ساز";
+    ViewData["ActiveMenu"] = "rentals";
+
+    var rentals = ViewBag.Rentals as List<InstrumentRentalItemDto> ?? [];
+    var catalog = ViewBag.Catalog as List<RentalInstrumentItemDto> ?? [];
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>پنل استاد</span><span>/</span><span>اجاره ساز</span></div>
+        <h1 class="hn-page-title">درخواست‌ها و اجاره‌های ساز هنرجویان شما</h1>
+        <p class="hn-page-subtitle">بررسی اولیه درخواست‌های اجاره هنرجویان، مشاهده موجودی واقعی انبار و پیگیری وضعیت بازگشت سازها</p>
+    </div>
+</div>
+
+<section class="hn-card">
+    <div class="hn-card-head"><h2 class="hn-card-title">موجودی فعلی سازهای اجاره‌ای آموزشگاه</h2></div>
+    @if (!catalog.Any())
+    {
+        <div class="hn-empty">هنوز ساز اجاره‌ای در انبار تعریف نشده است.</div>
+    }
+    else
+    {
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+            @foreach (var c in catalog)
+            {
+                <div style="border:1px solid var(--hn-border); border-radius:12px; padding:12px;">
+                    <strong>@c.Title</strong>
+                    <div style="font-size:0.78rem; color:var(--hn-text-muted); margin-top:4px;">
+                        موجود و آزاد: <strong style="color:#1F5758;">@PersianTextHelper.ToPersianDigits(c.AvailableUnits)</strong> از @PersianTextHelper.ToPersianDigits(c.TotalUnits)
+                    </div>
+                    <div style="font-size:0.78rem; margin-top:4px;">ماهانه: @PersianTextHelper.ToPersianDigits(c.MonthlyRate.ToString("N0")) تومان</div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<section class="hn-card">
+    <div class="hn-card-head"><h2 class="hn-card-title">درخواست‌ها و اجاره‌های مرتبط با هنرجویان شما</h2></div>
+    @if (!rentals.Any())
+    {
+        <div class="hn-empty">درخواست اجاره‌ای از طرف هنرجویان شما ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr>
+                        <th>هنرجو</th>
+                        <th>ساز و سریال</th>
+                        <th>تاریخ شروع و پایان</th>
+                        <th>وضعیت</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in rentals)
+                    {
+                        <tr>
+                            <td><strong>@r.StudentName</strong></td>
+                            <td>
+                                <div>@r.InstrumentTitle</div>
+                                <div class="hn-ltr" style="font-size:0.75rem; color:var(--hn-text-muted);">@(r.UnitSerialNumber ?? "در انتظار تخصیص مدیریت")</div>
+                            </td>
+                            <td>
+                                @r.RequestedStartJalali تا @(r.DueDateJalali ?? r.RequestedEndJalali)
+                                <div style="font-size:0.75rem; color:var(--hn-text-muted);">(@PersianTextHelper.ToPersianDigits(r.DurationDays) روز)</div>
+                            </td>
+                            <td><span class="hn-badge hn-badge--auth-abs">@r.StatusLabel</span></td>
+                            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                                @if (r.Status == RentalRequestStatus.PendingTeacherReview)
+                                {
+                                    <button type="button" class="hn-btn hn-btn-primary hn-btn-sm js-tr-act" data-id="@r.Id" data-action="forward">تأیید و ارسال به مدیریت</button>
+                                    <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-tr-act" data-id="@r.Id" data-action="reject">رد درخواست</button>
+                                }
+                                else
+                                {
+                                    <span style="font-size:0.78rem; color:var(--hn-text-muted);">@(r.TeacherNotes ?? "—")</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+<script>
+(() => {
+    const D = window.HamNavaDashboard;
+    document.querySelectorAll('.js-tr-act').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const notes = prompt('یادداشت استاد (اختیاری):') || null;
+            const res = await D.postJson('/Teacher/Dashboard/ProcessRental', {
+                rentalId: Number(btn.dataset.id),
+                action: btn.dataset.action,
+                notes
+            });
+            D.showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) setTimeout(() => location.reload(), 550);
+        });
+    });
+})();
+</script>
+}

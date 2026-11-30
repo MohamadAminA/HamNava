@@ -9,6 +9,7 @@ public class AccountSettingsViewModel
     public string PhoneNumber { get; set; } = string.Empty;
     public string RoleDisplayName { get; set; } = string.Empty;
     public string ReferralCode { get; set; } = string.Empty;
+    public string? ProfileImagePath { get; set; }
 
     [Required(ErrorMessage = "نام الزامی است.")]
     [MaxLength(100)]
@@ -26,6 +27,29 @@ public class AccountSettingsViewModel
 
     [MaxLength(300)]
     public string? Bio { get; set; }
+
+    [MaxLength(16)]
+    public string? BirthDateJalali { get; set; }
+
+    [MaxLength(20)]
+    public string? BankCardNumber { get; set; }
+
+    [MaxLength(34)]
+    public string? BankIban { get; set; }
+
+    [MaxLength(150)]
+    public string? BankAccountHolderName { get; set; }
+}
+
+public class AdminSettingsPageViewModel
+{
+    public AcademySetting Settings { get; set; } = new();
+    public string ActiveTab { get; set; } = "general";
+    public List<EnrollmentPlanDto> Plans { get; set; } = [];
+    public List<User> Teachers { get; set; } = [];
+    public List<TeacherPlanPricingOverrideDto> TeacherOverrides { get; set; } = [];
+    public int? SelectedTeacherId { get; set; }
+    public List<User> ReferrerUsers { get; set; } = [];
 }
 
 public class AdminStudentsPageViewModel
@@ -34,7 +58,25 @@ public class AdminStudentsPageViewModel
     public List<User> Teachers { get; set; } = [];
     public List<Instrument> Instruments { get; set; } = [];
     public List<AdminEnrollmentListItemDto> Enrollments { get; set; } = [];
+    public List<EnrollmentPlanDto> Plans { get; set; } = [];
+    public Dictionary<int, List<int>> TeacherInstrumentIds { get; set; } = [];
     public AcademySetting Settings { get; set; } = new();
+    public string TodayJalali { get; set; } = string.Empty;
+}
+
+public class StudentEnrollmentPageViewModel
+{
+    public List<User> Teachers { get; set; } = [];
+    public List<Instrument> Instruments { get; set; } = [];
+    public Dictionary<int, List<int>> TeacherInstrumentIds { get; set; } = [];
+    public Dictionary<int, List<DayOfWeek>> TeacherAvailableDays { get; set; } = [];
+    public List<ResolvedTeacherPlanDto> InitialPlans { get; set; } = [];
+    public int? SelectedTeacherId { get; set; }
+    public int? SelectedInstrumentId { get; set; }
+    public int? SelectedPlanId { get; set; }
+    public int? SelectedPaymentType { get; set; }
+    public string TodayJalali { get; set; } = string.Empty;
+    public AdminEnrollmentListItemDto? CurrentEnrollment { get; set; }
 }
 
 public class AdminTeachersPageViewModel
@@ -50,11 +92,17 @@ public class AdminFinancePageViewModel
     public List<FinancialTransactionItemDto> Transactions { get; set; } = [];
     public List<TeacherBalanceSummaryDto> TeacherBalances { get; set; } = [];
     public List<TeacherPayoutItemDto> TeacherPayouts { get; set; } = [];
+    public List<EnrollmentPaymentItemDto> EnrollmentPayments { get; set; } = [];
+    public List<StudentBalanceSummaryDto> StudentBalances { get; set; } = [];
     public decimal TeacherTotal { get; set; }
     public decimal AcademyTotal { get; set; }
     public decimal ReferrerTotal { get; set; }
     public decimal NetTotal { get; set; }
     public decimal TotalTeachersPayable { get; set; }
+    public decimal TotalEnrolledTuition { get; set; }
+    public decimal TotalCollectedTuition { get; set; }
+    public decimal TotalStudentOutstandingBalance { get; set; }
+    public decimal TotalDiscountsGranted { get; set; }
 }
 
 public record RecordTeacherPayoutRequestDto(
@@ -212,3 +260,22 @@ public record SubmitRescheduleRequestDto(
 public record CancelStudentRequestDto(int RequestId);
 
 public record ReviewStudentRequestDto(int RequestId, bool Approve, string? ReviewerNotes);
+
+public class HomePageViewModel
+{
+    public List<ResolvedTeacherPlanDto> Plans { get; set; } = [];
+    public int? SelectedTeacherId { get; set; }
+    public string? SelectedTeacherName { get; set; }
+    public List<LookupItemDto> TeachersWithOverrides { get; set; } = [];
+    public bool HasTeacherSpecificPricing => TeachersWithOverrides.Count > 0;
+    public string UpfrontTabLabel { get; set; } = "پرداخت سه‌ماهه";
+    public string MonthlyTabLabel { get; set; } = "پرداخت ماهانه";
+    public bool HasMultipleUpfrontPeriods { get; set; }
+
+    public PublicSiteSetting SiteSetting { get; set; } = new();
+    public List<PublicContentItem> WorldItems { get; set; } = [];
+    public List<PublicContentItem> TeacherItems { get; set; } = [];
+    public List<PublicContentItem> StudentItems { get; set; } = [];
+    public List<PublicContentItem> BlogItems { get; set; } = [];
+    public List<PublicContentItem> PromoBanners { get; set; } = [];
+}

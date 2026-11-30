@@ -1,6 +1,7 @@
 @model HamNavaMusic.Application.ViewModels.AdminStudentsPageViewModel
 @using HamNavaMusic.Application.Common
 @using HamNavaMusic.Application.Interfaces
+@using HamNavaMusic.Domain.Entities
 @{
     Layout = "_DashboardLayout";
     ViewData["Title"] = "مدیریت هنرجویان و ثبت‌نام‌ها";
@@ -10,29 +11,36 @@
 
 <div class="hn-page-head">
     <div>
-        <div class="hn-breadcrumbs"><span>مدیریت</span><span>/</span><span>هنرجویان و ثبت‌نام‌ها</span></div>
-        <h1 class="hn-page-title">مدیریت هنرجویان و تخصیص استاد</h1>
-        <p class="hn-page-subtitle">هر هنرجو برای انتخاب زمان کلاس باید یک ثبت‌نام فعال با استاد و ساز مشخص داشته باشد.</p>
+        <div class="hn-breadcrumbs">
+            <span>مدیریت</span><span>/</span><span>هنرجویان و ثبت‌نام‌ها</span>
+        </div>
+        <h1 class="hn-page-title">مدیریت هنرجویان، پلن‌های ثبت‌نام و تخصیص استاد</h1>
+        <p class="hn-page-subtitle">تعرفه هر جلسه به‌صورت خودکار بر اساس پلن انتخابی، تعرفه اختصاصی استاد و نوع پرداخت (عادی یا یکجا) در سرور محاسبه و ثبت می‌شود.</p>
+    </div>
+    <div class="hn-actions-row">
+        <a asp-area="Admin" asp-controller="Settings" asp-action="Index" asp-route-tab="pricing" class="hn-btn hn-btn-outline">تنظیمات پلن‌ها و تعرفه اساتید</a>
     </div>
 </div>
 
 <div class="hn-grid-2">
     <section class="hn-card">
-        <div class="hn-card-head"><h2 class="hn-card-title">ثبت هنرجوی جدید</h2></div>
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">ثبت هنرجوی جدید</h2>
+        </div>
         <form asp-action="CreateStudent" method="post">
             @Html.AntiForgeryToken()
             <div class="hn-form-grid">
                 <div class="hn-field">
                     <label class="hn-label">شماره موبایل</label>
-                    <input name="phoneNumber" class="hn-input hn-ltr" placeholder="09123456789" required />
+                    <input name="phoneNumber" class="hn-input hn-ltr" placeholder="09123456789" required/>
                 </div>
                 <div class="hn-field">
                     <label class="hn-label">نام</label>
-                    <input name="firstName" class="hn-input" required />
+                    <input name="firstName" class="hn-input" required/>
                 </div>
                 <div class="hn-field">
                     <label class="hn-label">نام خانوادگی</label>
-                    <input name="lastName" class="hn-input" required />
+                    <input name="lastName" class="hn-input" required/>
                 </div>
                 <div class="hn-field">
                     <label class="hn-label">جنسیت</label>
@@ -50,8 +58,10 @@
     </section>
 
     <section class="hn-card">
-        <div class="hn-card-head"><h2 class="hn-card-title">تخصیص استاد و تعریف دوره هنرجو</h2></div>
-        <form asp-action="SaveEnrollment" method="post">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">ثبت‌نام دوره بر اساس پلن و برنامه هفتگی</h2>
+        </div>
+        <form asp-action="SaveEnrollment" method="post" id="admin-enrollment-form">
             @Html.AntiForgeryToken()
             <div class="hn-form-grid">
                 <div class="hn-field">
@@ -65,7 +75,7 @@
                 </div>
                 <div class="hn-field">
                     <label class="hn-label">استاد</label>
-                    <select name="teacherId" class="hn-select" required>
+                    <select name="teacherId" id="en-teacher-id" class="hn-select" required>
                         @foreach (var t in Model.Teachers)
                         {
                             <option value="@t.Id">@t.FullName</option>
@@ -74,7 +84,7 @@
                 </div>
                 <div class="hn-field">
                     <label class="hn-label">ساز</label>
-                    <select name="instrumentId" class="hn-select" required>
+                    <select name="instrumentId" id="en-instrument-id" class="hn-select" required>
                         @foreach (var inst in Model.Instruments)
                         {
                             <option value="@inst.Id">@inst.Name</option>
@@ -82,23 +92,84 @@
                     </select>
                 </div>
                 <div class="hn-field">
-                    <label class="hn-label">تعداد جلسات دوره</label>
-                    <input type="number" name="totalSessions" class="hn-input hn-ltr" value="8" min="1" required />
+                    <label class="hn-label">پلن آموزشی</label>
+                    <select name="planId" id="en-plan-id" class="hn-select" required>
+                        @foreach (var p in Model.Plans)
+                        {
+                            <option value="@p.Id">@p.Name (@PersianTextHelper.ToPersianDigits(p.DurationMinutes) دقیقه)</option>
+                        }
+                    </select>
                 </div>
                 <div class="hn-field">
-                    <label class="hn-label">شهریه هر جلسه (تومان)</label>
-                    <input type="number" name="sessionFee" class="hn-input hn-ltr" value="@((long)Model.Settings.DefaultSessionFee)" min="0" required />
+                    <label class="hn-label">نوع پرداخت</label>
+                    <select name="paymentType" id="en-payment-type" class="hn-select" required>
+                        <option value="1">پرداخت عادی (شهریه استاندارد هر جلسه)</option>
+                        <option value="2">پرداخت یکجا دوره‌ای (با تخفیف هر جلسه)</option>
+                    </select>
+                </div>
+                <div class="hn-field" id="en-standard-months-wrap">
+                    <label class="hn-label">مدت دوره عادی (ماه)</label>
+                    <input type="number" name="periodMonths" id="en-period-months" class="hn-input hn-ltr" value="1" min="1" max="36"/>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">تاریخ شروع دوره (جلالی)</label>
+                    <input type="text" name="periodStartJalali" id="en-start-jalali" class="hn-input hn-ltr" value="@Model.TodayJalali" required/>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">تعداد جلسات دستی (در صورت عدم انتخاب روز هفتگی)</label>
+                    <input type="number" name="manualTotalSessions" id="en-manual-sessions" class="hn-input hn-ltr" value="4" min="1" max="500"/>
+                </div>
+                <div class="hn-field" style="grid-column:1 / -1;">
+                    <label class="hn-label">روزهای کلاس هفتگی (برای محاسبه خودکار تعداد جلسات واقعی در دوره)</label>
+                    <div style="display:flex; flex-wrap:wrap; gap:10px; padding:8px 10px; border-radius:10px; border:1px solid var(--hn-border); background:var(--hn-surface-muted);">
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                            <input type="checkbox" name="scheduledDaysOfWeek" value="6" class="en-weekday-cb" checked/> <span>شنبه</span>
+                        </label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                            <input type="checkbox" name="scheduledDaysOfWeek" value="0" class="en-weekday-cb"/> <span>یکشنبه</span>
+                        </label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                            <input type="checkbox" name="scheduledDaysOfWeek" value="1" class="en-weekday-cb"/> <span>دوشنبه</span>
+                        </label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                            <input type="checkbox" name="scheduledDaysOfWeek" value="2" class="en-weekday-cb"/> <span>سه‌شنبه</span>
+                        </label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                            <input type="checkbox" name="scheduledDaysOfWeek" value="3" class="en-weekday-cb"/> <span>چهارشنبه</span>
+                        </label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                            <input type="checkbox" name="scheduledDaysOfWeek" value="4" class="en-weekday-cb"/> <span>پنج‌شنبه</span>
+                        </label>
+                    </div>
                 </div>
                 <div class="hn-field">
                     <label class="hn-label">سقف غیبت موجه / جابه‌جایی</label>
                     <div style="display:flex; gap:8px;">
-                        <input type="number" name="maxAbsences" class="hn-input hn-ltr" value="@Model.Settings.DefaultAuthorizedAbsenceQuota" min="0" title="غیبت موجه" />
-                        <input type="number" name="maxReschedules" class="hn-input hn-ltr" value="@Model.Settings.DefaultRescheduleQuota" min="0" title="جابه‌جایی" />
+                        <input type="number" name="maxAbsences" class="hn-input hn-ltr" value="@Model.Settings.DefaultAuthorizedAbsenceQuota" min="0" title="غیبت موجه"/>
+                        <input type="number" name="maxReschedules" class="hn-input hn-ltr" value="@Model.Settings.DefaultRescheduleQuota" min="0" title="جابه‌جایی"/>
                     </div>
                 </div>
+                <div class="hn-field">
+                    <label class="hn-label">مبلغ پرداخت اولیه (تومان — اختیاری)</label>
+                    <input type="number" name="initialPaidAmount" id="en-initial-paid" class="hn-input hn-ltr" min="0" step="1000" value="0"/>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">کد تخفیف (اختیاری)</label>
+                    <input type="text" name="discountCode" class="hn-input hn-ltr" placeholder="مثلاً SPRING20" maxlength="32" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">ساعت شروع کلاس هفتگی (ثبت در برنامه هفتگی)</label>
+                    <input type="time" name="weeklyStartTime" id="en-weekly-start-time" class="hn-input hn-ltr" />
+                    <div id="en-teacher-avail-hint" style="font-size:0.74rem; color:var(--hn-text-muted); margin-top:4px;"></div>
+                </div>
             </div>
+
+            <div id="en-quote-box" style="margin-top:14px; padding:14px; border-radius:12px; border:1px solid var(--hn-border-strong); background:var(--hn-surface-muted); font-size:0.85rem;">
+                در حال محاسبه تعرفه و تعداد جلسات از سرور...
+            </div>
+
             <div style="margin-top:14px;">
-                <button type="submit" class="hn-btn hn-btn-primary">ثبت و فعال‌سازی دوره</button>
+                <button type="submit" class="hn-btn hn-btn-primary">ثبت و فعال‌سازی دوره با محاسبه سرور</button>
             </div>
         </form>
     </section>
@@ -106,43 +177,281 @@
 
 <section class="hn-card">
     <div class="hn-card-head">
-        <h2 class="hn-card-title">فهرست ثبت‌نام‌ها و سهمیه هنرجویان</h2>
+        <h2 class="hn-card-title">فهرست ثبت‌نام‌ها، تعرفه‌های توافق‌شده و وضعیت مالی هنرجویان</h2>
     </div>
     <div class="hn-table-wrap">
         <table class="hn-table">
             <thead>
-                <tr>
-                    <th>هنرجو</th>
-                    <th>موبایل</th>
-                    <th>استاد فعلی</th>
-                    <th>ساز</th>
-                    <th>جلسات باقی‌مانده</th>
-                    <th>غیبت موجه</th>
-                    <th>جابه‌جایی</th>
-                    <th>شهریه جلسه</th>
-                    <th>وضعیت</th>
-                </tr>
+            <tr>
+                <th>هنرجو</th>
+                <th>استاد / ساز</th>
+                <th>پلن و مدت</th>
+                <th>نوع پرداخت / دوره</th>
+                <th>شهریه هر جلسه</th>
+                <th>مبلغ کل / تخفیف</th>
+                <th>پرداخت‌شده / مانده</th>
+                <th>جلسات</th>
+                <th>وضعیت</th>
+                <th>عملیات مالی</th>
+            </tr>
             </thead>
             <tbody>
-                @foreach (var e in Model.Enrollments)
-                {
-                    <tr>
-                        <td><strong>@e.StudentName</strong></td>
-                        <td class="hn-ltr">@e.StudentPhone</td>
-                        <td>@e.TeacherName</td>
-                        <td>@e.InstrumentName</td>
-                        <td>@PersianTextHelper.ToPersianDigits($"{e.RemainingSessions} از {e.TotalSessions}")</td>
-                        <td>@PersianTextHelper.ToPersianDigits($"{e.UsedAuthorizedAbsences} از {e.MaxAuthorizedAbsences}")</td>
-                        <td>@PersianTextHelper.ToPersianDigits($"{e.UsedReschedules} از {e.MaxReschedules}")</td>
-                        <td>@PersianTextHelper.ToPersianDigits(e.SessionFee.ToString("N0")) تومان</td>
-                        <td>
-                            <span class="hn-badge @(e.IsActive ? "hn-badge--present" : "hn-badge--cancelled")">
-                                @(e.IsActive ? "فعال" : "غیرفعال")
-                            </span>
-                        </td>
-                    </tr>
-                }
+            @foreach (var e in Model.Enrollments)
+            {
+                <tr>
+                    <td>
+                        <strong>@e.StudentName</strong>
+                        <div style="font-size:0.75rem; color:var(--hn-text-muted);" class="hn-ltr">@e.StudentPhone</div>
+                    </td>
+                    <td>
+                        <div>@e.TeacherName</div>
+                        <div style="font-size:0.76rem; color:var(--hn-text-muted);">@e.InstrumentName</div>
+                    </td>
+                    <td>
+                        <div>
+                            <strong>@e.PlanName</strong>
+                        </div>
+                        <div style="font-size:0.76rem; color:var(--hn-text-muted);">@PersianTextHelper.ToPersianDigits(e.DurationMinutes) دقیقه</div>
+                    </td>
+                    <td>
+                        <span class="hn-badge @(e.PaymentType == EnrollmentPaymentType.Upfront ? "hn-badge--present" : "hn-badge--pending")">@e.PaymentTypeLabel</span>
+                        <div style="font-size:0.74rem; color:var(--hn-text-muted); margin-top:3px;">
+                            @PersianTextHelper.ToPersianDigits(e.PeriodMonths) ماه
+                            @if (!string.IsNullOrEmpty(e.PeriodStartJalali) && !string.IsNullOrEmpty(e.PeriodEndJalali))
+                            {
+                                <span>(@e.PeriodStartJalali تا @e.PeriodEndJalali)</span>
+                            }
+                        </div>
+                    </td>
+                    <td class="hn-ltr">@PersianTextHelper.ToPersianDigits(e.SessionFee.ToString("N0")) تومان</td>
+                    <td class="hn-ltr">
+                        <strong>@PersianTextHelper.ToPersianDigits(e.TotalAmount.ToString("N0"))</strong> تومان
+                        @if (e.DiscountAmount > 0)
+                        {
+                            <div style="font-size:0.73rem; color:#1F5758;">تخفیف: @PersianTextHelper.ToPersianDigits(e.DiscountAmount.ToString("N0"))</div>
+                        }
+                    </td>
+                    <td class="hn-ltr">
+                        <div style="color:#1F5758; font-weight:600;">@PersianTextHelper.ToPersianDigits(e.PaidAmount.ToString("N0"))</div>
+                        <div style="font-size:0.74rem; font-weight:700; color:@(e.RemainingBalance > 0 ? "var(--hn-caramel)" : "#1F5758");">
+                            مانده: @PersianTextHelper.ToPersianDigits(e.RemainingBalance.ToString("N0"))
+                        </div>
+                    </td>
+                    <td>@PersianTextHelper.ToPersianDigits($"{e.RemainingSessions} از {e.TotalSessions}")</td>
+                    <td>
+                        <span class="hn-badge @(e.IsActive ? "hn-badge--present" : "hn-badge--cancelled")">
+                            @(e.IsActive ? "فعال" : "غیرفعال")
+                        </span>
+                    </td>
+                    <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                        @if (e.RemainingBalance > 0)
+                        {
+                            <button type="button"
+                                    class="hn-btn hn-btn-primary hn-btn-sm js-record-student-payment"
+                                    data-id="@e.EnrollmentId"
+                                    data-student="@e.StudentName"
+                                    data-remaining="@e.RemainingBalance">
+                                ثبت پرداخت
+                            </button>
+                        }
+                        <button type="button"
+                                class="hn-btn hn-btn-outline hn-btn-sm js-view-payments"
+                                data-id="@e.EnrollmentId"
+                                data-student="@e.StudentName">
+                            فاکتورها
+                        </button>
+                        <form asp-action="ToggleEnrollmentActive" method="post" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="enrollmentId" value="@e.EnrollmentId" />
+                            <input type="hidden" name="isActive" value="@(e.IsActive ? "false" : "true")" />
+                            <button type="submit" class="hn-btn @(e.IsActive ? "hn-btn-danger" : "hn-btn-warm") hn-btn-sm">
+                                @(e.IsActive ? "آرشیو / غیرفعال" : "فعال‌سازی مجدد")
+                            </button>
+                        </form>
+                        @if (e.RemainingSessions == 0)
+                        {
+                            <form asp-action="IssueCertificate" method="post" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="enrollmentId" value="@e.EnrollmentId" />
+                                <button type="submit" class="hn-btn hn-btn-outline hn-btn-sm">صدور گواهینامه</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
             </tbody>
         </table>
     </div>
 </section>
+
+@section Scripts {
+    <script>
+        (() => {
+            const D = window.HamNavaDashboard;
+            const teacherSel = document.getElementById('en-teacher-id');
+            const planSel = document.getElementById('en-plan-id');
+            const payTypeSel = document.getElementById('en-payment-type');
+            const monthsWrap = document.getElementById('en-standard-months-wrap');
+            const monthsInput = document.getElementById('en-period-months');
+            const startInput = document.getElementById('en-start-jalali');
+            const manualInput = document.getElementById('en-manual-sessions');
+            const quoteBox = document.getElementById('en-quote-box');
+            const dayBoxes = document.querySelectorAll('.en-weekday-cb');
+
+            let currentPlans = [];
+
+            async function loadTeacherPlans() {
+                const teacherId = Number(teacherSel?.value || 0);
+                const res = await fetch(`/Admin/Students/GetTeacherPlans?teacherId=${teacherId}`);
+                const data = await res.json().catch(() => null);
+                if (!res.ok || !data?.success) return;
+
+                currentPlans = data.plans || [];
+                const prevVal = planSel.value;
+                planSel.innerHTML = '';
+                currentPlans.forEach((p) => {
+                    const opt = document.createElement('option');
+                    opt.value = p.planId;
+                    opt.textContent = `${p.planName} (${D.toPersianDigits(p.durationMinutes)} دقیقه) — عادی: ${Number(p.standardPricePerSession).toLocaleString('fa-IR')} / یکجا: ${Number(p.discountedPricePerSession).toLocaleString('fa-IR')} تومان${p.hasTeacherOverride ? ' ★ تعرفه استاد' : ''}`;
+                    planSel.appendChild(opt);
+                });
+                if (prevVal && [...planSel.options].some((o) => o.value === prevVal)) {
+                    planSel.value = prevVal;
+                }
+                const availHint = document.getElementById('en-teacher-avail-hint');
+                if (availHint) {
+                    const avails = data.availabilities || [];
+                    availHint.textContent = avails.length
+                        ? 'بازه‌های حضور استاد: ' + avails.map((a) => `${a.dayOfWeekName} ${a.startTime}-${a.endTime}`).join(' | ')
+                        : 'برای این استاد هنوز بازه حضور فعالی ثبت نشده است.';
+                }
+                refreshQuote();
+            }
+
+            async function refreshQuote() {
+                if (!D || !planSel?.value) return;
+                const isUpfront = payTypeSel.value === '2';
+                if (monthsWrap) monthsWrap.style.display = isUpfront ? 'none' : '';
+
+                const selectedDays = [...dayBoxes].filter((cb) => cb.checked).map((cb) => Number(cb.value));
+                const payload = {
+                    planId: Number(planSel.value),
+                    teacherId: teacherSel.value ? Number(teacherSel.value) : null,
+                    paymentType: Number(payTypeSel.value),
+                    periodMonths: isUpfront ? null : Number(monthsInput.value || 1),
+                    periodStartJalali: startInput.value,
+                    scheduledDaysOfWeek: selectedDays,
+                    manualTotalSessions: selectedDays.length === 0 ? Number(manualInput.value || 1) : null
+                };
+
+                const res = await D.postJson('/Admin/Students/CalculateQuote', payload);
+                if (!res || res.success === false) {
+                    quoteBox.innerHTML = `<span style="color:#991B1B;">${res?.message || 'خطا در محاسبه تعرفه'}</span>`;
+                    return;
+                }
+
+                quoteBox.innerHTML = `
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px;">
+                            <div><strong>پلن مؤثر:</strong> ${res.planName} (${D.toPersianDigits(res.durationMinutes)} دقیقه) ${res.hasTeacherOverride ? '<span class="hn-badge hn-badge--auth-abs">تعرفه اختصاصی استاد</span>' : '<span class="hn-badge hn-badge--open">پیش‌فرض سیستم</span>'}</div>
+                            <div><strong>دوره:</strong> ${D.toPersianDigits(res.periodMonths)} ماه (${res.periodStartJalali} تا ${res.periodEndJalali})</div>
+                            <div><strong>تعداد جلسات واقعی:</strong> <strong>${D.toPersianDigits(res.sessionCount)} جلسه</strong></div>
+                            <div><strong>تعرفه هر جلسه:</strong> ${Number(res.appliedPricePerSession).toLocaleString('fa-IR')} تومان <span style="font-size:0.75rem; color:var(--hn-text-muted);">(عادی: ${Number(res.standardPricePerSession).toLocaleString('fa-IR')} / یکجا: ${Number(res.discountedPricePerSession).toLocaleString('fa-IR')})</span></div>
+                            <div><strong>تخفیف دوره:</strong> <span style="color:#1F5758; font-weight:700;">${Number(res.discountAmount).toLocaleString('fa-IR')} تومان</span></div>
+                            <div><strong>مبلغ نهایی قابل پرداخت:</strong> <strong style="color:var(--hn-teal-deep); font-size:0.96rem;">${Number(res.finalTotalAmount).toLocaleString('fa-IR')} تومان</strong></div>
+                        </div>
+                    `;
+            }
+
+            teacherSel?.addEventListener('change', loadTeacherPlans);
+            planSel?.addEventListener('change', refreshQuote);
+            payTypeSel?.addEventListener('change', refreshQuote);
+            monthsInput?.addEventListener('input', refreshQuote);
+            startInput?.addEventListener('change', refreshQuote);
+            manualInput?.addEventListener('input', refreshQuote);
+            dayBoxes.forEach((cb) => cb.addEventListener('change', refreshQuote));
+
+            loadTeacherPlans();
+
+            // Record student payment modal
+            document.querySelectorAll('.js-record-student-payment').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const enrollmentId = Number(btn.dataset.id);
+                    const studentName = btn.dataset.student || '';
+                    const remaining = Number(btn.dataset.remaining || 0);
+
+                    D.openModal('ثبت پرداخت شهریه هنرجو', `
+                            <div style="padding:10px; border-radius:10px; background:var(--hn-surface-muted); font-size:0.86rem; margin-bottom:14px;">
+                                <strong>هنرجو:</strong> ${studentName} • <strong>مانده قابل پرداخت:</strong> ${remaining.toLocaleString('fa-IR')} تومان
+                            </div>
+                            <form id="student-payment-form">
+                                <div class="hn-field" style="margin-bottom:12px;">
+                                    <label class="hn-label">مبلغ پرداختی (تومان)</label>
+                                    <input id="sp-amount" type="number" min="1" max="${Math.round(remaining)}" step="1" class="hn-input hn-ltr" value="${Math.round(remaining)}" required />
+                                </div>
+                                <div class="hn-field" style="margin-bottom:12px;">
+                                    <label class="hn-label">روش پرداخت</label>
+                                    <select id="sp-method" class="hn-select">
+                                        <option value="کارت به کارت">کارت به کارت</option>
+                                        <option value="نقدی">نقدی</option>
+                                        <option value="درگاه بانکی">درگاه بانکی</option>
+                                        <option value="انتقال بانکی">انتقال بانکی</option>
+                                    </select>
+                                </div>
+                                <div class="hn-field" style="margin-bottom:12px;">
+                                    <label class="hn-label">شماره پیگیری / مرجع (اختیاری)</label>
+                                    <input id="sp-ref" type="text" maxlength="100" class="hn-input hn-ltr" />
+                                </div>
+                                <div class="hn-field" style="margin-bottom:14px;">
+                                    <label class="hn-label">توضیحات (اختیاری)</label>
+                                    <input id="sp-notes" type="text" maxlength="500" class="hn-input" />
+                                </div>
+                                <button type="submit" class="hn-btn hn-btn-primary">ثبت پرداخت و صدور فاکتور</button>
+                            </form>
+                        `);
+
+                    document.getElementById('student-payment-form')?.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const res = await D.postJson('/Admin/Students/RecordPayment', {
+                            enrollmentId,
+                            amount: Number(document.getElementById('sp-amount').value),
+                            paymentMethod: document.getElementById('sp-method').value,
+                            referenceCode: document.getElementById('sp-ref').value || null,
+                            notes: document.getElementById('sp-notes').value || null
+                        });
+                        D.showToast(res.message, res.success ? 'success' : 'error');
+                        if (res.success) {
+                            D.closeModal();
+                            setTimeout(() => location.reload(), 600);
+                        }
+                    });
+                });
+            });
+
+            // View enrollment invoices/payments
+            document.querySelectorAll('.js-view-payments').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const enrollmentId = Number(btn.dataset.id);
+                    const studentName = btn.dataset.student || '';
+                    const res = await fetch(`/Admin/Students/GetPayments?enrollmentId=${enrollmentId}`);
+                    const data = await res.json().catch(() => null);
+                    const items = data?.payments || [];
+                    const body = items.length === 0
+                        ? '<div class="hn-empty">هنوز پرداختی برای این دوره ثبت نشده است.</div>'
+                        : `<div class="hn-table-wrap"><table class="hn-table" style="min-width:520px;">
+                                <thead><tr><th>شماره فاکتور</th><th>مبلغ</th><th>روش</th><th>تعرفه هر جلسه</th><th>تاریخ</th></tr></thead>
+                                <tbody>${items.map((p) => `
+                                    <tr>
+                                        <td class="hn-ltr"><strong>${p.invoiceNumber}</strong></td>
+                                        <td class="hn-ltr" style="color:#1F5758; font-weight:700;">${Number(p.amount).toLocaleString('fa-IR')} تومان</td>
+                                        <td>${p.paymentMethod}</td>
+                                        <td class="hn-ltr">${Number(p.pricePerSession).toLocaleString('fa-IR')}</td>
+                                        <td>${p.paidAtJalali}</td>
+                                    </tr>
+                                `).join('')}</tbody>
+                              </table></div>`;
+                    D.openModal(`سوابق پرداخت و فاکتورهای ${studentName}`, body);
+                });
+            });
+        })();
+    </script>
+}

@@ -39,8 +39,8 @@
                 const res = await D.postJson('/Attendance/Record', {
                     sessionId,
                     newStatus: Number(document.getElementById('att-new-status').value),
-                    reason: document.getElementById('att-reason').value,
-                    notes: document.getElementById('att-notes').value
+                    reason: document.getElementById('att-reason')?.value?.trim() || null,
+                    notes: document.getElementById('att-notes')?.value || null
                 });
                 D.showToast(res.message, res.success ? 'success' : 'error');
                 if (res.success) {

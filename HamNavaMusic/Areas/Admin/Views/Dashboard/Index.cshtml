@@ -69,6 +69,13 @@
         </span>
         <span class="hn-kpi-hint">مانده طلب اساتید پس از کسر واریزی‌ها</span>
     </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">شهریه دریافت‌شده از هنرجویان</span>
+        <span class="hn-kpi-value" style="color:#1F5758;">
+            @PersianTextHelper.ToPersianDigits(Model.TotalCollectedTuition.ToString("N0")) <span class="hn-kpi-hint">تومان</span>
+        </span>
+        <span class="hn-kpi-hint">مانده طلب: @PersianTextHelper.ToPersianDigits(Model.TotalStudentOutstandingBalance.ToString("N0")) تومان</span>
+    </div>
 </div>
 
 <div class="hn-grid-2">

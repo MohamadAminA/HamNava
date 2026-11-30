@@ -2,7 +2,6 @@ using System.Data;
 using HamNavaMusic.Infrastructure.Persistence;
 using HamNavaMusic.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
-
 using HamNavaMusic.Application.Common;
 using HamNavaMusic.Application.Configuration;
 using HamNavaMusic.Application.Interfaces;
@@ -12,11 +11,13 @@ namespace HamNavaMusic.Infrastructure.Services;
 public class AttendanceService(
     HamNavaDbContext db,
     IJalaliDateService jalali,
-    IDashboardNavigationService nav) : IAttendanceService
+    IDashboardNavigationService nav,
+    IPricingService? pricing = null) : IAttendanceService
 {
     private readonly HamNavaDbContext _db = db;
     private readonly IJalaliDateService _jalali = jalali;
     private readonly IDashboardNavigationService _nav = nav;
+    private readonly IPricingService _pricing = pricing ?? new PricingService(db, jalali, nav);
 
     public async Task<List<AttendanceSessionItemDto>> GetAttendanceSessionsAsync(
         int currentUserId,
@@ -96,7 +97,9 @@ public class AttendanceService(
 
                 wsQuery = currentRole switch
                 {
-                    UserRole.Admin => teacherIdFilter.HasValue ? wsQuery.Where(ws => ws.TeacherId == teacherIdFilter.Value) : wsQuery,
+                    UserRole.Admin => teacherIdFilter.HasValue
+                        ? wsQuery.Where(ws => ws.TeacherId == teacherIdFilter.Value)
+                        : wsQuery,
                     UserRole.Teacher => wsQuery.Where(ws => ws.TeacherId == currentUserId),
                     UserRole.Student => wsQuery.Where(ws => ws.StudentId == currentUserId),
                     _ => wsQuery.Where(_ => false)
@@ -117,13 +120,16 @@ public class AttendanceService(
                     {
                         foreach (var ws in weeklySchedules)
                         {
-                            if (ws.DayOfWeek != d.DayOfWeek || d < ws.StartDate || (ws.EndDate.HasValue && d > ws.EndDate.Value))
+                            if (ws.DayOfWeek != d.DayOfWeek || d < ws.StartDate ||
+                                (ws.EndDate.HasValue && d > ws.EndDate.Value))
                                 continue;
 
                             if (materializedKeys.Contains((ws.Id, d)))
                                 continue;
 
-                            var alreadyExists = rows.Any(s => s.SessionDate == d && s.TeacherId == ws.TeacherId && s.StudentId == ws.StudentId && s.StartTime == ws.StartTime);
+                            var alreadyExists = rows.Any(s =>
+                                s.SessionDate == d && s.TeacherId == ws.TeacherId && s.StudentId == ws.StudentId &&
+                                s.StartTime == ws.StartTime);
                             if (alreadyExists)
                                 continue;
 
@@ -242,16 +248,21 @@ public class AttendanceService(
                 .Include(x => x.Enrollment)
                 .FirstOrDefaultAsync(x => x.Id == wsId && x.IsActive, ct);
 
-            if (ws is null || ws.DayOfWeek != occDate.DayOfWeek || occDate < ws.StartDate || (ws.EndDate.HasValue && occDate > ws.EndDate.Value))
+            if (ws is null || ws.DayOfWeek != occDate.DayOfWeek || occDate < ws.StartDate ||
+                (ws.EndDate.HasValue && occDate > ws.EndDate.Value))
                 return new ServiceResult(false, "جلسه هفتگی مورد نظر یافت نشد.");
 
             var existing = await _db.ClassSessions.FirstOrDefaultAsync(s =>
                 (s.WeeklyScheduleId == ws.Id && s.SessionDate == occDate)
-                || (s.StudentId == ws.StudentId && s.TeacherId == ws.TeacherId && s.SessionDate == occDate && s.StartTime == ws.StartTime), ct);
+                || (s.StudentId == ws.StudentId && s.TeacherId == ws.TeacherId && s.SessionDate == occDate &&
+                    s.StartTime == ws.StartTime), ct);
 
             if (existing is null)
             {
                 var nowMat = DateTimeOffset.UtcNow;
+                var fallbackFee = ws.Enrollment?.SessionFee > 0
+                    ? ws.Enrollment.SessionFee
+                    : await _pricing.GetFallbackSessionFeeAsync(ws.TeacherId, ct);
                 existing = new ClassSession
                 {
                     TeacherId = ws.TeacherId,
@@ -268,7 +279,7 @@ public class AttendanceService(
                     SessionType = SessionType.Regular,
                     BookingStatus = SessionBookingStatus.Booked,
                     AttendanceStatus = AttendanceStatus.Pending,
-                    SessionFee = ws.Enrollment?.SessionFee ?? 450000m,
+                    SessionFee = fallbackFee,
                     CreatedAt = nowMat,
                     UpdatedAt = nowMat
                 };
@@ -290,7 +301,8 @@ public class AttendanceService(
         if (actorRole == UserRole.Teacher && session.TeacherId != actorUserId)
             return new ServiceResult(false, "شما فقط مجاز به ثبت حضور و غیاب برای کلاس‌های خودتان هستید.");
 
-        if (!session.StudentId.HasValue && newStatus is AttendanceStatus.Present or AttendanceStatus.AuthorizedAbsence or AttendanceStatus.UnauthorizedAbsence)
+        if (!session.StudentId.HasValue && newStatus is AttendanceStatus.Present or AttendanceStatus.AuthorizedAbsence
+                or AttendanceStatus.UnauthorizedAbsence)
             return new ServiceResult(false, "برای کلاس بدون هنرجو نمی‌توان وضعیت حضور یا غیبت ثبت کرد.");
 
         var previousStatus = session.AttendanceStatus;
@@ -307,13 +319,16 @@ public class AttendanceService(
                 session.UpdatedAt = DateTimeOffset.UtcNow;
                 await _db.SaveChangesAsync(ct);
             }
+
             if (tx is not null) await tx.CommitAsync(ct);
-            return new ServiceResult(true, "وضعیت حضور و غیاب بدون تغییر باقی ماند (تراکنش تکراری ایجاد نشد).", session.Id);
+            return new ServiceResult(true, "وضعیت حضور و غیاب بدون تغییر باقی ماند (تراکنش تکراری ایجاد نشد).",
+                session.Id);
         }
 
         var setting = await _db.AcademySettings.AsNoTracking().FirstOrDefaultAsync(ct) ?? new AcademySetting();
 
-        var (desiredConsumeSession, desiredConsumeAbsenceQuota, desiredSettleFinance) = EvaluateEffects(newStatus, setting);
+        var (desiredConsumeSession, desiredConsumeAbsenceQuota, desiredSettleFinance) =
+            EvaluateEffects(newStatus, setting);
         var affectsRecords = previousStatus != AttendanceStatus.Pending
                              && (desiredConsumeSession != session.SessionConsumed
                                  || desiredConsumeAbsenceQuota != session.AbsenceQuotaConsumed
@@ -321,7 +336,8 @@ public class AttendanceService(
                                  || previousStatus != newStatus);
 
         if (affectsRecords && string.IsNullOrWhiteSpace(cleanReason))
-            return new ServiceResult(false, "هنگام اصلاح حضور و غیاب ثبت‌شده که بر سوابق آموزشی یا مالی اثر دارد، ذکر دلیل الزامی است.");
+            return new ServiceResult(false,
+                "هنگام اصلاح حضور و غیاب ثبت‌شده که بر سوابق آموزشی یا مالی اثر دارد، ذکر دلیل الزامی است.");
 
         var now = DateTimeOffset.UtcNow;
 
@@ -348,7 +364,8 @@ public class AttendanceService(
             }
             else if (!desiredConsumeSession && session.SessionConsumed)
             {
-                session.Enrollment.RemainingSessions = Math.Min(session.Enrollment.TotalSessions, session.Enrollment.RemainingSessions + 1);
+                session.Enrollment.RemainingSessions = Math.Min(session.Enrollment.TotalSessions,
+                    session.Enrollment.RemainingSessions + 1);
                 session.Enrollment.UpdatedAt = now;
             }
 
@@ -367,7 +384,7 @@ public class AttendanceService(
         // Apply idempotent append-only financial transactions or compensating adjustments
         if (desiredSettleFinance && !session.IsFinanciallySettled)
         {
-            CreateSettlementTransactions(session, setting, history.Id, now);
+            await CreateSettlementTransactionsAsync(session, newStatus, setting, history.Id, now, ct);
         }
         else if (!desiredSettleFinance && session.IsFinanciallySettled)
         {
@@ -392,7 +409,8 @@ public class AttendanceService(
         }
         else if (session.BookingStatus == SessionBookingStatus.Cancelled)
         {
-            session.BookingStatus = session.StudentId.HasValue ? SessionBookingStatus.Booked : SessionBookingStatus.Open;
+            session.BookingStatus =
+                session.StudentId.HasValue ? SessionBookingStatus.Booked : SessionBookingStatus.Open;
         }
 
         try
@@ -405,7 +423,8 @@ public class AttendanceService(
             return new ServiceResult(false, "این جلسه هم‌زمان ویرایش شده است. لطفاً صفحه را بروزرسانی کنید.");
         }
 
-        await _nav.LogAuditAsync(actorUserId, actorRole, "RecordAttendance", nameof(ClassSession), session.Id.ToString(),
+        await _nav.LogAuditAsync(actorUserId, actorRole, "RecordAttendance", nameof(ClassSession),
+            session.Id.ToString(),
             $"{previousStatus} -> {newStatus} | Reason={cleanReason}", null, ct);
 
         if (session.StudentId.HasValue)
@@ -419,29 +438,64 @@ public class AttendanceService(
                 ct);
         }
 
-        return new ServiceResult(true, $"وضعیت جلسه با موفقیت به «{SchedulingService.GetAttendanceStatusLabel(newStatus)}» ثبت شد.", session.Id);
+        return new ServiceResult(true,
+            $"وضعیت جلسه با موفقیت به «{SchedulingService.GetAttendanceStatusLabel(newStatus)}» ثبت شد.", session.Id);
     }
 
     private static (bool ConsumeSession, bool ConsumeAbsenceQuota, bool SettleFinance) EvaluateEffects(
         AttendanceStatus status,
         AcademySetting setting) => status switch
-        {
-            AttendanceStatus.Present => (true, false, true),
-            AttendanceStatus.UnauthorizedAbsence => (true, false, setting.ChargeTeacherOnUnauthorizedAbsence),
-            AttendanceStatus.AuthorizedAbsence => (false, true, setting.PayTeacherOnAuthorizedAbsence),
-            AttendanceStatus.ClassHoliday => (false, false, false),
-            AttendanceStatus.ClassCancelled => (false, false, false),
-            _ => (false, false, false)
-        };
-
-    private void CreateSettlementTransactions(ClassSession session, AcademySetting setting, int historyId, DateTimeOffset now)
     {
-        var fee = session.SessionFee > 0 ? session.SessionFee : setting.DefaultSessionFee;
+        AttendanceStatus.Present => (true, false, true),
+        AttendanceStatus.UnauthorizedAbsence => (true, false, setting.ChargeTeacherOnUnauthorizedAbsence),
+        AttendanceStatus.AuthorizedAbsence => (false, true, setting.PayTeacherOnAuthorizedAbsence),
+        AttendanceStatus.ClassHoliday => (false, false, false),
+        AttendanceStatus.ClassCancelled => (false, false, false),
+        _ => (false, false, false)
+    };
+
+    private async Task CreateSettlementTransactionsAsync(
+        ClassSession session,
+        AttendanceStatus newStatus,
+        AcademySetting setting,
+        int historyId,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        var fee = session.SessionFee > 0
+            ? session.SessionFee
+            : (session.Enrollment?.SessionFee > 0 ? session.Enrollment.SessionFee : setting.DefaultSessionFee);
         if (fee <= 0) return;
 
         var teacherShare = Math.Round(fee * setting.TeacherSharePercent / 100m, 2);
-        var hasReferrer = session.Student?.ReferredByUserId is not null;
-        var referrerShare = hasReferrer ? Math.Round(fee * setting.ReferrerSharePercent / 100m, 2) : 0m;
+        var referrerId = session.Student?.ReferredByUserId;
+        var referrerShare = 0m;
+
+        // Referrer commission is awarded once, on the referred student's first Present session
+        if (referrerId.HasValue && session.StudentId.HasValue && newStatus == AttendanceStatus.Present)
+        {
+            var netReferralPaid = await _db.FinancialTransactions
+                .Where(f => f.ClassSession.StudentId == session.StudentId.Value
+                            && f.RecipientUserId == referrerId.Value
+                            && (f.TransactionType == FinancialTransactionType.ReferrerShare
+                                || f.TransactionType == FinancialTransactionType.AdjustmentReversal))
+                .SumAsync(f => (decimal?)f.Amount, ct) ?? 0m;
+
+            if (netReferralPaid <= 0m)
+            {
+                var customFixed = await _db.Users.AsNoTracking()
+                    .Where(u => u.Id == referrerId.Value)
+                    .Select(u => u.CustomReferrerFixedAmount)
+                    .FirstOrDefaultAsync(ct);
+
+                referrerShare = customFixed.HasValue
+                    ? Math.Max(0m, customFixed.Value)
+                    : (setting.ReferrerShareType == ReferrerShareType.FixedAmount
+                        ? Math.Max(0m, setting.ReferrerShareFixedAmount)
+                        : Math.Round(fee * setting.ReferrerSharePercent / 100m, 2));
+            }
+        }
+
         var academyShare = Math.Max(0m, fee - teacherShare - referrerShare);
 
         if (teacherShare > 0)
@@ -474,17 +528,17 @@ public class AttendanceService(
             });
         }
 
-        if (hasReferrer && referrerShare > 0)
+        if (referrerId.HasValue && referrerShare > 0)
         {
             _db.FinancialTransactions.Add(new FinancialTransaction
             {
                 ClassSessionId = session.Id,
-                RecipientUserId = session.Student!.ReferredByUserId!.Value,
+                RecipientUserId = referrerId.Value,
                 TransactionType = FinancialTransactionType.ReferrerShare,
                 Amount = referrerShare,
                 IsAdjustment = false,
                 RelatedAttendanceHistoryId = historyId,
-                Description = $"سهم معرف بابت جلسه #{session.Id} ({_jalali.FormatJalaliDate(session.SessionDate)})",
+                Description = $"پاداش معرف بابت اولین حضور هنرجو در جلسه #{session.Id} ({_jalali.FormatJalaliDate(session.SessionDate)})",
                 CreatedAt = now
             });
         }
@@ -499,7 +553,13 @@ public class AttendanceService(
     {
         var netByKey = await _db.FinancialTransactions
             .Where(f => f.ClassSessionId == session.Id)
-            .GroupBy(f => new { f.RecipientUserId, OriginalType = f.TransactionType == FinancialTransactionType.AdjustmentReversal ? FinancialTransactionType.AdjustmentReversal : f.TransactionType })
+            .GroupBy(f => new
+            {
+                f.RecipientUserId,
+                OriginalType = f.TransactionType == FinancialTransactionType.AdjustmentReversal
+                    ? FinancialTransactionType.AdjustmentReversal
+                    : f.TransactionType
+            })
             .Select(g => new { g.Key.RecipientUserId, NetAmount = g.Sum(x => x.Amount) })
             .ToListAsync(ct);
 

@@ -1,4 +1,4 @@
-﻿namespace HamNavaMusic.Domain.Entities;
+namespace HamNavaMusic.Domain.Entities;
 
 public enum UserRole
 {
@@ -82,4 +82,98 @@ public enum FinancialTransactionType
     AcademyShare = 2,
     ReferrerShare = 3,
     AdjustmentReversal = 4
+}
+
+public enum ReferrerShareType
+{
+    Percent = 1,
+    FixedAmount = 2
+}
+
+public enum EnrollmentPaymentType
+{
+    Standard = 1,
+    Upfront = 2
+}
+
+public enum DiscountValueType
+{
+    Percent = 1,
+    FixedAmount = 2
+}
+
+public enum PublicContentSectionType
+{
+    WorldShowcase = 1,
+    HomepageTeacher = 2,
+    StudentShowcase = 3,
+    BlogArticle = 4,
+    GalleryMedia = 5,
+    PromotionalBanner = 6
+}
+
+public enum RentalUnitCondition
+{
+    Good = 1,
+    MinorWear = 2,
+    Damaged = 3,
+    UnderMaintenance = 4
+}
+
+public enum RentalUnitAvailability
+{
+    Available = 1,
+    Reserved = 2,
+    Rented = 3,
+    Unavailable = 4
+}
+
+public enum RentalRequestStatus
+{
+    PendingTeacherReview = 1,
+    ForwardedToAdmin = 2,
+    Approved = 3,
+    Active = 4,
+    Returned = 5,
+    Rejected = 6,
+    Cancelled = 7
+}
+
+public enum PracticeAssignmentStatus
+{
+    Pending = 1,
+    InProgress = 2,
+    Submitted = 3,
+    NeedsRevision = 4,
+    Completed = 5
+}
+
+public enum EducationalMediaType
+{
+    Image = 1,
+    Video = 2
+}
+
+public enum EducationalMediaVisibility
+{
+    PrivateDraft = 0,
+    AssignedStudentOnly = 1,
+    TeacherStudents = 2,
+    InstrumentEnrolledStudents = 3
+}
+
+public enum WithdrawalRequestStatus
+{
+    Pending = 1,
+    Approved = 2,
+    Paid = 3,
+    Rejected = 4,
+    Cancelled = 5
+}
+
+public enum SmsDeliveryStatus
+{
+    Sent = 1,
+    Simulated = 2,
+    Failed = 3
 }

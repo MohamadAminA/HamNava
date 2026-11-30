@@ -10,392 +10,392 @@
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/select-class-time.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true"/>
+    <link rel="stylesheet" href="~/css/select-class-time.css" asp-append-version="true"/>
 }
 
 <div class="auth-page">
-    <div class="auth-backdrop" aria-hidden="true">
-        <img src="/assets/media/img/hero-background.png" alt="" class="auth-backdrop-img" />
-        <div class="auth-backdrop-scrim"></div>
-        <img src="/assets/media/img/left-elegant-brown-musical-&-botanical-flourishes.png" alt="" class="auth-flourish auth-flourish--left" />
+<div class="auth-backdrop" aria-hidden="true">
+    <img src="/assets/media/img/hero-background.png" alt="" class="auth-backdrop-img"/>
+    <div class="auth-backdrop-scrim"></div>
+    <img src="/assets/media/img/left-elegant-brown-musical-&-botanical-flourishes.png" alt="" class="auth-flourish auth-flourish--left"/>
+</div>
+
+<main id="sct-root"
+      class="onboarding-card sct-card"
+      data-year="@Model.Calendar.JalaliYear"
+      data-month="@Model.Calendar.JalaliMonth"
+      data-can-prev="@Model.Calendar.CanGoPrevMonth.ToString().ToLowerInvariant()"
+      data-can-next="@Model.Calendar.CanGoNextMonth.ToString().ToLowerInvariant()"
+      data-prev-year="@Model.Calendar.PrevYear"
+      data-prev-month="@Model.Calendar.PrevMonth"
+      data-next-year="@Model.Calendar.NextYear"
+      data-next-month="@Model.Calendar.NextMonth"
+      data-first-available-iso="@Model.Calendar.FirstAvailableDateIso">
+
+<div class="auth-steps" aria-label="مراحل ثبت‌نام">
+    <span class="auth-step-pill is-done">۱. مشخصات هنرجو</span>
+    <span class="auth-step-pill is-done">۲. انتخاب ساز</span>
+    <span class="auth-step-pill is-active">۳. انتخاب زمان کلاس</span>
+</div>
+
+<header class="sct-header">
+    <div class="sct-header-top">
+        <h1 class="auth-heading">انتخاب زمان کلاس</h1>
+        <p class="auth-subtext">زمان مناسب کلاس خود را از بین ساعت‌های آزاد مدرس انتخاب کنید.</p>
     </div>
 
-    <main id="sct-root"
-          class="onboarding-card sct-card"
-          data-year="@Model.Calendar.JalaliYear"
-          data-month="@Model.Calendar.JalaliMonth"
-          data-can-prev="@Model.Calendar.CanGoPrevMonth.ToString().ToLowerInvariant()"
-          data-can-next="@Model.Calendar.CanGoNextMonth.ToString().ToLowerInvariant()"
-          data-prev-year="@Model.Calendar.PrevYear"
-          data-prev-month="@Model.Calendar.PrevMonth"
-          data-next-year="@Model.Calendar.NextYear"
-          data-next-month="@Model.Calendar.NextMonth"
-          data-first-available-iso="@Model.Calendar.FirstAvailableDateIso">
+    @if (Model.HasAssignedTeacher || !string.IsNullOrWhiteSpace(Model.InstrumentName))
+    {
+        <div class="sct-context-bar">
+            <div class="sct-teacher-meta">
+                @if (Model.HasAssignedTeacher)
+                {
+                    @if (!string.IsNullOrWhiteSpace(Model.TeacherImagePath))
+                    {
+                        <img src="@Model.TeacherImagePath" alt="@Model.TeacherName" class="sct-teacher-avatar"/>
+                    }
+                    else
+                    {
+                        <div class="sct-teacher-avatar sct-teacher-avatar--initials" aria-hidden="true">@teacherInitials</div>
+                    }
+                }
 
-        <div class="auth-steps" aria-label="مراحل ثبت‌نام">
-            <span class="auth-step-pill is-done">۱. مشخصات هنرجو</span>
-            <span class="auth-step-pill is-done">۲. انتخاب ساز</span>
-            <span class="auth-step-pill is-active">۳. انتخاب زمان کلاس</span>
-        </div>
-
-        <header class="sct-header">
-            <div class="sct-header-top">
-                <h1 class="auth-heading">انتخاب زمان کلاس</h1>
-                <p class="auth-subtext">زمان مناسب کلاس خود را از بین ساعت‌های آزاد مدرس انتخاب کنید.</p>
-            </div>
-
-            @if (Model.HasAssignedTeacher || !string.IsNullOrWhiteSpace(Model.InstrumentName))
-            {
-                <div class="sct-context-bar">
-                    <div class="sct-teacher-meta">
+                <div class="sct-teacher-details">
+                    <span class="sct-teacher-name">
+                        @(Model.HasAssignedTeacher ? $"مدرس: استاد {Model.TeacherName}" : "اطلاعات ثبت‌نام هنرجو")
+                    </span>
+                    <div class="sct-meta-chips">
+                        @if (!string.IsNullOrWhiteSpace(Model.InstrumentName))
+                        {
+                            <span class="sct-chip sct-chip--accent">ساز: @Model.InstrumentName</span>
+                        }
+                        <span class="sct-chip">بازه هر نوبت: @PersianTextHelper.ToPersianDigits(Model.SlotDurationMinutes) دقیقه</span>
                         @if (Model.HasAssignedTeacher)
                         {
-                            @if (!string.IsNullOrWhiteSpace(Model.TeacherImagePath))
+                            <span class="sct-chip">امروز: @Model.TodayJalaliFa</span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            @if (Model.Enrollments.Count > 1)
+            {
+                <div class="sct-enrollment-picker">
+                    <label for="sct-enrollment-select" class="sct-enrollment-label">دوره فعال:</label>
+                    <select id="sct-enrollment-select" class="sct-enrollment-select">
+                        @foreach (var en in Model.Enrollments)
+                        {
+                            <option value="@en.EnrollmentId" selected="@(en.EnrollmentId == Model.EnrollmentId ? "selected" : null)">
+                                @en.InstrumentName — استاد @en.TeacherName
+                            </option>
+                        }
+                    </select>
+                </div>
+            }
+        </div>
+    }
+</header>
+
+@if (!string.IsNullOrWhiteSpace(Model.ExistingBookingSummaryFa))
+{
+    <div class="sct-alert sct-alert--info" role="status">
+        <svg class="sct-alert-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 15h-2v-6h2Zm0-8h-2V7h2Z"/>
+        </svg>
+        <span>زمان رزروشده فعلی شما: <strong>@Model.ExistingBookingSummaryFa</strong></span>
+    </div>
+}
+
+<div id="sct-alert-box"
+     class="sct-alert sct-alert--error @(string.IsNullOrWhiteSpace(Model.ErrorMessage) ? "is-hidden" : null)"
+     role="alert"
+     aria-live="assertive">
+    <svg class="sct-alert-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 14h-2v-2h2Zm0-4h-2V7h2Z"/>
+    </svg>
+    <span id="sct-alert-text">@Model.ErrorMessage</span>
+</div>
+
+<div id="sct-success-box" class="sct-alert sct-alert--success is-hidden" role="status" aria-live="polite">
+    <svg class="sct-alert-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm-1.1 14.3-3.7-3.7 1.4-1.4 2.3 2.3 4.8-4.8 1.4 1.4-6.2 6.2Z"/>
+    </svg>
+    <span id="sct-success-text"></span>
+</div>
+
+<form id="select-class-time-form" asp-action="SelectClassTime" method="post" novalidate>
+    @Html.AntiForgeryToken()
+    <input type="hidden" id="sct-enrollment-id" name="EnrollmentId" value="@Model.EnrollmentId"/>
+    <input type="hidden" id="sct-selected-date-iso" name="SelectedDateIso" value="@Model.SelectedDateIso"/>
+    <input type="hidden" id="sct-selected-start-time" name="SelectedStartTime" value="@Model.SelectedStartTime"/>
+
+    @if (!Model.HasAssignedTeacher)
+    {
+        <section class="sct-empty-teacher" aria-label="وضعیت تخصیص مدرس">
+            <div class="sct-empty-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="3"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+            </div>
+            <h2 class="sct-empty-title">هنوز مدرسی برای دوره شما ثبت نشده است</h2>
+            <p class="sct-empty-desc">
+                تقویم انتخاب زمان کلاس به‌صورت مستقیم از برنامه زمانی و ساعت‌های آزاد مدرس شما دریافت می‌شود.
+                پس از تخصیص مدرس توسط آموزشگاه، روزها و بازه‌های ۲۰ دقیقه‌ای آزاد ایشان در این صفحه نمایش داده خواهد شد.
+            </p>
+        </section>
+
+        <div class="onboarding-actions">
+            <button type="submit" name="actionType" value="skip" class="auth-btn-primary" style="max-width: 260px;">
+                فعلاً انتخاب نمی‌کنم و ورود به پنل
+            </button>
+        </div>
+    }
+    else
+    {
+        <div class="sct-workspace">
+            <!-- Jalali Monthly Calendar -->
+            <section class="sct-panel" aria-label="تقویم شمسی روزهای آزاد مدرس">
+                <div class="sct-cal-header">
+                    <button type="button"
+                            id="sct-prev-month"
+                            class="sct-cal-nav-btn"
+                            aria-label="ماه قبل"
+                            disabled="@(!Model.Calendar.CanGoPrevMonth ? "disabled" : null)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="9 18 15 12 9 6"/>
+                        </svg>
+                    </button>
+
+                    <div class="sct-cal-title-wrap">
+                        <label class="sr-only" for="sct-month-select">انتخاب ماه و سال شمسی</label>
+                        <select id="sct-month-select" class="sct-month-select" aria-label="انتخاب ماه و سال">
+                            @foreach (var opt in Model.Calendar.MonthOptions)
                             {
-                                <img src="@Model.TeacherImagePath" alt="@Model.TeacherName" class="sct-teacher-avatar" />
+                                var optVal = $"{opt.Year}-{opt.Month}";
+                                var isCurr = opt.Year == Model.Calendar.JalaliYear && opt.Month == Model.Calendar.JalaliMonth;
+                                <option value="@optVal" selected="@(isCurr ? "selected" : null)">@opt.LabelFa</option>
+                            }
+                        </select>
+
+                        <button type="button"
+                                id="sct-first-available-btn"
+                                class="sct-today-btn @(string.IsNullOrEmpty(Model.Calendar.FirstAvailableDateIso) ? "is-hidden" : null)">
+                            اولین روز آزاد
+                        </button>
+                    </div>
+
+                    <button type="button"
+                            id="sct-next-month"
+                            class="sct-cal-nav-btn"
+                            aria-label="ماه بعد"
+                            disabled="@(!Model.Calendar.CanGoNextMonth ? "disabled" : null)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="15 18 9 12 15 6"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="sct-weekdays" aria-hidden="true">
+                    <span class="sct-weekday">شنبه</span>
+                    <span class="sct-weekday">یکشنبه</span>
+                    <span class="sct-weekday">دوشنبه</span>
+                    <span class="sct-weekday">سه‌شنبه</span>
+                    <span class="sct-weekday">چهارشنبه</span>
+                    <span class="sct-weekday">پنج‌شنبه</span>
+                    <span class="sct-weekday">جمعه</span>
+                </div>
+
+                <div id="sct-calendar-grid" class="sct-cal-grid" role="grid" aria-label="@Model.Calendar.MonthTitleFa">
+                    @foreach (var day in Model.Calendar.Days)
+                    {
+                        <div class="sct-day-cell">
+                            @if (!day.IsCurrentMonth || day.Status == CalendarDayStatus.OutOfMonth)
+                            {
+                                <button type="button" class="sct-day-btn sct-day-btn--out" disabled tabindex="-1" aria-hidden="true"></button>
                             }
                             else
                             {
-                                <div class="sct-teacher-avatar sct-teacher-avatar--initials" aria-hidden="true">@teacherInitials</div>
+                                var dayCss = day.Status switch
+                                {
+                                    CalendarDayStatus.Available => "sct-day-btn--available",
+                                    CalendarDayStatus.FullCapacity => "sct-day-btn--full",
+                                    CalendarDayStatus.Past => "sct-day-btn--past",
+                                    _ => "sct-day-btn--unavailable"
+                                };
+                                var daySub = day.Status switch
+                                {
+                                    CalendarDayStatus.Available => $"{PersianTextHelper.ToPersianDigits(day.AvailableSlotsCount)} آزاد",
+                                    CalendarDayStatus.FullCapacity => "تکمیل",
+                                    _ => string.Empty
+                                };
+                                var dayAria = $"{day.DayOfWeekName} {day.JalaliDateFa} — " + (day.Status switch
+                                {
+                                    CalendarDayStatus.Available => $"{PersianTextHelper.ToPersianDigits(day.AvailableSlotsCount)} بازه آزاد",
+                                    CalendarDayStatus.FullCapacity => "تکمیل ظرفیت",
+                                    _ => "بدون زمان آزاد"
+                                });
+                                <button type="button"
+                                        class="sct-day-btn @dayCss @(day.IsToday ? "sct-day-btn--today" : null) @(day.IsSelected ? "is-selected" : null)"
+                                        data-date-iso="@day.GregorianDateIso"
+                                        aria-pressed="@(day.IsSelected ? "true" : "false")"
+                                        aria-label="@dayAria"
+                                        disabled="@(!day.IsSelectable ? "disabled" : null)">
+                                    <span class="sct-day-num">@day.JalaliDayFa</span>
+                                    @if (!string.IsNullOrEmpty(daySub))
+                                    {
+                                        <span class="sct-day-sub">@daySub</span>
+                                    }
+                                    @if (day.HasStudentBooking)
+                                    {
+                                        <span class="sct-day-booking-dot" title="شما در این روز رزرو دارید"></span>
+                                    }
+                                </button>
                             }
-                        }
-
-                        <div class="sct-teacher-details">
-                            <span class="sct-teacher-name">
-                                @(Model.HasAssignedTeacher ? $"مدرس: استاد {Model.TeacherName}" : "اطلاعات ثبت‌نام هنرجو")
-                            </span>
-                            <div class="sct-meta-chips">
-                                @if (!string.IsNullOrWhiteSpace(Model.InstrumentName))
-                                {
-                                    <span class="sct-chip sct-chip--accent">ساز: @Model.InstrumentName</span>
-                                }
-                                <span class="sct-chip">بازه هر نوبت: @PersianTextHelper.ToPersianDigits(Model.SlotDurationMinutes) دقیقه</span>
-                                @if (Model.HasAssignedTeacher)
-                                {
-                                    <span class="sct-chip">امروز: @Model.TodayJalaliFa</span>
-                                }
-                            </div>
-                        </div>
-                    </div>
-
-                    @if (Model.Enrollments.Count > 1)
-                    {
-                        <div class="sct-enrollment-picker">
-                            <label for="sct-enrollment-select" class="sct-enrollment-label">دوره فعال:</label>
-                            <select id="sct-enrollment-select" class="sct-enrollment-select">
-                                @foreach (var en in Model.Enrollments)
-                                {
-                                    <option value="@en.EnrollmentId" selected="@(en.EnrollmentId == Model.EnrollmentId ? "selected" : null)">
-                                        @en.InstrumentName — استاد @en.TeacherName
-                                    </option>
-                                }
-                            </select>
                         </div>
                     }
                 </div>
-            }
-        </header>
 
-        @if (!string.IsNullOrWhiteSpace(Model.ExistingBookingSummaryFa))
-        {
-            <div class="sct-alert sct-alert--info" role="status">
-                <svg class="sct-alert-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 15h-2v-6h2Zm0-8h-2V7h2Z" />
-                </svg>
-                <span>زمان رزروشده فعلی شما: <strong>@Model.ExistingBookingSummaryFa</strong></span>
-            </div>
-        }
-
-        <div id="sct-alert-box"
-             class="sct-alert sct-alert--error @(string.IsNullOrWhiteSpace(Model.ErrorMessage) ? "is-hidden" : null)"
-             role="alert"
-             aria-live="assertive">
-            <svg class="sct-alert-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 14h-2v-2h2Zm0-4h-2V7h2Z" />
-            </svg>
-            <span id="sct-alert-text">@Model.ErrorMessage</span>
-        </div>
-
-        <div id="sct-success-box" class="sct-alert sct-alert--success is-hidden" role="status" aria-live="polite">
-            <svg class="sct-alert-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm-1.1 14.3-3.7-3.7 1.4-1.4 2.3 2.3 4.8-4.8 1.4 1.4-6.2 6.2Z" />
-            </svg>
-            <span id="sct-success-text"></span>
-        </div>
-
-        <form id="select-class-time-form" asp-action="SelectClassTime" method="post" novalidate>
-            @Html.AntiForgeryToken()
-            <input type="hidden" id="sct-enrollment-id" name="EnrollmentId" value="@Model.EnrollmentId" />
-            <input type="hidden" id="sct-selected-date-iso" name="SelectedDateIso" value="@Model.SelectedDateIso" />
-            <input type="hidden" id="sct-selected-start-time" name="SelectedStartTime" value="@Model.SelectedStartTime" />
-
-            @if (!Model.HasAssignedTeacher)
-            {
-                <section class="sct-empty-teacher" aria-label="وضعیت تخصیص مدرس">
-                    <div class="sct-empty-icon" aria-hidden="true">
-                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="18" rx="3" />
-                            <line x1="16" y1="2" x2="16" y2="6" />
-                            <line x1="8" y1="2" x2="8" y2="6" />
-                            <line x1="3" y1="10" x2="21" y2="10" />
-                        </svg>
-                    </div>
-                    <h2 class="sct-empty-title">هنوز مدرسی برای دوره شما ثبت نشده است</h2>
-                    <p class="sct-empty-desc">
-                        تقویم انتخاب زمان کلاس به‌صورت مستقیم از برنامه زمانی و ساعت‌های آزاد مدرس شما دریافت می‌شود.
-                        پس از تخصیص مدرس توسط آموزشگاه، روزها و بازه‌های ۲۰ دقیقه‌ای آزاد ایشان در این صفحه نمایش داده خواهد شد.
-                    </p>
-                </section>
-
-                <div class="onboarding-actions">
-                    <button type="submit" name="actionType" value="skip" class="auth-btn-primary" style="max-width: 260px;">
-                        فعلاً انتخاب نمی‌کنم و ورود به پنل
-                    </button>
+                <div class="sct-legend" aria-label="راهنمای رنگ تقویم">
+                    <span class="sct-legend-item">
+                        <span class="sct-legend-swatch sct-legend-swatch--free" aria-hidden="true"></span>
+                        دارای زمان آزاد
+                    </span>
+                    <span class="sct-legend-item">
+                        <span class="sct-legend-swatch sct-legend-swatch--full" aria-hidden="true"></span>
+                        تکمیل ظرفیت
+                    </span>
+                    <span class="sct-legend-item">
+                        <span class="sct-legend-swatch sct-legend-swatch--none" aria-hidden="true"></span>
+                        بدون ساعت آزاد
+                    </span>
+                    <span class="sct-legend-item">
+                        <span class="sct-legend-swatch sct-legend-swatch--selected" aria-hidden="true"></span>
+                        انتخاب‌شده
+                    </span>
                 </div>
-            }
-            else
-            {
-                <div class="sct-workspace">
-                    <!-- Jalali Monthly Calendar -->
-                    <section class="sct-panel" aria-label="تقویم شمسی روزهای آزاد مدرس">
-                        <div class="sct-cal-header">
-                            <button type="button"
-                                    id="sct-prev-month"
-                                    class="sct-cal-nav-btn"
-                                    aria-label="ماه قبل"
-                                    disabled="@(!Model.Calendar.CanGoPrevMonth ? "disabled" : null)">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <polyline points="9 18 15 12 9 6" />
-                                </svg>
-                            </button>
+            </section>
 
-                            <div class="sct-cal-title-wrap">
-                                <label class="sr-only" for="sct-month-select">انتخاب ماه و سال شمسی</label>
-                                <select id="sct-month-select" class="sct-month-select" aria-label="انتخاب ماه و سال">
-                                    @foreach (var opt in Model.Calendar.MonthOptions)
-                                    {
-                                        var optVal = $"{opt.Year}-{opt.Month}";
-                                        var isCurr = opt.Year == Model.Calendar.JalaliYear && opt.Month == Model.Calendar.JalaliMonth;
-                                        <option value="@optVal" selected="@(isCurr ? "selected" : null)">@opt.LabelFa</option>
-                                    }
-                                </select>
+            <!-- 20-Minute Slots + Selection Summary -->
+            <div class="sct-slots-column">
+                <section class="sct-panel" aria-label="ساعت‌های روز انتخاب‌شده">
+                    <div class="sct-slots-head">
+                        <h2 class="sct-slots-title">بازه‌های @PersianTextHelper.ToPersianDigits(Model.SlotDurationMinutes) دقیقه‌ای</h2>
+                        <span id="sct-slots-date-badge" class="sct-slots-date-badge">
+                            @(string.IsNullOrWhiteSpace(Model.SelectedDateLongFa) ? "یک روز قابل رزرو را انتخاب کنید" : Model.SelectedDateLongFa)
+                        </span>
+                    </div>
 
-                                <button type="button"
-                                        id="sct-first-available-btn"
-                                        class="sct-today-btn @(string.IsNullOrEmpty(Model.Calendar.FirstAvailableDateIso) ? "is-hidden" : null)">
-                                    اولین روز آزاد
-                                </button>
-                            </div>
-
-                            <button type="button"
-                                    id="sct-next-month"
-                                    class="sct-cal-nav-btn"
-                                    aria-label="ماه بعد"
-                                    disabled="@(!Model.Calendar.CanGoNextMonth ? "disabled" : null)">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <polyline points="15 18 9 12 15 6" />
-                                </svg>
-                            </button>
-                        </div>
-
-                        <div class="sct-weekdays" aria-hidden="true">
-                            <span class="sct-weekday">شنبه</span>
-                            <span class="sct-weekday">یکشنبه</span>
-                            <span class="sct-weekday">دوشنبه</span>
-                            <span class="sct-weekday">سه‌شنبه</span>
-                            <span class="sct-weekday">چهارشنبه</span>
-                            <span class="sct-weekday">پنج‌شنبه</span>
-                            <span class="sct-weekday">جمعه</span>
-                        </div>
-
-                        <div id="sct-calendar-grid" class="sct-cal-grid" role="grid" aria-label="@Model.Calendar.MonthTitleFa">
-                            @foreach (var day in Model.Calendar.Days)
-                            {
-                                <div class="sct-day-cell">
-                                    @if (!day.IsCurrentMonth || day.Status == CalendarDayStatus.OutOfMonth)
-                                    {
-                                        <button type="button" class="sct-day-btn sct-day-btn--out" disabled tabindex="-1" aria-hidden="true"></button>
-                                    }
-                                    else
-                                    {
-                                        var dayCss = day.Status switch
-                                        {
-                                            CalendarDayStatus.Available => "sct-day-btn--available",
-                                            CalendarDayStatus.FullCapacity => "sct-day-btn--full",
-                                            CalendarDayStatus.Past => "sct-day-btn--past",
-                                            _ => "sct-day-btn--unavailable"
-                                        };
-                                        var daySub = day.Status switch
-                                        {
-                                            CalendarDayStatus.Available => $"{PersianTextHelper.ToPersianDigits(day.AvailableSlotsCount)} آزاد",
-                                            CalendarDayStatus.FullCapacity => "تکمیل",
-                                            _ => string.Empty
-                                        };
-                                        var dayAria = $"{day.DayOfWeekName} {day.JalaliDateFa} — " + (day.Status switch
-                                        {
-                                            CalendarDayStatus.Available => $"{PersianTextHelper.ToPersianDigits(day.AvailableSlotsCount)} بازه آزاد",
-                                            CalendarDayStatus.FullCapacity => "تکمیل ظرفیت",
-                                            _ => "بدون زمان آزاد"
-                                        });
-                                        <button type="button"
-                                                class="sct-day-btn @dayCss @(day.IsToday ? "sct-day-btn--today" : null) @(day.IsSelected ? "is-selected" : null)"
-                                                data-date-iso="@day.GregorianDateIso"
-                                                aria-pressed="@(day.IsSelected ? "true" : "false")"
-                                                aria-label="@dayAria"
-                                                disabled="@(!day.IsSelectable ? "disabled" : null)">
-                                            <span class="sct-day-num">@day.JalaliDayFa</span>
-                                            @if (!string.IsNullOrEmpty(daySub))
-                                            {
-                                                <span class="sct-day-sub">@daySub</span>
-                                            }
-                                            @if (day.HasStudentBooking)
-                                            {
-                                                <span class="sct-day-booking-dot" title="شما در این روز رزرو دارید"></span>
-                                            }
-                                        </button>
-                                    }
-                                </div>
-                            }
-                        </div>
-
-                        <div class="sct-legend" aria-label="راهنمای رنگ تقویم">
-                            <span class="sct-legend-item">
-                                <span class="sct-legend-swatch sct-legend-swatch--free" aria-hidden="true"></span>
-                                دارای زمان آزاد
-                            </span>
-                            <span class="sct-legend-item">
-                                <span class="sct-legend-swatch sct-legend-swatch--full" aria-hidden="true"></span>
-                                تکمیل ظرفیت
-                            </span>
-                            <span class="sct-legend-item">
-                                <span class="sct-legend-swatch sct-legend-swatch--none" aria-hidden="true"></span>
-                                بدون ساعت آزاد
-                            </span>
-                            <span class="sct-legend-item">
-                                <span class="sct-legend-swatch sct-legend-swatch--selected" aria-hidden="true"></span>
-                                انتخاب‌شده
-                            </span>
-                        </div>
-                    </section>
-
-                    <!-- 20-Minute Slots + Selection Summary -->
-                    <div class="sct-slots-column">
-                        <section class="sct-panel" aria-label="ساعت‌های ۲۰ دقیقه‌ای روز انتخاب‌شده">
-                            <div class="sct-slots-head">
-                                <h2 class="sct-slots-title">بازه‌های ۲۰ دقیقه‌ای</h2>
-                                <span id="sct-slots-date-badge" class="sct-slots-date-badge">
-                                    @(string.IsNullOrWhiteSpace(Model.SelectedDateLongFa) ? "یک روز قابل رزرو را انتخاب کنید" : Model.SelectedDateLongFa)
-                                </span>
-                            </div>
-
-                            <div id="sct-slots-container">
-                                @if (Model.SelectedDaySlots.Count == 0)
+                    <div id="sct-slots-container">
+                        @if (Model.SelectedDaySlots.Count == 0)
+                        {
+                            <div class="sct-slots-empty">
+                                @if (string.IsNullOrEmpty(Model.Calendar.FirstAvailableDateIso))
                                 {
-                                    <div class="sct-slots-empty">
-                                        @if (string.IsNullOrEmpty(Model.Calendar.FirstAvailableDateIso))
-                                        {
-                                            <span>در این ماه زمان آزادی در برنامه مدرس ثبت نشده است. می‌توانید از بالای تقویم ماه‌های دیگر را بررسی کنید.</span>
-                                        }
-                                        else
-                                        {
-                                            <span>برای مشاهده بازه‌های ۲۰ دقیقه‌ای، یکی از روزهای قابل رزرو را در تقویم انتخاب کنید.</span>
-                                        }
-                                    </div>
+                                    <span>در این ماه زمان آزادی در برنامه مدرس ثبت نشده است. می‌توانید از بالای تقویم ماه‌های دیگر را بررسی کنید.</span>
                                 }
                                 else
                                 {
-                                    <div class="sct-slots-grid" role="group" aria-label="بازه‌های ۲۰ دقیقه‌ای">
-                                        @foreach (var slot in Model.SelectedDaySlots)
-                                        {
-                                            var slotCss = slot.Status switch
-                                            {
-                                                SlotSelectionStatus.Available => "sct-slot-btn--available",
-                                                SlotSelectionStatus.SelectedByCurrentStudent => "sct-slot-btn--yours",
-                                                _ => "sct-slot-btn--booked"
-                                            };
-                                            <button type="button"
-                                                    class="sct-slot-btn @slotCss"
-                                                    data-start-time="@slot.StartTime"
-                                                    data-start-time-fa="@slot.StartTimeFa"
-                                                    data-end-time-fa="@slot.EndTimeFa"
-                                                    data-room-name="@slot.RoomName"
-                                                    aria-pressed="false"
-                                                    disabled="@(!slot.IsSelectable ? "disabled" : null)">
-                                                <span class="sct-slot-time">@slot.TimeRangeFa</span>
-                                                <span class="sct-slot-status">@slot.StatusLabel</span>
-                                            </button>
-                                        }
-                                    </div>
+                                    <span>برای مشاهده بازه‌های @PersianTextHelper.ToPersianDigits(Model.SlotDurationMinutes) دقیقه‌ای، یکی از روزهای قابل رزرو را در تقویم انتخاب کنید.</span>
                                 }
                             </div>
-
-                            <div class="sct-legend sct-legend--slots" aria-label="راهنمای وضعیت بازه‌های زمانی">
-                                <span class="sct-legend-item">
-                                    <span class="sct-legend-swatch sct-legend-swatch--free" aria-hidden="true"></span>
-                                    زمان آزاد
-                                </span>
-                                <span class="sct-legend-item">
-                                    <span class="sct-legend-swatch sct-legend-swatch--slot-booked" aria-hidden="true"></span>
-                                    رزرو شده (غیرقابل انتخاب)
-                                </span>
-                                <span class="sct-legend-item">
-                                    <span class="sct-legend-swatch sct-legend-swatch--selected" aria-hidden="true"></span>
-                                    انتخاب شما
-                                </span>
+                        }
+                        else
+                        {
+                            <div class="sct-slots-grid" role="group" aria-label="بازه‌های زمانی کلاس">
+                                @foreach (var slot in Model.SelectedDaySlots)
+                                {
+                                    var slotCss = slot.Status switch
+                                    {
+                                        SlotSelectionStatus.Available => "sct-slot-btn--available",
+                                        SlotSelectionStatus.SelectedByCurrentStudent => "sct-slot-btn--yours",
+                                        _ => "sct-slot-btn--booked"
+                                    };
+                                    <button type="button"
+                                            class="sct-slot-btn @slotCss"
+                                            data-start-time="@slot.StartTime"
+                                            data-start-time-fa="@slot.StartTimeFa"
+                                            data-end-time-fa="@slot.EndTimeFa"
+                                            data-room-name="@slot.RoomName"
+                                            aria-pressed="false"
+                                            disabled="@(!slot.IsSelectable ? "disabled" : null)">
+                                        <span class="sct-slot-time">@slot.TimeRangeFa</span>
+                                        <span class="sct-slot-status">@slot.StatusLabel</span>
+                                    </button>
+                                }
                             </div>
-                        </section>
-
-                        <section id="sct-summary-card" class="sct-summary-card" aria-label="خلاصه زمان انتخاب‌شده و ثبت نهایی">
-                            <h2 class="sct-summary-title">خلاصه انتخاب شما</h2>
-
-                            <p id="sct-summary-empty" class="sct-summary-placeholder">
-                                پس از انتخاب یک بازه ۲۰ دقیقه‌ای آزاد، جزئیات روز و ساعت کلاس در اینجا نمایش داده می‌شود و دکمه «تأیید زمان کلاس» فعال خواهد شد.
-                            </p>
-
-                            <div id="sct-summary-details" class="sct-summary-list is-hidden">
-                                <div class="sct-summary-row">
-                                    <span class="sct-summary-key">تاریخ کلاس:</span>
-                                    <span id="sct-summary-date" class="sct-summary-val"></span>
-                                </div>
-                                <div class="sct-summary-row">
-                                    <span class="sct-summary-key">ساعت (۲۰ دقیقه):</span>
-                                    <span id="sct-summary-time" class="sct-summary-val"></span>
-                                </div>
-                                <div class="sct-summary-row">
-                                    <span class="sct-summary-key">مدرس و ساز:</span>
-                                    <span class="sct-summary-val">استاد @Model.TeacherName (@Model.InstrumentName)</span>
-                                </div>
-                                <div id="sct-summary-room-row" class="sct-summary-row is-hidden">
-                                    <span class="sct-summary-key">اتاق کلاس:</span>
-                                    <span id="sct-summary-room" class="sct-summary-val"></span>
-                                </div>
-                            </div>
-
-                            <div class="sct-actions">
-                                <button type="submit"
-                                        id="sct-confirm-btn"
-                                        name="actionType"
-                                        value="save"
-                                        class="auth-btn-primary sct-confirm-btn"
-                                        disabled>
-                                    <span class="auth-btn-label">تأیید زمان کلاس</span>
-                                    <span class="auth-spinner is-hidden" aria-hidden="true"></span>
-                                </button>
-
-                                <button type="submit"
-                                        name="actionType"
-                                        value="skip"
-                                        class="auth-btn-secondary sct-skip-btn">
-                                    فعلاً انتخاب نمی‌کنم
-                                </button>
-                            </div>
-                        </section>
+                        }
                     </div>
-                </div>
-            }
-        </form>
-    </main>
+
+                    <div class="sct-legend sct-legend--slots" aria-label="راهنمای وضعیت بازه‌های زمانی">
+                        <span class="sct-legend-item">
+                            <span class="sct-legend-swatch sct-legend-swatch--free" aria-hidden="true"></span>
+                            زمان آزاد
+                        </span>
+                        <span class="sct-legend-item">
+                            <span class="sct-legend-swatch sct-legend-swatch--slot-booked" aria-hidden="true"></span>
+                            رزرو شده (غیرقابل انتخاب)
+                        </span>
+                        <span class="sct-legend-item">
+                            <span class="sct-legend-swatch sct-legend-swatch--selected" aria-hidden="true"></span>
+                            انتخاب شما
+                        </span>
+                    </div>
+                </section>
+
+                <section id="sct-summary-card" class="sct-summary-card" aria-label="خلاصه زمان انتخاب‌شده و ثبت نهایی">
+                    <h2 class="sct-summary-title">خلاصه انتخاب شما</h2>
+
+                    <p id="sct-summary-empty" class="sct-summary-placeholder">
+                        پس از انتخاب یک بازه ۲۰ دقیقه‌ای آزاد، جزئیات روز و ساعت کلاس در اینجا نمایش داده می‌شود و دکمه «تأیید زمان کلاس» فعال خواهد شد.
+                    </p>
+
+                    <div id="sct-summary-details" class="sct-summary-list is-hidden">
+                        <div class="sct-summary-row">
+                            <span class="sct-summary-key">تاریخ کلاس:</span>
+                            <span id="sct-summary-date" class="sct-summary-val"></span>
+                        </div>
+                        <div class="sct-summary-row">
+                            <span class="sct-summary-key">ساعت (۲۰ دقیقه):</span>
+                            <span id="sct-summary-time" class="sct-summary-val"></span>
+                        </div>
+                        <div class="sct-summary-row">
+                            <span class="sct-summary-key">مدرس و ساز:</span>
+                            <span class="sct-summary-val">استاد @Model.TeacherName (@Model.InstrumentName)</span>
+                        </div>
+                        <div id="sct-summary-room-row" class="sct-summary-row is-hidden">
+                            <span class="sct-summary-key">اتاق کلاس:</span>
+                            <span id="sct-summary-room" class="sct-summary-val"></span>
+                        </div>
+                    </div>
+
+                    <div class="sct-actions">
+                        <button type="submit"
+                                id="sct-confirm-btn"
+                                name="actionType"
+                                value="save"
+                                class="auth-btn-primary sct-confirm-btn"
+                                disabled>
+                            <span class="auth-btn-label">تأیید زمان کلاس</span>
+                            <span class="auth-spinner is-hidden" aria-hidden="true"></span>
+                        </button>
+
+                        <button type="submit"
+                                name="actionType"
+                                value="skip"
+                                class="auth-btn-secondary sct-skip-btn">
+                            فعلاً انتخاب نمی‌کنم
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    }
+</form>
+</main>
 </div>
 
 @section Scripts {

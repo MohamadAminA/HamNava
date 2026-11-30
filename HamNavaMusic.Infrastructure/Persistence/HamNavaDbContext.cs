@@ -17,7 +17,10 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
     public DbSet<Room> Rooms => Set<Room>();
     public DbSet<RoomInstrument> RoomInstruments => Set<RoomInstrument>();
     public DbSet<TeacherInstrument> TeacherInstruments => Set<TeacherInstrument>();
+    public DbSet<EnrollmentPlan> EnrollmentPlans => Set<EnrollmentPlan>();
+    public DbSet<TeacherPlanPricing> TeacherPlanPricings => Set<TeacherPlanPricing>();
     public DbSet<StudentEnrollment> StudentEnrollments => Set<StudentEnrollment>();
+    public DbSet<EnrollmentPayment> EnrollmentPayments => Set<EnrollmentPayment>();
     public DbSet<TeacherAvailability> TeacherAvailabilities => Set<TeacherAvailability>();
     public DbSet<TeacherAvailabilityException> TeacherAvailabilityExceptions => Set<TeacherAvailabilityException>();
     public DbSet<StudentWeeklySchedule> StudentWeeklySchedules => Set<StudentWeeklySchedule>();
@@ -30,6 +33,23 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
     public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+    public DbSet<DiscountCode> DiscountCodes => Set<DiscountCode>();
+    public DbSet<DiscountRedemption> DiscountRedemptions => Set<DiscountRedemption>();
+    public DbSet<PublicSiteSetting> PublicSiteSettings => Set<PublicSiteSetting>();
+    public DbSet<PublicContentItem> PublicContentItems => Set<PublicContentItem>();
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
+    public DbSet<EducationalMedia> EducationalMedias => Set<EducationalMedia>();
+    public DbSet<RentalInstrument> RentalInstruments => Set<RentalInstrument>();
+    public DbSet<RentalInventoryUnit> RentalInventoryUnits => Set<RentalInventoryUnit>();
+    public DbSet<InstrumentRental> InstrumentRentals => Set<InstrumentRental>();
+    public DbSet<PracticeAssignment> PracticeAssignments => Set<PracticeAssignment>();
+    public DbSet<CourseCertificate> CourseCertificates => Set<CourseCertificate>();
+    public DbSet<WithdrawalRequest> WithdrawalRequests => Set<WithdrawalRequest>();
+    public DbSet<ReferrerPayout> ReferrerPayouts => Set<ReferrerPayout>();
+    public DbSet<SmsTemplate> SmsTemplates => Set<SmsTemplate>();
+    public DbSet<SmsMessageLog> SmsMessageLogs => Set<SmsMessageLog>();
+    public DbSet<ReferralLinkVisit> ReferralLinkVisits => Set<ReferralLinkVisit>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -38,6 +58,7 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
         {
             entity.HasIndex(u => u.PhoneNumber).IsUnique();
             entity.HasIndex(u => u.ReferralCode).IsUnique();
+            entity.Property(u => u.CustomReferrerFixedAmount).HasColumnType("numeric(18,2)");
             entity.HasOne(u => u.ReferredByUser)
                   .WithMany()
                   .HasForeignKey(u => u.ReferredByUserId)
@@ -118,10 +139,29 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
                   .OnDelete(DeleteBehavior.Restrict);
         });
 
+        modelBuilder.Entity<EnrollmentPlan>(entity =>
+        {
+            entity.HasIndex(p => new { p.IsActive, p.IsDeleted, p.DisplayOrder });
+        });
+
+        modelBuilder.Entity<TeacherPlanPricing>(entity =>
+        {
+            entity.HasIndex(tp => new { tp.TeacherId, tp.EnrollmentPlanId }).IsUnique();
+            entity.HasOne(tp => tp.Teacher)
+                  .WithMany()
+                  .HasForeignKey(tp => tp.TeacherId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(tp => tp.EnrollmentPlan)
+                  .WithMany(p => p.TeacherPricings)
+                  .HasForeignKey(tp => tp.EnrollmentPlanId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<StudentEnrollment>(entity =>
         {
             entity.HasIndex(e => new { e.StudentId, e.IsActive });
             entity.HasIndex(e => new { e.TeacherId, e.IsActive });
+            entity.HasIndex(e => e.EnrollmentPlanId);
             entity.HasOne(e => e.Student)
                   .WithMany(u => u.StudentEnrollments)
                   .HasForeignKey(e => e.StudentId)
@@ -134,6 +174,33 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
                   .WithMany()
                   .HasForeignKey(e => e.InstrumentId)
                   .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(e => e.EnrollmentPlan)
+                  .WithMany(p => p.Enrollments)
+                  .HasForeignKey(e => e.EnrollmentPlanId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(e => e.AppliedDiscountCode)
+                  .WithMany()
+                  .HasForeignKey(e => e.AppliedDiscountCodeId)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<EnrollmentPayment>(entity =>
+        {
+            entity.HasIndex(p => p.InvoiceNumber).IsUnique();
+            entity.HasIndex(p => new { p.EnrollmentId, p.PaidAt });
+            entity.HasIndex(p => new { p.StudentId, p.PaidAt });
+            entity.HasOne(p => p.Enrollment)
+                  .WithMany(e => e.Payments)
+                  .HasForeignKey(p => p.EnrollmentId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(p => p.Student)
+                  .WithMany()
+                  .HasForeignKey(p => p.StudentId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(p => p.RecordedByUser)
+                  .WithMany()
+                  .HasForeignKey(p => p.RecordedByUserId)
+                  .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<TeacherAvailability>(entity =>
@@ -359,6 +426,258 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
             entity.HasIndex(a => a.UserId);
         });
 
+        modelBuilder.Entity<DiscountCode>(entity =>
+        {
+            entity.HasIndex(d => d.Code).IsUnique();
+            entity.HasIndex(d => new { d.IsActive, d.IsApproved });
+            entity.HasIndex(d => d.OwnerTeacherId);
+            entity.HasIndex(d => new { d.TargetUserId, d.BirthdayCycleYear })
+                  .IsUnique()
+                  .HasDatabaseName("UX_DiscountCodes_Birthday_User_Cycle")
+                  .HasFilter("\"IsBirthdayGenerated\" = true AND \"TargetUserId\" IS NOT NULL AND \"BirthdayCycleYear\" IS NOT NULL");
+
+            entity.HasOne(d => d.OwnerTeacher)
+                  .WithMany()
+                  .HasForeignKey(d => d.OwnerTeacherId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(d => d.TargetUser)
+                  .WithMany()
+                  .HasForeignKey(d => d.TargetUserId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(d => d.CreatedByUser)
+                  .WithMany()
+                  .HasForeignKey(d => d.CreatedByUserId)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<DiscountRedemption>(entity =>
+        {
+            entity.HasIndex(r => new { r.DiscountCodeId, r.UserId });
+            entity.HasIndex(r => r.EnrollmentId).IsUnique();
+            entity.HasOne(r => r.DiscountCode)
+                  .WithMany(d => d.Redemptions)
+                  .HasForeignKey(r => r.DiscountCodeId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(r => r.User)
+                  .WithMany()
+                  .HasForeignKey(r => r.UserId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(r => r.Enrollment)
+                  .WithMany()
+                  .HasForeignKey(r => r.EnrollmentId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<PublicContentItem>(entity =>
+        {
+            entity.HasIndex(c => new { c.SectionType, c.IsVisible, c.DisplayOrder });
+        });
+
+        modelBuilder.Entity<EducationalMedia>(entity =>
+        {
+            entity.HasIndex(m => new { m.TeacherId, m.IsVisible, m.CreatedAt });
+            entity.HasIndex(m => new { m.StudentId, m.IsVisible });
+            entity.HasOne(m => m.Teacher)
+                  .WithMany()
+                  .HasForeignKey(m => m.TeacherId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(m => m.Student)
+                  .WithMany()
+                  .HasForeignKey(m => m.StudentId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(m => m.Enrollment)
+                  .WithMany()
+                  .HasForeignKey(m => m.EnrollmentId)
+                  .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(m => m.Instrument)
+                  .WithMany()
+                  .HasForeignKey(m => m.InstrumentId)
+                  .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(m => m.ClassSession)
+                  .WithMany()
+                  .HasForeignKey(m => m.ClassSessionId)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<RentalInstrument>(entity =>
+        {
+            entity.HasIndex(r => r.IsActive);
+            entity.HasOne(r => r.Instrument)
+                  .WithMany()
+                  .HasForeignKey(r => r.InstrumentId)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<RentalInventoryUnit>(entity =>
+        {
+            entity.HasIndex(u => u.SerialNumber).IsUnique();
+            entity.HasIndex(u => new { u.RentalInstrumentId, u.AvailabilityStatus });
+            entity.HasOne(u => u.RentalInstrument)
+                  .WithMany(r => r.Units)
+                  .HasForeignKey(u => u.RentalInstrumentId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<InstrumentRental>(entity =>
+        {
+            entity.HasIndex(r => new { r.StudentId, r.Status });
+            entity.HasIndex(r => new { r.TeacherId, r.Status });
+            entity.HasIndex(r => r.RentalInventoryUnitId)
+                  .IsUnique()
+                  .HasDatabaseName("UX_InstrumentRentals_Unit_Active")
+                  .HasFilter("\"RentalInventoryUnitId\" IS NOT NULL AND \"Status\" IN (3, 4)");
+
+            entity.HasOne(r => r.RentalInstrument)
+                  .WithMany(ri => ri.Rentals)
+                  .HasForeignKey(r => r.RentalInstrumentId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(r => r.RentalInventoryUnit)
+                  .WithMany(u => u.Rentals)
+                  .HasForeignKey(r => r.RentalInventoryUnitId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(r => r.Student)
+                  .WithMany()
+                  .HasForeignKey(r => r.StudentId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(r => r.Teacher)
+                  .WithMany()
+                  .HasForeignKey(r => r.TeacherId)
+                  .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(r => r.ReviewedByTeacher)
+                  .WithMany()
+                  .HasForeignKey(r => r.ReviewedByTeacherId)
+                  .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(r => r.ReviewedByAdmin)
+                  .WithMany()
+                  .HasForeignKey(r => r.ReviewedByAdminId)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<PracticeAssignment>(entity =>
+        {
+            entity.HasIndex(p => new { p.TeacherId, p.StudentId, p.Status });
+            entity.HasIndex(p => new { p.StudentId, p.Status, p.DueDate });
+            entity.HasOne(p => p.Teacher)
+                  .WithMany()
+                  .HasForeignKey(p => p.TeacherId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(p => p.Student)
+                  .WithMany()
+                  .HasForeignKey(p => p.StudentId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(p => p.Enrollment)
+                  .WithMany()
+                  .HasForeignKey(p => p.EnrollmentId)
+                  .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(p => p.Instrument)
+                  .WithMany()
+                  .HasForeignKey(p => p.InstrumentId)
+                  .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(p => p.ClassSession)
+                  .WithMany()
+                  .HasForeignKey(p => p.ClassSessionId)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<CourseCertificate>(entity =>
+        {
+            entity.HasIndex(c => c.CertificateNumber).IsUnique();
+            entity.HasIndex(c => c.VerificationCode).IsUnique();
+            entity.HasIndex(c => c.EnrollmentId).IsUnique();
+            entity.HasIndex(c => c.StudentId);
+            entity.HasOne(c => c.Student)
+                  .WithMany()
+                  .HasForeignKey(c => c.StudentId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(c => c.Teacher)
+                  .WithMany()
+                  .HasForeignKey(c => c.TeacherId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(c => c.Instrument)
+                  .WithMany()
+                  .HasForeignKey(c => c.InstrumentId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(c => c.Enrollment)
+                  .WithMany()
+                  .HasForeignKey(c => c.EnrollmentId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(c => c.IssuedByUser)
+                  .WithMany()
+                  .HasForeignKey(c => c.IssuedByUserId)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<WithdrawalRequest>(entity =>
+        {
+            entity.HasIndex(w => new { w.UserId, w.Status, w.CreatedAt });
+            entity.HasIndex(w => new { w.UserRole, w.Status });
+            entity.HasOne(w => w.User)
+                  .WithMany()
+                  .HasForeignKey(w => w.UserId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(w => w.ProcessedByUser)
+                  .WithMany()
+                  .HasForeignKey(w => w.ProcessedByUserId)
+                  .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(w => w.TeacherPayout)
+                  .WithMany()
+                  .HasForeignKey(w => w.TeacherPayoutId)
+                  .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(w => w.ReferrerPayout)
+                  .WithMany()
+                  .HasForeignKey(w => w.ReferrerPayoutId)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<ReferrerPayout>(entity =>
+        {
+            entity.HasIndex(p => new { p.ReferrerId, p.PaidAt });
+            entity.HasOne(p => p.Referrer)
+                  .WithMany()
+                  .HasForeignKey(p => p.ReferrerId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(p => p.PaidByUser)
+                  .WithMany()
+                  .HasForeignKey(p => p.PaidByUserId)
+                  .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<SmsTemplate>(entity =>
+        {
+            entity.HasIndex(t => new { t.OwnerTeacherId, t.IsActive });
+            entity.HasOne(t => t.OwnerTeacher)
+                  .WithMany()
+                  .HasForeignKey(t => t.OwnerTeacherId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SmsMessageLog>(entity =>
+        {
+            entity.HasIndex(l => new { l.SenderUserId, l.CreatedAt });
+            entity.HasIndex(l => l.BatchId);
+            entity.HasOne(l => l.SenderUser)
+                  .WithMany()
+                  .HasForeignKey(l => l.SenderUserId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(l => l.RecipientUser)
+                  .WithMany()
+                  .HasForeignKey(l => l.RecipientUserId)
+                  .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(l => l.Template)
+                  .WithMany()
+                  .HasForeignKey(l => l.TemplateId)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<ReferralLinkVisit>(entity =>
+        {
+            entity.HasIndex(v => new { v.ReferrerUserId, v.VisitorSessionKey });
+            entity.HasOne(v => v.ReferrerUser)
+                  .WithMany()
+                  .HasForeignKey(v => v.ReferrerUserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
         SeedData(modelBuilder);
     }
 
@@ -382,6 +701,45 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
             new AvailableClassTime { Id = 4, InstrumentId = null, Title = "نوبت عصر پنج‌شنبه", DayOfWeekLabel = "پنج‌شنبه‌ها", StartTime = new TimeSpan(15, 0, 0), EndTime = new TimeSpan(16, 0, 0), Capacity = 3, ReservedCount = 0, IsActive = true }
         );
 
+        modelBuilder.Entity<EnrollmentPlan>().HasData(
+            new EnrollmentPlan
+            {
+                Id = 1,
+                Name = "جلسه ۲۰ دقیقه‌ای",
+                DurationMinutes = 20,
+                StandardPricePerSession = 450000m,
+                DiscountedPricePerSession = 400000m,
+                UpfrontPaymentPeriodMonths = 3,
+                Description = "شروع اصولی و منظم برای یادگیری مستمر در طول هفته",
+                FeaturesText = "مدت زمان هر جلسه: ۲۰ دقیقه\nقابل انتخاب برای ۱ تا ۳ ماه\nامکان انتخاب استاد دلخواه",
+                IsPopular = true,
+                PopularBadgeText = "محبوب‌ترین انتخاب",
+                DisplayOrder = 1,
+                IsActive = true,
+                IsDeleted = false,
+                CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+                UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
+            },
+            new EnrollmentPlan
+            {
+                Id = 2,
+                Name = "جلسه ۴۰ دقیقه‌ای",
+                DurationMinutes = 40,
+                StandardPricePerSession = 675000m,
+                DiscountedPricePerSession = 600000m,
+                UpfrontPaymentPeriodMonths = 3,
+                Description = "زمان بیشتر برای تمرین تکنیک، رپرتوار و پیشرفت عمیق‌تر",
+                FeaturesText = "مدت زمان هر جلسه: ۴۰ دقیقه\nقابل انتخاب برای ۱ تا ۳ ماه\nامکان انتخاب استاد دلخواه",
+                IsPopular = false,
+                PopularBadgeText = null,
+                DisplayOrder = 2,
+                IsActive = true,
+                IsDeleted = false,
+                CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+                UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
+            }
+        );
+
         modelBuilder.Entity<AcademySetting>().HasData(
             new AcademySetting
             {
@@ -393,7 +751,9 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
                 DefaultSessionFee = 450000m,
                 TeacherSharePercent = 60m,
                 AcademySharePercent = 40m,
+                ReferrerShareType = ReferrerShareType.FixedAmount,
                 ReferrerSharePercent = 5m,
+                ReferrerShareFixedAmount = 200000m,
                 ChargeTeacherOnUnauthorizedAbsence = true,
                 PayTeacherOnAuthorizedAbsence = false,
                 UpdatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
@@ -416,6 +776,48 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
             new RoomInstrument { Id = 6, RoomId = 3, InstrumentId = 5 },
             new RoomInstrument { Id = 7, RoomId = 4, InstrumentId = 7 },
             new RoomInstrument { Id = 8, RoomId = 4, InstrumentId = 8 }
+        );
+
+        var seedDate = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        modelBuilder.Entity<PublicSiteSetting>().HasData(new PublicSiteSetting
+        {
+            Id = 1,
+            UpdatedAt = seedDate
+        });
+
+        modelBuilder.Entity<PublicContentItem>().HasData(
+            new PublicContentItem { Id = 1, SectionType = PublicContentSectionType.WorldShowcase, Title = "تدریس مدرسین", ImagePath = "/assets/media/img/teachers/teaching-images/aef2b928-9f7c-47fc-bd1b-c4594c9f34a4.png", AltText = "جلسه آموزش پیانو با اساتید آکادمی موسیقی هم نوا", DisplayOrder = 1, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+            new PublicContentItem { Id = 2, SectionType = PublicContentSectionType.WorldShowcase, Title = "نوازندگی هنرجویان", ImagePath = "/assets/media/img/students/makan-xylophone.png", AltText = "نوازندگی هنرجویان در آکادمی موسیقی هم نوا", DisplayOrder = 2, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+            new PublicContentItem { Id = 3, SectionType = PublicContentSectionType.WorldShowcase, Title = "فضای مجموعه", ImagePath = "/assets/media/img/teachers/teaching-images/94d79c0f-59f3-47d1-85d9-e65fb803d6c7.png", AltText = "کلاس‌ها و فضای تمرین آکادمی موسیقی هم نوا", DisplayOrder = 3, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+            new PublicContentItem { Id = 4, SectionType = PublicContentSectionType.WorldShowcase, Title = "رویداد ها و اجراها", ImagePath = "/assets/media/img/teachers/teaching-images/cceca340-a46c-4806-84e2-58ca5a6846f4.png", AltText = "تدریس ویولن و اجراهای هنرجویی در آکادمی موسیقی هم نوا", DisplayOrder = 4, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+
+            new PublicContentItem { Id = 5, SectionType = PublicContentSectionType.HomepageTeacher, Title = "اهورا آرمان‌فر", Subtitle = "مدرس گیتار بیس", ImagePath = "/assets/media/img/teachers/ahoora%20armanfar.jpg", AltText = "اهورا آرمان‌فر", DisplayOrder = 1, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+            new PublicContentItem { Id = 6, SectionType = PublicContentSectionType.HomepageTeacher, Title = "امیرعلی ابراهیمی", Subtitle = "مدرس گیتار و گیتار الکتریک", ImagePath = "/assets/media/img/teachers/amir%20ali%20ebrahimi.jpg", AltText = "امیرعلی ابراهیمی", DisplayOrder = 2, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+            new PublicContentItem { Id = 7, SectionType = PublicContentSectionType.HomepageTeacher, Title = "محمدامین آقاکبیری", Subtitle = "مدرس بلز، ملودیکا، پیانو، ارگ و کالیمبا", ImagePath = "/assets/media/img/teachers/mohammad%20amin%20aghakabiri.png", AltText = "محمدامین آقاکبیری", DisplayOrder = 3, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+            new PublicContentItem { Id = 8, SectionType = PublicContentSectionType.HomepageTeacher, Title = "معین میرزایی", Subtitle = "مدرس گیتار", ImagePath = "/assets/media/img/teachers/moein%20mirzaie.png", AltText = "معین میرزایی", DisplayOrder = 4, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+            new PublicContentItem { Id = 9, SectionType = PublicContentSectionType.HomepageTeacher, Title = "مهدی فرزانه", Subtitle = "مدرس ویولن", ImagePath = "/assets/media/img/teachers/mehdi%20farzane.png", AltText = "مهدی فرزانه", DisplayOrder = 5, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+
+            new PublicContentItem { Id = 10, SectionType = PublicContentSectionType.StudentShowcase, Title = "ماکان نصیری خوزانی", BadgeText = "هنرجوی بلز", Subtitle = "۷ ساله، ۱ سال سابقه نوازندگی", ImagePath = "/assets/media/img/students/makan-xylophone.png", AltText = "اجرای بلز توسط ماکان نصیری خوزانی", DisplayOrder = 1, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+            new PublicContentItem { Id = 11, SectionType = PublicContentSectionType.StudentShowcase, Title = "کلاس گروهی هم‌نوازی", BadgeText = "کلاس گروهی", Subtitle = "اجرای گروهی گیتار و هم‌نوازی هنرجویان", ImagePath = "/assets/media/img/teachers/teaching-images/94d79c0f-59f3-47d1-85d9-e65fb803d6c7.png", AltText = "کلاس گروهی گیتار در آکادمی موسیقی هم نوا", DisplayOrder = 2, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+            new PublicContentItem { Id = 12, SectionType = PublicContentSectionType.StudentShowcase, Title = "سارا کاظمی", BadgeText = "هنرجوی پیانو", Subtitle = "۱۳ ساله، ۲ سال سابقه نوازندگی", ImagePath = "/assets/media/img/teachers/teaching-images/aef2b928-9f7c-47fc-bd1b-c4594c9f34a4.png", VideoPath = "/assets/media/video/teaching-videos/piano.mp4", AltText = "اجرای پیانو در آکادمی موسیقی هم نوا", DisplayOrder = 3, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+            new PublicContentItem { Id = 13, SectionType = PublicContentSectionType.StudentShowcase, Title = "آیدا محمدی", BadgeText = "هنرجوی ویولن", Subtitle = "۱۶ ساله، ۲ سال سابقه نوازندگی", ImagePath = "/assets/media/img/teachers/teaching-images/cceca340-a46c-4806-84e2-58ca5a6846f4.png", VideoPath = "/assets/media/video/teaching-videos/violin.mp4", AltText = "اجرای ویولن در آکادمی موسیقی هم نوا", DisplayOrder = 4, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+
+            new PublicContentItem { Id = 14, SectionType = PublicContentSectionType.BlogArticle, Title = "تاثیر موسیقی بر خلاقیت کودکان", Description = "بررسی تاثیر یادگیری موسیقی بر رشد خلاقیت، تخیل و توانایی‌های ذهنی کودکان.", ImagePath = "/assets/media/img/blog/violin%20girlpng.png", AltText = "تاثیر موسیقی بر خلاقیت کودکان", DisplayOrder = 1, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+            new PublicContentItem { Id = 15, SectionType = PublicContentSectionType.BlogArticle, Title = "بهترین سن برای شروع موسیقی", Description = "راهنمای انتخاب سن مناسب برای شروع یادگیری ساز و آشنایی با دنیای موسیقی.", ImagePath = "/assets/media/img/blog/theory%20boy.png", AltText = "بهترین سن برای شروع موسیقی", DisplayOrder = 2, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+            new PublicContentItem { Id = 16, SectionType = PublicContentSectionType.BlogArticle, Title = "نت‌خوانی را ساده‌تر یاد بگیریم", Description = "آشنایی مقدماتی با نت‌ها، ریتم و اصول خواندن نت‌های موسیقی.", ImagePath = "/assets/media/img/blog/note.png", AltText = "نت‌خوانی را ساده‌تر یاد بگیریم", DisplayOrder = 3, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+            new PublicContentItem { Id = 17, SectionType = PublicContentSectionType.BlogArticle, Title = "استعداد یا تمرین و تکرار؟", Description = "بررسی نقش استمرار، برنامه‌ریزی و تمرین اصولی در پیشرفت موسیقی.", ImagePath = "/assets/media/img/blog/piano%20girl.png", AltText = "استعداد یا تمرین و تکرار؟", DisplayOrder = 4, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+
+            new PublicContentItem { Id = 18, SectionType = PublicContentSectionType.GalleryMedia, Title = "کلاس تخصصی پیانو", Category = "فضای آموزشی", Description = "نمای کلاس آموزشی پیانو آکادمی هم نوا", ImagePath = "/assets/media/img/teachers/teaching-images/aef2b928-9f7c-47fc-bd1b-c4594c9f34a4.png", AltText = "کلاس تخصصی پیانو", DisplayOrder = 1, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+            new PublicContentItem { Id = 19, SectionType = PublicContentSectionType.GalleryMedia, Title = "اجرای ویولن هنرجویی", Category = "اجرا و تمرین", Description = "تمرین و اجرای قطعات کلاسیک ویولن", ImagePath = "/assets/media/img/teachers/teaching-images/cceca340-a46c-4806-84e2-58ca5a6846f4.png", VideoPath = "/assets/media/video/teaching-videos/violin.mp4", AltText = "اجرای ویولن هنرجویی", DisplayOrder = 2, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate },
+            new PublicContentItem { Id = 20, SectionType = PublicContentSectionType.GalleryMedia, Title = "تمرین گروهی گیتار", Category = "هم‌نوازی", Description = "جلسات هم‌نوازی و هارمونی گروهی", ImagePath = "/assets/media/img/teachers/teaching-images/94d79c0f-59f3-47d1-85d9-e65fb803d6c7.png", AltText = "تمرین گروهی گیتار", DisplayOrder = 3, IsVisible = true, CreatedAt = seedDate, UpdatedAt = seedDate }
+        );
+
+        modelBuilder.Entity<SmsTemplate>().HasData(
+            new SmsTemplate { Id = 1, Title = "یادآوری جلسه کلاس", Category = "برنامه کلاسی", Body = "سلام {StudentName} عزیز، یادآوری می‌شود جلسه کلاس موسیقی شما طبق برنامه برقرار است. آکادمی هم‌نوا", IsActive = true, CreatedAt = seedDate },
+            new SmsTemplate { Id = 2, Title = "پیگیری تمرین هفتگی", Category = "دفتر تمرین", Body = "سلام {StudentName} عزیز، لطفاً تمرین‌های ثبت‌شده در دفتر تمرین خود را پیش از جلسه بعدی با دقت مرور و گزارش تمرین را ثبت کنید.", IsActive = true, CreatedAt = seedDate },
+            new SmsTemplate { Id = 3, Title = "ارسال ویدیوی آموزشی جدید", Category = "محتوای آموزشی", Body = "سلام {StudentName} عزیز، ویدیو/جزوه آموزشی جدیدی برای شما در پنل هنرجوی هم‌نوا بارگذاری شد.", IsActive = true, CreatedAt = seedDate },
+            new SmsTemplate { Id = 4, Title = "تبریک و تشویق پیشرفت", Category = "انگیزشی", Body = "سلام {StudentName} عزیز، از تلاش و پیشرفت شما در تمرین‌های اخیر بسیار خرسندیم. با همین انرژی ادامه دهید!", IsActive = true, CreatedAt = seedDate }
         );
     }
 }

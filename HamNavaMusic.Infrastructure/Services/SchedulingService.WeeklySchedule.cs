@@ -97,7 +97,8 @@ public partial class SchedulingService
         var weekThursday = weekStart.AddDays(5);
         var jStart = _jalali.ToJalali(weekStart);
         var jEnd = _jalali.ToJalali(weekThursday);
-        var weekTitle = $"هفته {PersianTextHelper.ToPersianDigits(jStart.Day)} {jStart.MonthName} تا {PersianTextHelper.ToPersianDigits(jEnd.Day)} {jEnd.MonthName} {PersianTextHelper.ToPersianDigits(jEnd.Year)}";
+        var weekTitle =
+            $"هفته {PersianTextHelper.ToPersianDigits(jStart.Day)} {jStart.MonthName} تا {PersianTextHelper.ToPersianDigits(jEnd.Day)} {jEnd.MonthName} {PersianTextHelper.ToPersianDigits(jEnd.Year)}";
 
         var otherWeeklySchedules = await _db.StudentWeeklySchedules
             .AsNoTracking()
@@ -141,13 +142,18 @@ public partial class SchedulingService
                 continue;
             }
 
+            var sliceDuration = enrollment.EnrollmentPlanId.HasValue && enrollment.DurationMinutes > 0
+                ? enrollment.DurationMinutes
+                : (int?)null;
+
             var rawSlots = await _availability.GenerateBookableSlotsAsync(
                 enrollment.TeacherId,
                 d,
                 enrollment.InstrumentId,
                 null,
                 includeBooked: true,
-                ct);
+                ct,
+                sliceDuration);
 
             var validSlots = new List<WeeklySelectTimeSlotDto>();
             foreach (var slot in rawSlots)
@@ -179,8 +185,8 @@ public partial class SchedulingService
                 if (slot.IsBooked && existingSchedule is not null)
                 {
                     var isSameOwnSlot = existingSchedule.DayOfWeek == d.DayOfWeek
-                        && existingSchedule.StartTime < slot.EndTime
-                        && existingSchedule.EndTime > slot.StartTime;
+                                        && existingSchedule.StartTime < slot.EndTime
+                                        && existingSchedule.EndTime > slot.StartTime;
                     if (!isSameOwnSlot)
                         continue;
                 }
@@ -212,6 +218,17 @@ public partial class SchedulingService
                 validSlots));
         }
 
+        var totalAmount = enrollment.TotalAmount > 0
+            ? enrollment.TotalAmount
+            : enrollment.SessionFee * enrollment.TotalSessions;
+        var effectiveDur = enrollment.DurationMinutes > 0 ? enrollment.DurationMinutes : 20;
+        var planName = !string.IsNullOrWhiteSpace(enrollment.PlanNameSnapshot)
+            ? enrollment.PlanNameSnapshot
+            : $"{JalaliDateService.ToPersianDigits(effectiveDur)} دقیقه‌ای";
+        var paymentLabel = enrollment.PaymentType == EnrollmentPaymentType.Upfront
+            ? "پرداخت یکجا (تخفیف‌دار)"
+            : "پرداخت عادی";
+
         return new WeeklySelectTimeWeekResponseDto(
             true,
             true,
@@ -227,7 +244,13 @@ public partial class SchedulingService
             _jalali.FormatJalaliDate(weekStart.AddDays(-7), persianDigits: false),
             _jalali.FormatJalaliDate(weekStart.AddDays(7), persianDigits: false),
             weekStart > currentWeekStart,
-            days);
+            days,
+            planName,
+            effectiveDur,
+            enrollment.SessionFee,
+            paymentLabel,
+            totalAmount,
+            enrollment.PaidAmount);
     }
 
     public async Task<ServiceResult> RegisterStudentWeeklyScheduleAsync(
@@ -268,8 +291,11 @@ public partial class SchedulingService
         var previousIds = previousSchedules.Select(p => p.Id).ToHashSet();
 
         // Recompute real availability on startDate
+        var sliceDuration = enrollment.EnrollmentPlanId.HasValue && enrollment.DurationMinutes > 0
+            ? enrollment.DurationMinutes
+            : (int?)null;
         var rawSlots = await _availability.GenerateBookableSlotsAsync(
-            enrollment.TeacherId, startDate, enrollment.InstrumentId, null, includeBooked: true, ct);
+            enrollment.TeacherId, startDate, enrollment.InstrumentId, null, includeBooked: true, ct, sliceDuration);
 
         var targetSlot = rawSlots.FirstOrDefault(s => s.StartTime == startTime);
         if (targetSlot is null)
@@ -341,7 +367,8 @@ public partial class SchedulingService
             if (room is null)
                 return new ServiceResult(false, "اتاق انتخاب‌شده یافت نشد یا غیرفعال است.");
 
-            if (room.RoomInstruments.Count > 0 && !room.RoomInstruments.Any(ri => ri.InstrumentId == enrollment.InstrumentId))
+            if (room.RoomInstruments.Count > 0 &&
+                !room.RoomInstruments.Any(ri => ri.InstrumentId == enrollment.InstrumentId))
                 return new ServiceResult(false, $"اتاق «{room.Name}» با ساز انتخاب‌شده سازگار نیست.");
 
             var weeklyRoomCount = await _db.StudentWeeklySchedules.CountAsync(ws =>
@@ -387,8 +414,10 @@ public partial class SchedulingService
         if (tx is not null) await tx.CommitAsync(ct);
 
         var dayName = _jalali.GetPersianDayOfWeekName(startDate.DayOfWeek);
-        await _nav.LogAuditAsync(studentId, UserRole.Student, "RegisterWeeklySchedule", nameof(StudentWeeklySchedule), schedule.Id.ToString(),
-            $"Teacher={enrollment.TeacherId}, Day={startDate.DayOfWeek}, {startTime}-{endTime}, StartDate={startDate}", null, ct);
+        await _nav.LogAuditAsync(studentId, UserRole.Student, "RegisterWeeklySchedule", nameof(StudentWeeklySchedule),
+            schedule.Id.ToString(),
+            $"Teacher={enrollment.TeacherId}, Day={startDate.DayOfWeek}, {startTime}-{endTime}, StartDate={startDate}",
+            null, ct);
 
         await _nav.NotifyUserAsync(
             enrollment.TeacherId,
@@ -413,17 +442,22 @@ public partial class SchedulingService
             .Include(x => x.Enrollment)
             .FirstOrDefaultAsync(x => x.Id == weeklyScheduleId && x.IsActive, ct);
 
-        if (ws is null || ws.DayOfWeek != sessionDate.DayOfWeek || sessionDate < ws.StartDate || (ws.EndDate.HasValue && sessionDate > ws.EndDate.Value))
+        if (ws is null || ws.DayOfWeek != sessionDate.DayOfWeek || sessionDate < ws.StartDate ||
+            (ws.EndDate.HasValue && sessionDate > ws.EndDate.Value))
             return null;
 
         var existing = await _db.ClassSessions.FirstOrDefaultAsync(s =>
             (s.WeeklyScheduleId == ws.Id && s.SessionDate == sessionDate)
-            || (s.StudentId == ws.StudentId && s.TeacherId == ws.TeacherId && s.SessionDate == sessionDate && s.StartTime == ws.StartTime), ct);
+            || (s.StudentId == ws.StudentId && s.TeacherId == ws.TeacherId && s.SessionDate == sessionDate &&
+                s.StartTime == ws.StartTime), ct);
 
         if (existing is not null)
             return existing;
 
         var now = DateTimeOffset.UtcNow;
+        var resolvedFee = ws.Enrollment?.SessionFee > 0
+            ? ws.Enrollment.SessionFee
+            : await _pricing.GetFallbackSessionFeeAsync(ws.TeacherId, ct);
         var session = new ClassSession
         {
             TeacherId = ws.TeacherId,
@@ -440,7 +474,7 @@ public partial class SchedulingService
             SessionType = SessionType.Regular,
             BookingStatus = SessionBookingStatus.Booked,
             AttendanceStatus = AttendanceStatus.Pending,
-            SessionFee = ws.Enrollment?.SessionFee ?? 450000m,
+            SessionFee = resolvedFee,
             CreatedAt = now,
             UpdatedAt = now
         };
@@ -450,9 +484,11 @@ public partial class SchedulingService
         return session;
     }
 
-    private CalendarSessionDto MapProjectedWeeklyToDto(StudentWeeklySchedule ws, DateOnly date, int currentUserId, UserRole currentRole)
+    private CalendarSessionDto MapProjectedWeeklyToDto(StudentWeeklySchedule ws, DateOnly date, int currentUserId,
+        UserRole currentRole)
     {
-        var canManage = currentRole == UserRole.Admin || (currentRole == UserRole.Teacher && ws.TeacherId == currentUserId);
+        var canManage = currentRole == UserRole.Admin ||
+                        (currentRole == UserRole.Teacher && ws.TeacherId == currentUserId);
         return new CalendarSessionDto(
             EncodeProjectedSessionId(ws.Id, date),
             ws.TeacherId,
@@ -481,5 +517,411 @@ public partial class SchedulingService
             _jalali.FormatJalaliDateTime(ws.UpdatedAt),
             canManage,
             canManage);
+    }
+
+    private static readonly DayOfWeek[] InstituteWeekdays =
+    [
+        DayOfWeek.Saturday,
+        DayOfWeek.Sunday,
+        DayOfWeek.Monday,
+        DayOfWeek.Tuesday,
+        DayOfWeek.Wednesday,
+        DayOfWeek.Thursday
+    ];
+
+    public async Task<CalendarWeeklyBoardDto> GetWeeklyCalendarBoardAsync(
+        int currentUserId,
+        UserRole currentRole,
+        int? teacherId = null,
+        int? studentId = null,
+        int? instrumentId = null,
+        CancellationToken ct = default)
+    {
+        var availQuery = _db.TeacherAvailabilities
+            .AsNoTracking()
+            .Include(a => a.Teacher)
+            .Include(a => a.Room)
+            .Where(a => a.DayOfWeek != DayOfWeek.Friday && a.Teacher.IsActive);
+
+        availQuery = currentRole switch
+        {
+            UserRole.Admin => teacherId.HasValue ? availQuery.Where(a => a.TeacherId == teacherId.Value) : availQuery,
+            UserRole.Teacher => availQuery.Where(a => a.TeacherId == currentUserId),
+            UserRole.Student => availQuery.Where(a => a.IsActive),
+            _ => availQuery.Where(_ => false)
+        };
+
+        var availabilities = await availQuery
+            .OrderBy(a => a.StartTime)
+            .ThenBy(a => a.Teacher.FirstName)
+            .ThenBy(a => a.Teacher.LastName)
+            .ToListAsync(ct);
+
+        var wsQuery = _db.StudentWeeklySchedules
+            .AsNoTracking()
+            .Include(ws => ws.Teacher)
+            .Include(ws => ws.Student)
+            .Include(ws => ws.Instrument)
+            .Include(ws => ws.Room)
+            .Include(ws => ws.Enrollment)
+            .Where(ws => ws.IsActive
+                         && ws.DayOfWeek != DayOfWeek.Friday
+                         && ws.Student.IsActive
+                         && ws.Teacher.IsActive
+                         && (ws.Enrollment == null || ws.Enrollment.IsActive));
+
+        wsQuery = currentRole switch
+        {
+            UserRole.Admin => teacherId.HasValue ? wsQuery.Where(ws => ws.TeacherId == teacherId.Value) : wsQuery,
+            UserRole.Teacher => wsQuery.Where(ws => ws.TeacherId == currentUserId),
+            UserRole.Student => wsQuery.Where(ws => ws.StudentId == currentUserId),
+            _ => wsQuery.Where(_ => false)
+        };
+
+        if (studentId.HasValue && currentRole != UserRole.Student)
+            wsQuery = wsQuery.Where(ws => ws.StudentId == studentId.Value);
+
+        if (instrumentId.HasValue)
+            wsQuery = wsQuery.Where(ws => ws.InstrumentId == instrumentId.Value);
+
+        var schedules = await wsQuery
+            .OrderBy(ws => ws.StartTime)
+            .ToListAsync(ct);
+
+        var wsIds = schedules.Select(s => s.Id).ToList();
+        var latestStatuses = new Dictionary<int, AttendanceStatus>();
+        if (wsIds.Count > 0)
+        {
+            var recentSessions = await _db.ClassSessions
+                .AsNoTracking()
+                .Where(s => s.WeeklyScheduleId.HasValue && wsIds.Contains(s.WeeklyScheduleId.Value))
+                .OrderByDescending(s => s.SessionDate)
+                .ThenByDescending(s => s.UpdatedAt)
+                .Select(s => new { WeeklyScheduleId = s.WeeklyScheduleId!.Value, s.AttendanceStatus })
+                .ToListAsync(ct);
+
+            foreach (var item in recentSessions)
+            {
+                if (!latestStatuses.ContainsKey(item.WeeklyScheduleId))
+                    latestStatuses[item.WeeklyScheduleId] = item.AttendanceStatus;
+            }
+        }
+
+        var columns = new List<CalendarWeekdayColumnDto>(InstituteWeekdays.Length);
+
+        foreach (var dow in InstituteWeekdays)
+        {
+            var dayAvails = availabilities.Where(a => a.DayOfWeek == dow).ToList();
+            var dayLessons = schedules.Where(ws => ws.DayOfWeek == dow).ToList();
+
+            var lessonsByAvailId = new Dictionary<int, List<CalendarWeeklyLessonDto>>();
+            foreach (var av in dayAvails)
+                lessonsByAvailId[av.Id] = [];
+
+            var unmatched = new List<CalendarWeeklyLessonDto>();
+
+            foreach (var ws in dayLessons)
+            {
+                var attStatus = latestStatuses.GetValueOrDefault(ws.Id, AttendanceStatus.Pending);
+                var canManage = currentRole == UserRole.Admin ||
+                                (currentRole == UserRole.Teacher && ws.TeacherId == currentUserId);
+                var lessonDto = new CalendarWeeklyLessonDto(
+                    ws.Id,
+                    null,
+                    ws.TeacherAvailabilityId,
+                    ws.TeacherId,
+                    ws.Teacher.FullName,
+                    ws.StudentId,
+                    ws.Student.FullName,
+                    ws.InstrumentId,
+                    ws.Instrument.Name,
+                    ws.RoomId,
+                    ws.Room?.Name,
+                    ws.DayOfWeek,
+                    _jalali.GetPersianDayOfWeekName(ws.DayOfWeek),
+                    ws.StartTime,
+                    ws.EndTime,
+                    _jalali.FormatTime(ws.StartTime),
+                    _jalali.FormatTime(ws.EndTime),
+                    ws.DurationMinutes,
+                    PersianTextHelper.ToPersianDigits(ws.DurationMinutes),
+                    (int)attStatus,
+                    GetAttendanceStatusLabel(attStatus),
+                    canManage);
+
+                TeacherAvailability? parent = null;
+                if (lessonDto.TeacherAvailabilityId.HasValue)
+                {
+                    parent = dayAvails.FirstOrDefault(a =>
+                        a.Id == lessonDto.TeacherAvailabilityId.Value
+                        && a.StartTime <= lessonDto.StartTime
+                        && a.EndTime >= lessonDto.EndTime);
+                }
+
+                parent ??= dayAvails
+                    .Where(a => a.TeacherId == lessonDto.TeacherId && a.StartTime <= lessonDto.StartTime &&
+                                a.EndTime >= lessonDto.EndTime)
+                    .OrderByDescending(a => a.IsActive)
+                    .FirstOrDefault();
+
+                if (parent is not null)
+                    lessonsByAvailId[parent.Id].Add(lessonDto);
+                else
+                    unmatched.Add(lessonDto);
+            }
+
+            var blockDtos = new List<CalendarAvailabilityBlockDto>();
+            foreach (var av in dayAvails)
+            {
+                var blockLessons = lessonsByAvailId[av.Id].OrderBy(l => l.StartTime).ToList();
+                if (currentRole == UserRole.Student && blockLessons.Count == 0)
+                    continue;
+
+                var blockDur = (int)(av.EndTime.ToTimeSpan() - av.StartTime.ToTimeSpan()).TotalMinutes;
+                blockDtos.Add(new CalendarAvailabilityBlockDto(
+                    av.Id,
+                    av.TeacherId,
+                    av.Teacher.FullName,
+                    av.DayOfWeek,
+                    _jalali.GetPersianDayOfWeekName(av.DayOfWeek),
+                    av.StartTime,
+                    av.EndTime,
+                    _jalali.FormatTime(av.StartTime),
+                    _jalali.FormatTime(av.EndTime),
+                    blockDur,
+                    PersianTextHelper.ToPersianDigits(blockDur),
+                    av.RoomId,
+                    av.Room?.Name,
+                    av.IsActive,
+                    blockLessons));
+            }
+
+            columns.Add(new CalendarWeekdayColumnDto(
+                dow,
+                _jalali.GetPersianDayOfWeekName(dow),
+                blockDtos,
+                unmatched));
+        }
+
+        return new CalendarWeeklyBoardDto(true, columns);
+    }
+
+    public async Task<ServiceResult> MoveWeeklyScheduleAsync(
+        int actorUserId,
+        UserRole actorRole,
+        int weeklyScheduleId,
+        DayOfWeek targetDayOfWeek,
+        TimeOnly targetStartTime,
+        int? targetRoomId,
+        string? reason,
+        CancellationToken ct = default,
+        int? sessionId = null)
+    {
+        if (actorRole != UserRole.Admin && actorRole != UserRole.Teacher)
+            return new ServiceResult(false, "شما مجاز به جابه‌جایی برنامه هفتگی نیستید.");
+
+        if (targetDayOfWeek == DayOfWeek.Friday)
+            return new ServiceResult(false, "روز جمعه برای ثبت یا جابه‌جایی کلاس مجاز نیست.");
+
+        if (weeklyScheduleId <= 0 && sessionId.HasValue && sessionId.Value > 0)
+        {
+            var sess = await _db.ClassSessions
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.Id == sessionId.Value, ct);
+            if (sess is null)
+                return new ServiceResult(false, "جلسه مورد نظر یافت نشد.");
+
+            var todayIran = _jalali.TodayIran();
+            var weekStart = _jalali.GetStartOfPersianWeek(sess.SessionDate >= todayIran ? sess.SessionDate : todayIran);
+            var targetOffset = ((int)targetDayOfWeek + 1) % 7;
+            var targetDate = weekStart.AddDays(targetOffset);
+            if (targetDate < todayIran)
+                targetDate = targetDate.AddDays(7);
+
+            return await RescheduleSessionAsync(
+                actorUserId, actorRole, sessionId.Value, targetDate, targetStartTime, targetRoomId, reason,
+                requireTeacherAvailability: true, ct: ct);
+        }
+
+        await using var tx = _db.Database.IsRelational() && _db.Database.CurrentTransaction is null
+            ? await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct)
+            : null;
+
+        var ws = await _db.StudentWeeklySchedules
+            .Include(x => x.Enrollment)
+            .Include(x => x.Student)
+            .Include(x => x.Teacher)
+            .FirstOrDefaultAsync(x => x.Id == weeklyScheduleId && x.IsActive, ct);
+
+        if (ws is null)
+            return new ServiceResult(false, "برنامه هفتگی مورد نظر یافت نشد یا غیرفعال است.");
+
+        if (actorRole == UserRole.Teacher && ws.TeacherId != actorUserId)
+            return new ServiceResult(false, "شما فقط مجاز به جابه‌جایی برنامه‌های هنرجویان خودتان هستید.");
+
+        if (ws.Enrollment is not null && !ws.Enrollment.IsActive)
+            return new ServiceResult(false, "ثبت‌نام هنرجو غیرفعال است.");
+
+        var targetEndTime = targetStartTime.AddMinutes(ws.DurationMinutes);
+        if (targetEndTime <= targetStartTime)
+            return new ServiceResult(false, "ساعت انتخاب‌شده نامعتبر است و از نیمه‌شب عبور می‌کند.");
+
+        // 1. Validate destination falls within an active TeacherAvailability block of the same teacher
+        var candidateBlocks = await _db.TeacherAvailabilities
+            .AsNoTracking()
+            .Where(a => a.TeacherId == ws.TeacherId
+                        && a.DayOfWeek == targetDayOfWeek
+                        && a.IsActive
+                        && a.StartTime <= targetStartTime
+                        && a.EndTime >= targetEndTime)
+            .OrderBy(a => a.StartTime)
+            .ToListAsync(ct);
+
+        var matchingAvailability = targetRoomId.HasValue
+            ? candidateBlocks.FirstOrDefault(a => a.RoomId == targetRoomId.Value) ?? candidateBlocks.FirstOrDefault()
+            : candidateBlocks.FirstOrDefault();
+
+        if (matchingAvailability is null)
+            return new ServiceResult(false,
+                "زمان انتخاب‌شده در بازه حضور فعال استاد قرار ندارد یا مدت کلاس در این بازه جا نمی‌گیرد.");
+
+        var effectiveRoomId = targetRoomId ?? matchingAvailability.RoomId ?? ws.RoomId;
+        var today = _jalali.TodayIran();
+
+        // 2. Teacher recurring & future session conflict check
+        var teacherWeeklyConflict = await _db.StudentWeeklySchedules.AnyAsync(other =>
+            other.IsActive
+            && other.Id != ws.Id
+            && other.TeacherId == ws.TeacherId
+            && other.DayOfWeek == targetDayOfWeek
+            && other.StartTime < targetEndTime
+            && other.EndTime > targetStartTime, ct);
+
+        if (teacherWeeklyConflict)
+            return new ServiceResult(false, "استاد در این روز و ساعت کلاس هفتگی دیگری دارد.");
+
+        var teacherFutureSessions = await _db.ClassSessions
+            .AsNoTracking()
+            .Where(s => s.TeacherId == ws.TeacherId
+                        && s.WeeklyScheduleId != ws.Id
+                        && s.SessionDate >= today
+                        && s.BookingStatus == SessionBookingStatus.Booked
+                        && s.AttendanceStatus != AttendanceStatus.ClassCancelled
+                        && s.AttendanceStatus != AttendanceStatus.ClassHoliday
+                        && s.StartTime < targetEndTime
+                        && s.EndTime > targetStartTime)
+            .ToListAsync(ct);
+
+        if (teacherFutureSessions.Any(s => s.SessionDate.DayOfWeek == targetDayOfWeek))
+            return new ServiceResult(false, "استاد در این روز و ساعت جلسه ثبت‌شده دیگری دارد.");
+
+        // 3. Student recurring & future session conflict check
+        var studentWeeklyConflict = await _db.StudentWeeklySchedules.AnyAsync(other =>
+            other.IsActive
+            && other.Id != ws.Id
+            && other.StudentId == ws.StudentId
+            && other.DayOfWeek == targetDayOfWeek
+            && other.StartTime < targetEndTime
+            && other.EndTime > targetStartTime, ct);
+
+        if (studentWeeklyConflict)
+            return new ServiceResult(false, "هنرجو در این روز و ساعت برنامه هفتگی دیگری دارد.");
+
+        var studentFutureSessions = await _db.ClassSessions
+            .AsNoTracking()
+            .Where(s => s.StudentId == ws.StudentId
+                        && s.WeeklyScheduleId != ws.Id
+                        && s.SessionDate >= today
+                        && s.BookingStatus == SessionBookingStatus.Booked
+                        && s.AttendanceStatus != AttendanceStatus.ClassCancelled
+                        && s.AttendanceStatus != AttendanceStatus.ClassHoliday
+                        && s.StartTime < targetEndTime
+                        && s.EndTime > targetStartTime)
+            .ToListAsync(ct);
+
+        if (studentFutureSessions.Any(s => s.SessionDate.DayOfWeek == targetDayOfWeek))
+            return new ServiceResult(false, "هنرجو در این روز و ساعت کلاس هم‌زمان دیگری دارد.");
+
+        // 4. Room validation (existence, active, supported instrument, capacity)
+        if (effectiveRoomId.HasValue)
+        {
+            var room = await _db.Rooms.AsNoTracking()
+                .Include(r => r.RoomInstruments)
+                .FirstOrDefaultAsync(r => r.Id == effectiveRoomId.Value && r.IsActive, ct);
+
+            if (room is null)
+                return new ServiceResult(false, "اتاق انتخاب‌شده یافت نشد یا غیرفعال است.");
+
+            if (room.RoomInstruments.Count > 0 && !room.RoomInstruments.Any(ri => ri.InstrumentId == ws.InstrumentId))
+                return new ServiceResult(false, $"اتاق «{room.Name}» با ساز این کلاس سازگار نیست.");
+
+            var roomOccupancy = await _db.StudentWeeklySchedules.CountAsync(other =>
+                other.IsActive
+                && other.Id != ws.Id
+                && other.RoomId == room.Id
+                && other.DayOfWeek == targetDayOfWeek
+                && other.StartTime < targetEndTime
+                && other.EndTime > targetStartTime, ct);
+
+            if (roomOccupancy >= room.Capacity)
+                return new ServiceResult(false, $"ظرفیت اتاق «{room.Name}» در این روز و ساعت تکمیل است.");
+        }
+
+        var oldDayName = _jalali.GetPersianDayOfWeekName(ws.DayOfWeek);
+        var oldTime = _jalali.FormatTime(ws.StartTime);
+        var nowUtc = DateTimeOffset.UtcNow;
+
+        ws.DayOfWeek = targetDayOfWeek;
+        ws.StartTime = targetStartTime;
+        ws.EndTime = targetEndTime;
+        ws.RoomId = effectiveRoomId;
+        ws.TeacherAvailabilityId = matchingAvailability.Id;
+        ws.UpdatedAt = nowUtc;
+
+        // Propagate to future Pending materialized sessions linked to this weekly schedule
+        var futurePendingSessions = await _db.ClassSessions
+            .Where(s => s.WeeklyScheduleId == ws.Id
+                        && s.SessionDate >= today
+                        && s.AttendanceStatus == AttendanceStatus.Pending)
+            .ToListAsync(ct);
+
+        foreach (var sess in futurePendingSessions)
+        {
+            var weekStart = _jalali.GetStartOfPersianWeek(sess.SessionDate);
+            var targetOffset = ((int)targetDayOfWeek + 1) % 7;
+            var shiftedDate = weekStart.AddDays(targetOffset);
+            if (shiftedDate < today)
+                shiftedDate = shiftedDate.AddDays(7);
+
+            sess.SessionDate = shiftedDate;
+            sess.StartTime = targetStartTime;
+            sess.EndTime = targetEndTime;
+            sess.RoomId = effectiveRoomId;
+            sess.TeacherAvailabilityId = matchingAvailability.Id;
+            sess.UpdatedAt = nowUtc;
+        }
+
+        await _db.SaveChangesAsync(ct);
+        if (tx is not null) await tx.CommitAsync(ct);
+
+        var newDayName = _jalali.GetPersianDayOfWeekName(targetDayOfWeek);
+        var newTime = _jalali.FormatTime(targetStartTime);
+        var newEndTime = _jalali.FormatTime(targetEndTime);
+
+        await _nav.LogAuditAsync(actorUserId, actorRole, "MoveWeeklySchedule", nameof(StudentWeeklySchedule),
+            ws.Id.ToString(),
+            $"From {oldDayName} {oldTime} -> To {newDayName} {newTime}-{newEndTime}. Reason={reason}", null, ct);
+
+        await _nav.NotifyUserAsync(
+            ws.StudentId,
+            "تغییر برنامه هفتگی کلاس",
+            $"برنامه هفتگی کلاس شما از {oldDayName} ساعت {oldTime} به {newDayName} ساعت {newTime} تا {newEndTime} منتقل شد.",
+            "Scheduling",
+            "/Calendar",
+            ct);
+
+        return new ServiceResult(
+            true,
+            $"برنامه هفتگی {ws.Student.FullName} به {newDayName} ساعت {newTime} تا {newEndTime} منتقل شد.");
     }
 }

@@ -42,6 +42,16 @@
         <span class="hn-kpi-value" style="color:var(--hn-caramel);">@PersianTextHelper.ToPersianDigits(Model.TotalTeachersPayable.ToString("N0"))</span>
         <span class="hn-kpi-hint">تومان (پس از کسر واریزی‌های نقدی)</span>
     </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">کل شهریه ثبت‌نام‌ها</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.TotalEnrolledTuition.ToString("N0"))</span>
+        <span class="hn-kpi-hint">تخفیف یکجا: @PersianTextHelper.ToPersianDigits(Model.TotalDiscountsGranted.ToString("N0")) تومان</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">شهریه دریافت‌شده از هنرجویان</span>
+        <span class="hn-kpi-value" style="color:#1F5758;">@PersianTextHelper.ToPersianDigits(Model.TotalCollectedTuition.ToString("N0"))</span>
+        <span class="hn-kpi-hint">مانده طلب از هنرجویان: @PersianTextHelper.ToPersianDigits(Model.TotalStudentOutstandingBalance.ToString("N0")) تومان</span>
+    </div>
 </div>
 
 <section class="hn-card">
@@ -150,6 +160,94 @@
 </section>
 
 <section class="hn-card">
+    <div class="hn-card-head">
+        <h2 class="hn-card-title">تراز مالی و مانده حساب هنرجویان</h2>
+        <a asp-area="Admin" asp-controller="Students" asp-action="Index" class="hn-btn hn-btn-outline hn-btn-sm">مدیریت ثبت‌نام‌ها و ثبت پرداخت</a>
+    </div>
+    @if (!Model.StudentBalances.Any())
+    {
+        <div class="hn-empty">هنوز ثبت‌نامی برای محاسبه تراز هنرجویان وجود ندارد.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr>
+                        <th>هنرجو</th>
+                        <th>موبایل</th>
+                        <th>کل شهریه (تومان)</th>
+                        <th>تخفیف اعمال‌شده</th>
+                        <th>پرداخت‌شده (تومان)</th>
+                        <th>مانده بدهی (تومان)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var sb in Model.StudentBalances)
+                    {
+                        <tr>
+                            <td><strong>@sb.StudentName</strong></td>
+                            <td class="hn-ltr">@sb.StudentPhone</td>
+                            <td class="hn-ltr">@PersianTextHelper.ToPersianDigits(sb.TotalEnrolledAmount.ToString("N0"))</td>
+                            <td class="hn-ltr" style="color:#1F5758;">@PersianTextHelper.ToPersianDigits(sb.TotalDiscountAmount.ToString("N0"))</td>
+                            <td class="hn-ltr" style="color:#1F5758; font-weight:600;">@PersianTextHelper.ToPersianDigits(sb.TotalPaidAmount.ToString("N0"))</td>
+                            <td class="hn-ltr" style="font-weight:700; color:@(sb.RemainingBalance > 0 ? "var(--hn-caramel)" : "#1F5758");">
+                                @PersianTextHelper.ToPersianDigits(sb.RemainingBalance.ToString("N0"))
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="hn-card">
+    <div class="hn-card-head"><h2 class="hn-card-title">فاکتورها و سوابق پرداخت شهریه هنرجویان</h2></div>
+    @if (!Model.EnrollmentPayments.Any())
+    {
+        <div class="hn-empty">هنوز پرداخت شهریه‌ای ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr>
+                        <th>شماره فاکتور</th>
+                        <th>هنرجو</th>
+                        <th>استاد / ساز</th>
+                        <th>پلن و نوع پرداخت</th>
+                        <th>تعرفه جلسه × تعداد</th>
+                        <th>مبلغ پرداختی (تومان)</th>
+                        <th>روش پرداخت</th>
+                        <th>تاریخ ثبت</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.EnrollmentPayments)
+                    {
+                        <tr>
+                            <td class="hn-ltr"><strong>@p.InvoiceNumber</strong></td>
+                            <td>@p.StudentName</td>
+                            <td>@p.TeacherName <span style="font-size:0.75rem; color:var(--hn-text-muted);">(@p.InstrumentName)</span></td>
+                            <td>
+                                <div>@p.PlanName (@PersianTextHelper.ToPersianDigits(p.DurationMinutes) دقیقه)</div>
+                                <span class="hn-badge @(p.PaymentType == HamNavaMusic.Domain.Entities.EnrollmentPaymentType.Upfront ? "hn-badge--present" : "hn-badge--pending")">@p.PaymentTypeLabel</span>
+                            </td>
+                            <td class="hn-ltr">@PersianTextHelper.ToPersianDigits($"{p.PricePerSession:N0} × {p.SessionCount}")</td>
+                            <td class="hn-ltr" style="font-weight:700; color:#1F5758;">@PersianTextHelper.ToPersianDigits(p.Amount.ToString("N0"))</td>
+                            <td>@p.PaymentMethod</td>
+                            <td>@p.PaidAtJalali</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="hn-card">
     <div class="hn-card-head"><h2 class="hn-card-title">تراکنش‌های ثبت‌شده</h2></div>
     @if (!Model.Transactions.Any())
     {
@@ -185,6 +283,75 @@
                             </td>
                             <td>@t.Description</td>
                             <td>@t.CreatedAtJalali</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@{
+    var withdrawals = ViewBag.WithdrawalRequests as List<WithdrawalRequestItemDto> ?? [];
+}
+<section class="hn-card">
+    <div class="hn-card-head">
+        <h2 class="hn-card-title">درخواست‌های برداشت وجه اساتید و همکاران معرف</h2>
+    </div>
+    @if (!withdrawals.Any())
+    {
+        <div class="hn-empty">هنوز درخواست برداشتی ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr>
+                        <th>کاربر</th>
+                        <th>نقش</th>
+                        <th>مبلغ درخواستی</th>
+                        <th>کارت / شبا</th>
+                        <th>وضعیت</th>
+                        <th>تاریخ</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var w in withdrawals)
+                    {
+                        <tr>
+                            <td><strong>@w.UserName</strong></td>
+                            <td>@w.RoleDisplayName</td>
+                            <td class="hn-ltr" style="font-weight:700;">@PersianTextHelper.ToPersianDigits(w.RequestedAmount.ToString("N0")) تومان</td>
+                            <td class="hn-ltr" style="font-size:0.78rem;">
+                                @(w.BankCardNumber ?? "—")
+                                @if (!string.IsNullOrWhiteSpace(w.BankIban))
+                                {
+                                    <div>@w.BankIban</div>
+                                }
+                            </td>
+                            <td>
+                                <span class="hn-badge @(w.Status == HamNavaMusic.Domain.Entities.WithdrawalRequestStatus.Paid ? "hn-badge--present" : w.Status == HamNavaMusic.Domain.Entities.WithdrawalRequestStatus.Rejected ? "hn-badge--unauth-abs" : "hn-badge--pending")">
+                                    @w.StatusLabel
+                                </span>
+                                @if (!string.IsNullOrWhiteSpace(w.RejectionReason))
+                                {
+                                    <div style="font-size:0.74rem; color:#991B1B;">@w.RejectionReason</div>
+                                }
+                            </td>
+                            <td>@w.CreatedAtJalali</td>
+                            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                                @if (w.Status == HamNavaMusic.Domain.Entities.WithdrawalRequestStatus.Pending)
+                                {
+                                    <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-wd-action" data-id="@w.Id" data-action="approve">تأیید</button>
+                                }
+                                @if (w.Status is HamNavaMusic.Domain.Entities.WithdrawalRequestStatus.Pending or HamNavaMusic.Domain.Entities.WithdrawalRequestStatus.Approved)
+                                {
+                                    <button type="button" class="hn-btn hn-btn-primary hn-btn-sm js-wd-action" data-id="@w.Id" data-action="pay">ثبت واریز و تسویه</button>
+                                    <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-wd-action" data-id="@w.Id" data-action="reject">رد</button>
+                                }
+                            </td>
                         </tr>
                     }
                 </tbody>
@@ -279,6 +446,26 @@
                             setTimeout(() => location.reload(), 650);
                         }
                     });
+                });
+            });
+
+            document.querySelectorAll('.js-wd-action').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const action = btn.dataset.action;
+                    let notes = null;
+                    if (action === 'reject') {
+                        notes = prompt('لطفاً دلیل رد درخواست برداشت را وارد کنید:');
+                        if (!notes) return;
+                    } else if (action === 'pay') {
+                        notes = prompt('شماره پیگیری واریز (اختیاری):') || null;
+                    }
+                    const res = await D.postJson('/Admin/Finance/ProcessWithdrawal', {
+                        requestId: Number(btn.dataset.id),
+                        action,
+                        notes
+                    });
+                    D.showToast(res.message, res.success ? 'success' : 'error');
+                    if (res.success) setTimeout(() => location.reload(), 600);
                 });
             });
         })();

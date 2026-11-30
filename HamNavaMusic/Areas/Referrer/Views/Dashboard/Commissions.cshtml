@@ -11,9 +11,19 @@
 <div class="hn-page-head">
     <div>
         <div class="hn-breadcrumbs"><span>همکار معرف</span><span>/</span><span>پورسانت‌ها</span></div>
-        <h1 class="hn-page-title">جزئیات پورسانت جلسات</h1>
-        <p class="hn-page-subtitle">جمع کل پورسانت خالص: @PersianTextHelper.ToPersianDigits(Model.TotalCommissionEarned.ToString("N0")) تومان</p>
+        <h1 class="hn-page-title">جزئیات پورسانت و پاداش‌های معرفی</h1>
+        <p class="hn-page-subtitle">@Model.RewardPolicySummary</p>
     </div>
+    <div class="hn-actions-row">
+        <a asp-action="Wallet" class="hn-btn hn-btn-primary">کیف پول و برداشت وجه</a>
+    </div>
+</div>
+
+<div class="hn-grid-kpi">
+    <div class="hn-kpi-card"><span class="hn-kpi-label">کل پاداش محاسبه‌شده</span><span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.TotalCommissionEarned.ToString("N0"))</span><span class="hn-kpi-hint">تومان</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">تسویه‌شده</span><span class="hn-kpi-value" style="color:#1F5758;">@PersianTextHelper.ToPersianDigits(Model.TotalSettledPayouts.ToString("N0"))</span><span class="hn-kpi-hint">تومان</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">در انتظار اولین حضور</span><span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.RewardPendingCount)</span><span class="hn-kpi-hint">هنرجوی ثبت‌نام‌شده</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">موجودی قابل برداشت</span><span class="hn-kpi-value" style="color:var(--hn-caramel);">@PersianTextHelper.ToPersianDigits(Model.AvailableWalletBalance.ToString("N0"))</span><span class="hn-kpi-hint">تومان</span></div>
 </div>
 
 <section class="hn-card">

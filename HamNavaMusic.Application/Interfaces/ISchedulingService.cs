@@ -1,7 +1,6 @@
 using System.Data;
 using HamNavaMusic.Domain.Entities;
 using HamNavaMusic.Application.ViewModels;
-
 using HamNavaMusic.Application.Common;
 
 namespace HamNavaMusic.Application.Interfaces;
@@ -55,7 +54,12 @@ public record StudentBookingContextDto(
     int UsedAuthorizedAbsences,
     int MaxReschedules,
     int UsedReschedules,
-    List<CalendarSessionDto> UpcomingSessions);
+    List<CalendarSessionDto> UpcomingSessions,
+    string? PlanName = null,
+    int DurationMinutes = 20,
+    decimal SessionFee = 0m,
+    decimal TotalAmount = 0m,
+    decimal PaidAmount = 0m);
 
 public record ClassTimeBookingResult(
     bool Success,
@@ -128,10 +132,86 @@ public record WeeklySelectTimeWeekResponseDto(
     string PrevWeekJalali,
     string NextWeekJalali,
     bool CanGoPrevWeek,
-    List<WeeklySelectTimeDayDto> Days);
+    List<WeeklySelectTimeDayDto> Days,
+    string? PlanName = null,
+    int DurationMinutes = 20,
+    decimal SessionFee = 0m,
+    string? PaymentTypeLabel = null,
+    decimal TotalAmount = 0m,
+    decimal PaidAmount = 0m);
+
+public record CalendarWeeklyLessonDto(
+    int WeeklyScheduleId,
+    int? SessionId,
+    int? TeacherAvailabilityId,
+    int TeacherId,
+    string TeacherName,
+    int StudentId,
+    string StudentName,
+    int? InstrumentId,
+    string? InstrumentName,
+    int? RoomId,
+    string? RoomName,
+    DayOfWeek DayOfWeek,
+    string DayOfWeekName,
+    TimeOnly StartTime,
+    TimeOnly EndTime,
+    string StartTimeFa,
+    string EndTimeFa,
+    int DurationMinutes,
+    string DurationMinutesFa,
+    int LatestAttendanceStatus,
+    string LatestAttendanceStatusLabel,
+    bool CanManage);
+
+public record CalendarAvailabilityBlockDto(
+    int Id,
+    int TeacherId,
+    string TeacherName,
+    DayOfWeek DayOfWeek,
+    string DayOfWeekName,
+    TimeOnly StartTime,
+    TimeOnly EndTime,
+    string StartTimeFa,
+    string EndTimeFa,
+    int DurationMinutes,
+    string DurationMinutesFa,
+    int? RoomId,
+    string? RoomName,
+    bool IsActive,
+    List<CalendarWeeklyLessonDto> Lessons);
+
+public record CalendarWeekdayColumnDto(
+    DayOfWeek DayOfWeek,
+    string DayOfWeekName,
+    List<CalendarAvailabilityBlockDto> AvailabilityBlocks,
+    List<CalendarWeeklyLessonDto> UnmatchedLessons);
+
+public record CalendarWeeklyBoardDto(
+    bool Success,
+    List<CalendarWeekdayColumnDto> Days);
 
 public interface ISchedulingService
 {
+    Task<CalendarWeeklyBoardDto> GetWeeklyCalendarBoardAsync(
+        int currentUserId,
+        UserRole currentRole,
+        int? teacherId = null,
+        int? studentId = null,
+        int? instrumentId = null,
+        CancellationToken ct = default);
+
+    Task<ServiceResult> MoveWeeklyScheduleAsync(
+        int actorUserId,
+        UserRole actorRole,
+        int weeklyScheduleId,
+        DayOfWeek targetDayOfWeek,
+        TimeOnly targetStartTime,
+        int? targetRoomId,
+        string? reason,
+        CancellationToken ct = default,
+        int? sessionId = null);
+
     Task<List<CalendarSessionDto>> GetCalendarSessionsAsync(
         int currentUserId,
         UserRole currentRole,
@@ -144,8 +224,11 @@ public interface ISchedulingService
         SessionType? sessionType = null,
         CancellationToken ct = default);
 
-    Task<CalendarFilterOptionsDto> GetFilterOptionsAsync(int currentUserId, UserRole currentRole, CancellationToken ct = default);
-    Task<CalendarSessionDto?> GetSessionDetailsAsync(int sessionId, int currentUserId, UserRole currentRole, CancellationToken ct = default);
+    Task<CalendarFilterOptionsDto> GetFilterOptionsAsync(int currentUserId, UserRole currentRole,
+        CancellationToken ct = default);
+
+    Task<CalendarSessionDto?> GetSessionDetailsAsync(int sessionId, int currentUserId, UserRole currentRole,
+        CancellationToken ct = default);
 
     Task<ServiceResult> RescheduleSessionAsync(
         int actorUserId,

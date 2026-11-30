@@ -1,7 +1,6 @@
 using HamNavaMusic.Infrastructure.Persistence;
 using HamNavaMusic.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
-
 using HamNavaMusic.Application.Common;
 using HamNavaMusic.Application.Configuration;
 using HamNavaMusic.Application.Interfaces;
@@ -131,7 +130,8 @@ public class TeacherAvailabilityService(
         if (effectiveStart.HasValue && effectiveEnd.HasValue && effectiveStart > effectiveEnd)
             return new ServiceResult(false, "تاریخ شروع اعتبار نمی‌تواند بعد از تاریخ پایان باشد.");
 
-        var teacherExists = await _db.Users.AnyAsync(u => u.Id == teacherId && u.Role == UserRole.Teacher && u.IsActive, ct);
+        var teacherExists =
+            await _db.Users.AnyAsync(u => u.Id == teacherId && u.Role == UserRole.Teacher && u.IsActive, ct);
         if (!teacherExists)
             return new ServiceResult(false, "استاد انتخاب‌شده در سیستم یافت نشد یا غیرفعال است.");
 
@@ -152,7 +152,8 @@ public class TeacherAvailabilityService(
             && a.EndTime > startTime, ct);
 
         if (overlappingRule && isActive)
-            return new ServiceResult(false, "این بازه زمانی با یکی از زمان‌های فعال دیگر شما در همین روز هم‌پوشانی دارد.");
+            return new ServiceResult(false,
+                "این بازه زمانی با یکی از زمان‌های فعال دیگر شما در همین روز هم‌پوشانی دارد.");
 
         var now = DateTimeOffset.UtcNow;
         var today = _jalali.TodayIran();
@@ -182,7 +183,8 @@ public class TeacherAvailabilityService(
                 ct);
 
             if (bookedConflict)
-                return new ServiceResult(false, "این بازه دارای جلسات رزروشده برای هنرجویان است. ابتدا هنرجویان را از تقویم جابه‌جا کنید و سپس بازه را تغییر دهید.");
+                return new ServiceResult(false,
+                    "این بازه دارای جلسات رزروشده برای هنرجویان است. ابتدا هنرجویان را از تقویم جابه‌جا کنید و سپس بازه را تغییر دهید.");
 
             existing.DayOfWeek = dayOfWeek;
             existing.StartTime = startTime;
@@ -195,7 +197,9 @@ public class TeacherAvailabilityService(
             existing.UpdatedAt = now;
 
             await _db.SaveChangesAsync(ct);
-            await _nav.LogAuditAsync(actorUserId, actorRole, "UpdateTeacherAvailability", nameof(TeacherAvailability), existing.Id.ToString(), $"Teacher={teacherId}, Day={dayOfWeek}, {startTime}-{endTime}, Dur={durationMinutes}", null, ct);
+            await _nav.LogAuditAsync(actorUserId, actorRole, "UpdateTeacherAvailability", nameof(TeacherAvailability),
+                existing.Id.ToString(),
+                $"Teacher={teacherId}, Day={dayOfWeek}, {startTime}-{endTime}, Dur={durationMinutes}", null, ct);
             return new ServiceResult(true, "برنامه زمانی با موفقیت به‌روزرسانی شد.", existing.Id);
         }
 
@@ -215,11 +219,14 @@ public class TeacherAvailabilityService(
         };
         _db.TeacherAvailabilities.Add(entity);
         await _db.SaveChangesAsync(ct);
-        await _nav.LogAuditAsync(actorUserId, actorRole, "CreateTeacherAvailability", nameof(TeacherAvailability), entity.Id.ToString(), $"Teacher={teacherId}, Day={dayOfWeek}, {startTime}-{endTime}, Dur={durationMinutes}", null, ct);
+        await _nav.LogAuditAsync(actorUserId, actorRole, "CreateTeacherAvailability", nameof(TeacherAvailability),
+            entity.Id.ToString(), $"Teacher={teacherId}, Day={dayOfWeek}, {startTime}-{endTime}, Dur={durationMinutes}",
+            null, ct);
         return new ServiceResult(true, "زمان آزاد هفتگی با موفقیت ثبت شد.", entity.Id);
     }
 
-    public async Task<ServiceResult> ToggleRuleActiveAsync(int actorUserId, UserRole actorRole, int ruleId, CancellationToken ct = default)
+    public async Task<ServiceResult> ToggleRuleActiveAsync(int actorUserId, UserRole actorRole, int ruleId,
+        CancellationToken ct = default)
     {
         var rule = await _db.TeacherAvailabilities.FirstOrDefaultAsync(a => a.Id == ruleId, ct);
         if (rule is null)
@@ -231,9 +238,11 @@ public class TeacherAvailabilityService(
         if (rule.IsActive)
         {
             var today = _jalali.TodayIran();
-            var hasBooked = await HasAnyFutureBookedInWindowAsync(rule.TeacherId, rule.DayOfWeek, rule.StartTime, rule.EndTime, rule.EffectiveStartDate, rule.EffectiveEndDate, today, ct);
+            var hasBooked = await HasAnyFutureBookedInWindowAsync(rule.TeacherId, rule.DayOfWeek, rule.StartTime,
+                rule.EndTime, rule.EffectiveStartDate, rule.EffectiveEndDate, today, ct);
             if (hasBooked)
-                return new ServiceResult(false, "به دلیل وجود کلاس رزروشده در این بازه، امکان غیرفعال‌سازی مستقیم وجود ندارد. ابتدا هنرجو را جابه‌جا کنید.");
+                return new ServiceResult(false,
+                    "به دلیل وجود کلاس رزروشده در این بازه، امکان غیرفعال‌سازی مستقیم وجود ندارد. ابتدا هنرجو را جابه‌جا کنید.");
         }
 
         rule.IsActive = !rule.IsActive;
@@ -242,7 +251,8 @@ public class TeacherAvailabilityService(
         return new ServiceResult(true, rule.IsActive ? "برنامه زمانی فعال شد." : "برنامه زمانی غیرفعال شد.");
     }
 
-    public async Task<ServiceResult> DeleteRuleAsync(int actorUserId, UserRole actorRole, int ruleId, CancellationToken ct = default)
+    public async Task<ServiceResult> DeleteRuleAsync(int actorUserId, UserRole actorRole, int ruleId,
+        CancellationToken ct = default)
     {
         var rule = await _db.TeacherAvailabilities.FirstOrDefaultAsync(a => a.Id == ruleId, ct);
         if (rule is null)
@@ -252,13 +262,16 @@ public class TeacherAvailabilityService(
             return new ServiceResult(false, "دسترسی غیرمجاز برای حذف برنامه استاد دیگر.");
 
         var today = _jalali.TodayIran();
-        var hasBooked = await HasAnyFutureBookedInWindowAsync(rule.TeacherId, rule.DayOfWeek, rule.StartTime, rule.EndTime, rule.EffectiveStartDate, rule.EffectiveEndDate, today, ct);
+        var hasBooked = await HasAnyFutureBookedInWindowAsync(rule.TeacherId, rule.DayOfWeek, rule.StartTime,
+            rule.EndTime, rule.EffectiveStartDate, rule.EffectiveEndDate, today, ct);
         if (hasBooked)
-            return new ServiceResult(false, "این بازه زمانی دارای نوبت رزروشده برای هنرجو است و قابل حذف نیست. ابتدا جلسه هنرجو را به زمان دیگری منتقل کنید.");
+            return new ServiceResult(false,
+                "این بازه زمانی دارای نوبت رزروشده برای هنرجو است و قابل حذف نیست. ابتدا جلسه هنرجو را به زمان دیگری منتقل کنید.");
 
         _db.TeacherAvailabilities.Remove(rule);
         await _db.SaveChangesAsync(ct);
-        await _nav.LogAuditAsync(actorUserId, actorRole, "DeleteTeacherAvailability", nameof(TeacherAvailability), ruleId.ToString(), $"Teacher={rule.TeacherId}", null, ct);
+        await _nav.LogAuditAsync(actorUserId, actorRole, "DeleteTeacherAvailability", nameof(TeacherAvailability),
+            ruleId.ToString(), $"Teacher={rule.TeacherId}", null, ct);
         return new ServiceResult(true, "بازه زمانی با موفقیت حذف شد.");
     }
 
@@ -293,10 +306,12 @@ public class TeacherAvailabilityService(
                 .ToListAsync(ct);
 
             var hasCollision = bookedConflicts.Any(s =>
-                !startTime.HasValue || !endTime.HasValue || (s.StartTime < endTime.Value && s.EndTime > startTime.Value));
+                !startTime.HasValue || !endTime.HasValue ||
+                (s.StartTime < endTime.Value && s.EndTime > startTime.Value));
 
             if (hasCollision)
-                return new ServiceResult(false, "در تاریخ و ساعت انتخاب‌شده کلاس رزروشده وجود دارد. ابتدا هنرجو را جابه‌جا یا جلسه را مدیریت کنید.");
+                return new ServiceResult(false,
+                    "در تاریخ و ساعت انتخاب‌شده کلاس رزروشده وجود دارد. ابتدا هنرجو را جابه‌جا یا جلسه را مدیریت کنید.");
         }
 
         var ex = new TeacherAvailabilityException
@@ -315,7 +330,8 @@ public class TeacherAvailabilityService(
         return new ServiceResult(true, "استثنای تقویم با موفقیت ثبت شد.", ex.Id);
     }
 
-    public async Task<ServiceResult> DeleteExceptionAsync(int actorUserId, UserRole actorRole, int exceptionId, CancellationToken ct = default)
+    public async Task<ServiceResult> DeleteExceptionAsync(int actorUserId, UserRole actorRole, int exceptionId,
+        CancellationToken ct = default)
     {
         var ex = await _db.TeacherAvailabilityExceptions.FirstOrDefaultAsync(e => e.Id == exceptionId, ct);
         if (ex is null)
@@ -335,7 +351,8 @@ public class TeacherAvailabilityService(
         int? instrumentId = null,
         int? requiredDurationMinutes = null,
         bool includeBooked = false,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        int? sliceDurationMinutes = null)
     {
         var teacher = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == teacherId && u.IsActive, ct);
         if (teacher is null)
@@ -344,7 +361,7 @@ public class TeacherAvailabilityService(
         var rules = await _db.TeacherAvailabilities
             .AsNoTracking()
             .Include(a => a.Room)
-                .ThenInclude(r => r!.RoomInstruments)
+            .ThenInclude(r => r!.RoomInstruments)
             .Where(a => a.TeacherId == teacherId
                         && a.IsActive
                         && a.DayOfWeek == date.DayOfWeek
@@ -356,7 +373,7 @@ public class TeacherAvailabilityService(
         var exceptions = await _db.TeacherAvailabilityExceptions
             .AsNoTracking()
             .Include(e => e.Room)
-                .ThenInclude(r => r!.RoomInstruments)
+            .ThenInclude(r => r!.RoomInstruments)
             .Where(e => e.TeacherId == teacherId && e.ExceptionDate == date)
             .ToListAsync(ct);
 
@@ -367,11 +384,13 @@ public class TeacherAvailabilityService(
             && !e.EndTime.HasValue);
 
         var partialUnavailable = exceptions
-            .Where(e => e.ExceptionType == AvailabilityExceptionType.Unavailable && e.StartTime.HasValue && e.EndTime.HasValue)
+            .Where(e => e.ExceptionType == AvailabilityExceptionType.Unavailable && e.StartTime.HasValue &&
+                        e.EndTime.HasValue)
             .ToList();
 
         var customHours = exceptions
-            .Where(e => e.ExceptionType == AvailabilityExceptionType.CustomHours && e.StartTime.HasValue && e.EndTime.HasValue)
+            .Where(e => e.ExceptionType == AvailabilityExceptionType.CustomHours && e.StartTime.HasValue &&
+                        e.EndTime.HasValue)
             .ToList();
 
         var existingSessions = await _db.ClassSessions
@@ -419,7 +438,8 @@ public class TeacherAvailabilityService(
             else
             {
                 foreach (var rule in rules)
-                    windows.Add((rule.Id, rule.StartTime, rule.EndTime, rule.SessionDurationMinutes, rule.RoomId, rule.Room));
+                    windows.Add((rule.Id, rule.StartTime, rule.EndTime, rule.SessionDurationMinutes, rule.RoomId,
+                        rule.Room));
             }
         }
 
@@ -429,7 +449,7 @@ public class TeacherAvailabilityService(
 
         foreach (var win in windows)
         {
-            var slotDuration = win.Duration;
+            var slotDuration = sliceDurationMinutes is > 0 ? sliceDurationMinutes.Value : win.Duration;
             if (requiredDurationMinutes.HasValue && slotDuration != requiredDurationMinutes.Value)
                 continue;
 
@@ -438,10 +458,12 @@ public class TeacherAvailabilityService(
             {
                 var slotEnd = cursor.AddMinutes(slotDuration);
 
-                var blockedByPartial = partialUnavailable.Any(ex => cursor < ex.EndTime!.Value && slotEnd > ex.StartTime!.Value);
+                var blockedByPartial =
+                    partialUnavailable.Any(ex => cursor < ex.EndTime!.Value && slotEnd > ex.StartTime!.Value);
                 if (!blockedByPartial)
                 {
-                    var room = ResolveCompatibleRoom(win.Room, activeRooms, instrumentId, existingSessions, activeWeeklySchedules, cursor, slotEnd);
+                    var room = ResolveCompatibleRoom(win.Room, activeRooms, instrumentId, existingSessions,
+                        activeWeeklySchedules, cursor, slotEnd);
                     if (room is not null || !instrumentId.HasValue)
                     {
                         var teacherCollision = existingSessions.FirstOrDefault(s =>
@@ -450,11 +472,14 @@ public class TeacherAvailabilityService(
                         var weeklyCollision = activeWeeklySchedules.FirstOrDefault(ws =>
                             ws.TeacherId == teacherId && ws.StartTime < slotEnd && ws.EndTime > cursor);
 
-                        var isBooked = (teacherCollision is not null && teacherCollision.BookingStatus == SessionBookingStatus.Booked)
+                        var isBooked = (teacherCollision is not null &&
+                                        teacherCollision.BookingStatus == SessionBookingStatus.Booked)
                                        || weeklyCollision is not null;
 
                         if ((teacherCollision is null && weeklyCollision is null)
-                            || (teacherCollision is not null && teacherCollision.BookingStatus == SessionBookingStatus.Open && teacherCollision.StudentId is null && weeklyCollision is null)
+                            || (teacherCollision is not null &&
+                                teacherCollision.BookingStatus == SessionBookingStatus.Open &&
+                                teacherCollision.StudentId is null && weeklyCollision is null)
                             || (includeBooked && isBooked))
                         {
                             result.Add(new GeneratedSlotDto(
@@ -493,7 +518,8 @@ public class TeacherAvailabilityService(
         foreach (var open in openManualSessions)
         {
             var roomObj = activeRooms.FirstOrDefault(r => r.Id == open.RoomId);
-            if (instrumentId.HasValue && roomObj is not null && !IsRoomCompatibleWithInstrument(roomObj, instrumentId.Value))
+            if (instrumentId.HasValue && roomObj is not null &&
+                !IsRoomCompatibleWithInstrument(roomObj, instrumentId.Value))
                 continue;
 
             result.Add(new GeneratedSlotDto(
@@ -537,7 +563,7 @@ public class TeacherAvailabilityService(
         var rules = await _db.TeacherAvailabilities
             .AsNoTracking()
             .Include(a => a.Room)
-                .ThenInclude(r => r!.RoomInstruments)
+            .ThenInclude(r => r!.RoomInstruments)
             .Where(a => a.TeacherId == teacherId
                         && a.IsActive
                         && a.DayOfWeek == date.DayOfWeek
@@ -549,7 +575,7 @@ public class TeacherAvailabilityService(
         var exceptions = await _db.TeacherAvailabilityExceptions
             .AsNoTracking()
             .Include(e => e.Room)
-                .ThenInclude(r => r!.RoomInstruments)
+            .ThenInclude(r => r!.RoomInstruments)
             .Where(e => e.TeacherId == teacherId && e.ExceptionDate == date)
             .ToListAsync(ct);
 
@@ -559,11 +585,13 @@ public class TeacherAvailabilityService(
             && !e.EndTime.HasValue);
 
         var partialUnavailable = exceptions
-            .Where(e => e.ExceptionType == AvailabilityExceptionType.Unavailable && e.StartTime.HasValue && e.EndTime.HasValue)
+            .Where(e => e.ExceptionType == AvailabilityExceptionType.Unavailable && e.StartTime.HasValue &&
+                        e.EndTime.HasValue)
             .ToList();
 
         var customHours = exceptions
-            .Where(e => e.ExceptionType == AvailabilityExceptionType.CustomHours && e.StartTime.HasValue && e.EndTime.HasValue)
+            .Where(e => e.ExceptionType == AvailabilityExceptionType.CustomHours && e.StartTime.HasValue &&
+                        e.EndTime.HasValue)
             .ToList();
 
         var existingSessions = await _db.ClassSessions
@@ -616,16 +644,19 @@ public class TeacherAvailabilityService(
         foreach (var win in windows)
         {
             var cursor = win.Start;
-            while (cursor.AddMinutes(requiredDurationMinutes) <= win.End && cursor.AddMinutes(requiredDurationMinutes) > cursor)
+            while (cursor.AddMinutes(requiredDurationMinutes) <= win.End &&
+                   cursor.AddMinutes(requiredDurationMinutes) > cursor)
             {
                 var actualEnd = cursor.AddMinutes(requiredDurationMinutes);
                 if (actualEnd <= cursor)
                     break;
 
-                var blockedByPartial = partialUnavailable.Any(ex => cursor < ex.EndTime!.Value && actualEnd > ex.StartTime!.Value);
+                var blockedByPartial =
+                    partialUnavailable.Any(ex => cursor < ex.EndTime!.Value && actualEnd > ex.StartTime!.Value);
                 if (!blockedByPartial)
                 {
-                    var room = ResolveCompatibleRoom(win.Room, activeRooms, instrumentId, existingSessions, activeWeeklySchedules, cursor, actualEnd);
+                    var room = ResolveCompatibleRoom(win.Room, activeRooms, instrumentId, existingSessions,
+                        activeWeeklySchedules, cursor, actualEnd);
                     if (room is not null || !instrumentId.HasValue)
                     {
                         var teacherCollision = existingSessions.FirstOrDefault(s =>
@@ -634,7 +665,9 @@ public class TeacherAvailabilityService(
                         var weeklyCollision = activeWeeklySchedules.Any(ws =>
                             ws.TeacherId == teacherId && ws.StartTime < actualEnd && ws.EndTime > cursor);
 
-                        if (!weeklyCollision && (teacherCollision is null || (teacherCollision.BookingStatus == SessionBookingStatus.Open && teacherCollision.StudentId is null)))
+                        if (!weeklyCollision && (teacherCollision is null ||
+                                                 (teacherCollision.BookingStatus == SessionBookingStatus.Open &&
+                                                  teacherCollision.StudentId is null)))
                         {
                             result.Add(new GeneratedSlotDto(
                                 win.RuleId,
@@ -671,7 +704,8 @@ public class TeacherAvailabilityService(
         foreach (var open in openManualSessions)
         {
             var roomObj = activeRooms.FirstOrDefault(r => r.Id == open.RoomId);
-            if (instrumentId.HasValue && roomObj is not null && !IsRoomCompatibleWithInstrument(roomObj, instrumentId.Value))
+            if (instrumentId.HasValue && roomObj is not null &&
+                !IsRoomCompatibleWithInstrument(roomObj, instrumentId.Value))
                 continue;
 
             result.Add(new GeneratedSlotDto(
@@ -729,14 +763,16 @@ public class TeacherAvailabilityService(
             return false;
 
         var partialUnavailable = exceptions
-            .Where(e => e.ExceptionType == AvailabilityExceptionType.Unavailable && e.StartTime.HasValue && e.EndTime.HasValue)
+            .Where(e => e.ExceptionType == AvailabilityExceptionType.Unavailable && e.StartTime.HasValue &&
+                        e.EndTime.HasValue)
             .ToList();
 
         if (partialUnavailable.Any(ex => startTime < ex.EndTime!.Value && endTime > ex.StartTime!.Value))
             return false;
 
         var customHours = exceptions
-            .Where(e => e.ExceptionType == AvailabilityExceptionType.CustomHours && e.StartTime.HasValue && e.EndTime.HasValue)
+            .Where(e => e.ExceptionType == AvailabilityExceptionType.CustomHours && e.StartTime.HasValue &&
+                        e.EndTime.HasValue)
             .ToList();
 
         var fitsInWindow = customHours.Count > 0
@@ -771,7 +807,8 @@ public class TeacherAvailabilityService(
             if (!r.IsActive || r.Capacity < 1) return false;
             if (instrumentId.HasValue && !IsRoomCompatibleWithInstrument(r, instrumentId.Value)) return false;
             var occupiedCount = sameDateSessions.Count(s => s.RoomId == r.Id && s.StartTime < end && s.EndTime > start)
-                              + sameDayWeeklySchedules.Count(ws => ws.RoomId == r.Id && ws.StartTime < end && ws.EndTime > start);
+                                + sameDayWeeklySchedules.Count(ws =>
+                                    ws.RoomId == r.Id && ws.StartTime < end && ws.EndTime > start);
             return occupiedCount < r.Capacity;
         }
 

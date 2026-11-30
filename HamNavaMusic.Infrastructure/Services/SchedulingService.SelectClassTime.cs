@@ -4,19 +4,25 @@ using HamNavaMusic.Domain.Entities;
 using HamNavaMusic.Application.ViewModels;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-
 using HamNavaMusic.Application.Common;
 using HamNavaMusic.Application.Configuration;
 using HamNavaMusic.Application.Interfaces;
 using HamNavaMusic.Infrastructure.Persistence;
+
 namespace HamNavaMusic.Infrastructure.Services;
 
 public partial class SchedulingService
 {
     public const int StudentBookingSlotMinutes = 20;
     private const int MaxBookingMonthsAhead = 6;
+
     private const string ConcurrentConflictMessage =
         "متأسفانه این زمان توسط هنرجوی دیگری انتخاب شده است. لطفاً زمان دیگری را انتخاب کنید.";
+
+    private static int GetEffectiveBookingDurationMinutes(StudentEnrollment? enrollment)
+        => enrollment?.EnrollmentPlanId != null && enrollment.DurationMinutes > 0
+            ? enrollment.DurationMinutes
+            : StudentBookingSlotMinutes;
 
     private sealed record EffectiveAvailabilityWindow(
         int? TeacherAvailabilityId,
@@ -48,7 +54,8 @@ public partial class SchedulingService
 
         var targetYear = jalaliYear ?? todayJalali.Year;
         var targetMonth = jalaliMonth ?? todayJalali.Month;
-        (targetYear, targetMonth) = ClampTargetJalaliMonth(todayJalali.Year, todayJalali.Month, targetYear, targetMonth);
+        (targetYear, targetMonth) =
+            ClampTargetJalaliMonth(todayJalali.Year, todayJalali.Month, targetYear, targetMonth);
 
         var calendar = ctx.HasAssignedTeacher && ctx.ActiveEnrollment is not null
             ? await BuildCalendarMonthInternalAsync(
@@ -91,12 +98,14 @@ public partial class SchedulingService
 
         DateOnly? effectiveSelectedDate = null;
         if (selectedDate.HasValue
-            && calendar.Days.Any(d => d.IsCurrentMonth && d.IsSelectable && d.GregorianDateIso == selectedDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))
+            && calendar.Days.Any(d => d.IsCurrentMonth && d.IsSelectable && d.GregorianDateIso ==
+                selectedDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))
         {
             effectiveSelectedDate = selectedDate.Value;
         }
         else if (!string.IsNullOrEmpty(calendar.FirstAvailableDateIso)
-                 && DateOnly.TryParseExact(calendar.FirstAvailableDateIso, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var firstAvail))
+                 && DateOnly.TryParseExact(calendar.FirstAvailableDateIso, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                     DateTimeStyles.None, out var firstAvail))
         {
             effectiveSelectedDate = firstAvail;
         }
@@ -107,7 +116,8 @@ public partial class SchedulingService
         if (effectiveSelectedDate.HasValue && ctx.HasAssignedTeacher && ctx.ActiveEnrollment is not null)
         {
             foreach (var day in calendar.Days)
-                day.IsSelected = day.IsCurrentMonth && day.GregorianDateIso == effectiveSelectedDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                day.IsSelected = day.IsCurrentMonth && day.GregorianDateIso ==
+                    effectiveSelectedDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
             selectedDateLongFa = _jalali.ToJalali(effectiveSelectedDate.Value).LongFormattedPersian;
             selectedDaySlots = await ComputeSingleDaySlotsAsync(
@@ -118,7 +128,8 @@ public partial class SchedulingService
                 ct);
         }
 
-        var existingBooking = await GetExistingUpcomingBookingSummaryAsync(studentId, ctx.ActiveEnrollment?.Id, todayIran, ct);
+        var existingBooking =
+            await GetExistingUpcomingBookingSummaryAsync(studentId, ctx.ActiveEnrollment?.Id, todayIran, ct);
 
         return new SelectClassTimeViewModel
         {
@@ -131,7 +142,7 @@ public partial class SchedulingService
             InstrumentName = ctx.ActiveEnrollment?.Instrument.Name ?? ctx.FallbackInstrumentName,
             RemainingSessions = ctx.ActiveEnrollment?.RemainingSessions ?? 0,
             Enrollments = ctx.Enrollments,
-            SlotDurationMinutes = StudentBookingSlotMinutes,
+            SlotDurationMinutes = GetEffectiveBookingDurationMinutes(ctx.ActiveEnrollment),
             TodayDateIso = todayIran.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             TodayJalaliFa = todayJalali.LongFormattedPersian,
             CurrentJalaliYear = todayJalali.Year,
@@ -156,7 +167,8 @@ public partial class SchedulingService
         var todayIran = DateOnly.FromDateTime(nowIran.DateTime);
         var todayJalali = _jalali.ToJalali(todayIran);
 
-        var (clampedYear, clampedMonth) = ClampTargetJalaliMonth(todayJalali.Year, todayJalali.Month, jalaliYear, jalaliMonth);
+        var (clampedYear, clampedMonth) =
+            ClampTargetJalaliMonth(todayJalali.Year, todayJalali.Month, jalaliYear, jalaliMonth);
         var ctx = await ResolveStudentEnrollmentContextAsync(studentId, enrollmentId, ct);
 
         if (!ctx.HasAssignedTeacher || ctx.ActiveEnrollment is null)
@@ -239,13 +251,14 @@ public partial class SchedulingService
 
         if (!sessionDate.HasValue || !startTime.HasValue)
         {
-            return new ClassTimeBookingResult(false, false, "لطفاً ابتدا یک روز و یک بازه ۲۰ دقیقه‌ای آزاد را از تقویم انتخاب کنید.");
+            return new ClassTimeBookingResult(false, false,
+                "لطفاً ابتدا یک روز و یک بازه ۲۰ دقیقه‌ای آزاد را از تقویم انتخاب کنید.");
         }
 
         var targetDate = sessionDate.Value;
         var targetStart = startTime.Value;
-        var targetEnd = targetStart.AddMinutes(StudentBookingSlotMinutes);
-        if (targetEnd <= targetStart)
+        var initialEnd = targetStart.AddMinutes(StudentBookingSlotMinutes);
+        if (initialEnd <= targetStart)
         {
             return new ClassTimeBookingResult(false, false, "ساعت انتخاب‌شده معتبر نیست.");
         }
@@ -258,7 +271,8 @@ public partial class SchedulingService
 
             if (targetDate < todayIran || (targetDate == todayIran && targetStart <= currentTimeIran))
             {
-                return new ClassTimeBookingResult(false, false, "امکان رزرو زمان در گذشته وجود ندارد. لطفاً زمان دیگری انتخاب کنید.");
+                return new ClassTimeBookingResult(false, false,
+                    "امکان رزرو زمان در گذشته وجود ندارد. لطفاً زمان دیگری انتخاب کنید.");
             }
 
             await using var tx = _db.Database.IsRelational()
@@ -282,10 +296,19 @@ public partial class SchedulingService
                     return new ClassTimeBookingResult(false, false, "ثبت‌نام فعالی با مدرس برای حساب شما یافت نشد.");
                 }
 
+                var slotMinutes = GetEffectiveBookingDurationMinutes(enrollment);
+                var targetEnd = targetStart.AddMinutes(slotMinutes);
+                if (targetEnd <= targetStart)
+                {
+                    if (tx is not null) await tx.RollbackAsync(ct);
+                    return new ClassTimeBookingResult(false, false, "ساعت انتخاب‌شده معتبر نیست.");
+                }
+
                 if (enrollment.RemainingSessions <= 0)
                 {
                     if (tx is not null) await tx.RollbackAsync(ct);
-                    return new ClassTimeBookingResult(false, false, "تعداد جلسات باقی‌مانده در ثبت‌نام شما به پایان رسیده است.");
+                    return new ClassTimeBookingResult(false, false,
+                        "تعداد جلسات باقی‌مانده در ثبت‌نام شما به پایان رسیده است.");
                 }
 
                 var pendingBookedCount = await _db.ClassSessions.CountAsync(s =>
@@ -296,7 +319,8 @@ public partial class SchedulingService
                 if (pendingBookedCount >= enrollment.RemainingSessions)
                 {
                     if (tx is not null) await tx.RollbackAsync(ct);
-                    return new ClassTimeBookingResult(false, false, "تمامی جلسات باقی‌مانده ثبت‌نام فعلی شما قبلاً زمان‌بندی شده‌اند.");
+                    return new ClassTimeBookingResult(false, false,
+                        "تمامی جلسات باقی‌مانده ثبت‌نام فعلی شما قبلاً زمان‌بندی شده‌اند.");
                 }
 
                 // Recompute slots directly from DB inside the serializable transaction
@@ -308,7 +332,8 @@ public partial class SchedulingService
                 if (matchedSlot is null)
                 {
                     if (tx is not null) await tx.RollbackAsync(ct);
-                    return new ClassTimeBookingResult(false, false, "بازه انتخاب‌شده در ساعات آزاد اعلام‌شده مدرس وجود ندارد.");
+                    return new ClassTimeBookingResult(false, false,
+                        "بازه انتخاب‌شده در ساعات آزاد اعلام‌شده مدرس وجود ندارد.");
                 }
 
                 if (matchedSlot.Status == SlotSelectionStatus.SelectedByCurrentStudent)
@@ -332,7 +357,8 @@ public partial class SchedulingService
                 if (matchedSlot.Status == SlotSelectionStatus.StudentConflict)
                 {
                     if (tx is not null) await tx.RollbackAsync(ct);
-                    return new ClassTimeBookingResult(false, true, "شما در این تاریخ و ساعت کلاس دیگری دارید و امکان رزرو هم‌زمان وجود ندارد.");
+                    return new ClassTimeBookingResult(false, true,
+                        "شما در این تاریخ و ساعت کلاس دیگری دارید و امکان رزرو هم‌زمان وجود ندارد.");
                 }
 
                 // Explicit defensive overlap checks against committed sessions inside the transaction
@@ -363,7 +389,8 @@ public partial class SchedulingService
                 if (studentOverlap)
                 {
                     if (tx is not null) await tx.RollbackAsync(ct);
-                    return new ClassTimeBookingResult(false, true, "شما در این تاریخ و ساعت کلاس دیگری دارید و امکان رزرو هم‌زمان وجود ندارد.");
+                    return new ClassTimeBookingResult(false, true,
+                        "شما در این تاریخ و ساعت کلاس دیگری دارید و امکان رزرو هم‌زمان وجود ندارد.");
                 }
 
                 if (matchedSlot.RoomId.HasValue)
@@ -374,7 +401,8 @@ public partial class SchedulingService
                     if (room is null)
                     {
                         if (tx is not null) await tx.RollbackAsync(ct);
-                        return new ClassTimeBookingResult(false, false, "اتاق مرتبط با این زمان در حال حاضر فعال نیست.");
+                        return new ClassTimeBookingResult(false, false,
+                            "اتاق مرتبط با این زمان در حال حاضر فعال نیست.");
                     }
 
                     var roomOccupied = await _db.ClassSessions.CountAsync(s =>
@@ -429,7 +457,7 @@ public partial class SchedulingService
                         SessionDate = targetDate,
                         StartTime = targetStart,
                         EndTime = targetEnd,
-                        DurationMinutes = StudentBookingSlotMinutes,
+                        DurationMinutes = slotMinutes,
                         SessionType = SessionType.Regular,
                         BookingStatus = SessionBookingStatus.Booked,
                         AttendanceStatus = AttendanceStatus.Pending,
@@ -465,7 +493,8 @@ public partial class SchedulingService
                     Action = "SelectClassTimeBook",
                     EntityName = nameof(ClassSession),
                     EntityId = session.Id.ToString(CultureInfo.InvariantCulture),
-                    Details = $"Enrollment={enrollment.Id}, Teacher={enrollment.TeacherId}, Date={targetDate:yyyy-MM-dd}, {targetStart:HH\\:mm}-{targetEnd:HH\\:mm}",
+                    Details =
+                        $"Enrollment={enrollment.Id}, Teacher={enrollment.TeacherId}, Date={targetDate:yyyy-MM-dd}, {targetStart:HH\\:mm}-{targetEnd:HH\\:mm}",
                     CreatedAt = nowUtc
                 });
 
@@ -473,7 +502,8 @@ public partial class SchedulingService
                 {
                     UserId = enrollment.TeacherId,
                     Title = "رزرو زمان جدید کلاس",
-                    Message = $"هنرجو بازه {_jalali.FormatJalaliDate(targetDate)} ساعت {_jalali.FormatTime(targetStart)} تا {_jalali.FormatTime(targetEnd)} را انتخاب کرد.",
+                    Message =
+                        $"هنرجو بازه {_jalali.FormatJalaliDate(targetDate)} ساعت {_jalali.FormatTime(targetStart)} تا {_jalali.FormatTime(targetEnd)} را انتخاب کرد.",
                     Category = "Scheduling",
                     ActionUrl = "/Calendar",
                     IsRead = false,
@@ -483,8 +513,10 @@ public partial class SchedulingService
                 await _db.SaveChangesAsync(ct);
                 if (tx is not null) await tx.CommitAsync(ct);
 
-                var successMsg = $"زمان کلاس شما برای {_jalali.ToJalali(targetDate).LongFormattedPersian} ساعت {_jalali.FormatTime(targetStart)} تا {_jalali.FormatTime(targetEnd)} با موفقیت ثبت شد.";
-                return new ClassTimeBookingResult(true, false, successMsg, session.Id, targetDate, targetStart, targetEnd);
+                var successMsg =
+                    $"زمان کلاس شما برای {_jalali.ToJalali(targetDate).LongFormattedPersian} ساعت {_jalali.FormatTime(targetStart)} تا {_jalali.FormatTime(targetEnd)} با موفقیت ثبت شد.";
+                return new ClassTimeBookingResult(true, false, successMsg, session.Id, targetDate, targetStart,
+                    targetEnd);
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -492,7 +524,8 @@ public partial class SchedulingService
                 _db.ChangeTracker.Clear();
                 return new ClassTimeBookingResult(false, true, ConcurrentConflictMessage);
             }
-            catch (Exception ex) when (IsPostgresConflictOrSerializationError(ex, out var sqlState, out var constraintName))
+            catch (Exception ex) when (IsPostgresConflictOrSerializationError(ex, out var sqlState,
+                                           out var constraintName))
             {
                 if (tx is not null) await tx.RollbackAsync(ct);
                 _db.ChangeTracker.Clear();
@@ -501,9 +534,11 @@ public partial class SchedulingService
                     continue;
 
                 if (sqlState == PostgresErrorCodes.UniqueViolation
-                    && string.Equals(constraintName, "UX_ClassSessions_Student_ActiveSlot", StringComparison.OrdinalIgnoreCase))
+                    && string.Equals(constraintName, "UX_ClassSessions_Student_ActiveSlot",
+                        StringComparison.OrdinalIgnoreCase))
                 {
-                    return new ClassTimeBookingResult(false, true, "شما در این تاریخ و ساعت کلاس دیگری دارید و امکان رزرو هم‌زمان وجود ندارد.");
+                    return new ClassTimeBookingResult(false, true,
+                        "شما در این تاریخ و ساعت کلاس دیگری دارید و امکان رزرو هم‌زمان وجود ندارد.");
                 }
 
                 return new ClassTimeBookingResult(false, true, ConcurrentConflictMessage);
@@ -543,7 +578,8 @@ public partial class SchedulingService
                 RemainingSessions = e.RemainingSessions
             }).ToList();
 
-            return new ResolvedStudentEnrollmentContext(true, active, options, active.InstrumentId, active.Instrument.Name);
+            return new ResolvedStudentEnrollmentContext(true, active, options, active.InstrumentId,
+                active.Instrument.Name);
         }
 
         var studentInstrument = await _db.StudentInstruments
@@ -617,7 +653,9 @@ public partial class SchedulingService
             daySlots ??= [];
 
             var availableCount = daySlots.Count(s => s.Status == SlotSelectionStatus.Available);
-            var bookedCount = daySlots.Count(s => s.Status is SlotSelectionStatus.BookedByOther or SlotSelectionStatus.SelectedByCurrentStudent or SlotSelectionStatus.StudentConflict);
+            var bookedCount = daySlots.Count(s =>
+                s.Status is SlotSelectionStatus.BookedByOther or SlotSelectionStatus.SelectedByCurrentStudent
+                    or SlotSelectionStatus.StudentConflict);
             var hasStudentBooking = daySlots.Any(s => s.IsCurrentStudentBooking);
 
             CalendarDayStatus status;
@@ -775,7 +813,7 @@ public partial class SchedulingService
         var rules = await _db.TeacherAvailabilities
             .AsNoTracking()
             .Include(a => a.Room)
-                .ThenInclude(r => r!.RoomInstruments)
+            .ThenInclude(r => r!.RoomInstruments)
             .Where(a => a.TeacherId == teacherId && a.IsActive)
             .OrderBy(a => a.StartTime)
             .ToListAsync(ct);
@@ -783,7 +821,7 @@ public partial class SchedulingService
         var exceptions = await _db.TeacherAvailabilityExceptions
             .AsNoTracking()
             .Include(e => e.Room)
-                .ThenInclude(r => r!.RoomInstruments)
+            .ThenInclude(r => r!.RoomInstruments)
             .Where(e => e.TeacherId == teacherId && e.ExceptionDate >= startDate && e.ExceptionDate <= endDate)
             .ToListAsync(ct);
 
@@ -819,7 +857,9 @@ public partial class SchedulingService
             exceptionsByDate.TryGetValue(date, out var dayExceptions);
             dayExceptions ??= [];
 
-            if (dayExceptions.Any(e => e.ExceptionType == AvailabilityExceptionType.Unavailable && !e.StartTime.HasValue && !e.EndTime.HasValue))
+            if (dayExceptions.Any(e =>
+                    e.ExceptionType == AvailabilityExceptionType.Unavailable && !e.StartTime.HasValue &&
+                    !e.EndTime.HasValue))
             {
                 result[date] = [];
                 continue;
@@ -838,7 +878,8 @@ public partial class SchedulingService
             {
                 foreach (var ch in customHours)
                 {
-                    baseWindows.Add(new EffectiveAvailabilityWindow(null, ch.StartTime!.Value, ch.EndTime!.Value, ch.RoomId, ch.Room));
+                    baseWindows.Add(new EffectiveAvailabilityWindow(null, ch.StartTime!.Value, ch.EndTime!.Value,
+                        ch.RoomId, ch.Room));
                 }
             }
             else
@@ -849,7 +890,8 @@ public partial class SchedulingService
                              && (!r.EffectiveStartDate.HasValue || r.EffectiveStartDate.Value <= date)
                              && (!r.EffectiveEndDate.HasValue || r.EffectiveEndDate.Value >= date)))
                 {
-                    baseWindows.Add(new EffectiveAvailabilityWindow(rule.Id, rule.StartTime, rule.EndTime, rule.RoomId, rule.Room));
+                    baseWindows.Add(new EffectiveAvailabilityWindow(rule.Id, rule.StartTime, rule.EndTime, rule.RoomId,
+                        rule.Room));
                 }
             }
 
@@ -868,13 +910,14 @@ public partial class SchedulingService
 
             var daySlots = new List<TwentyMinuteSlotViewModel>();
             var seenStarts = new HashSet<TimeOnly>();
+            var slotMinutes = GetEffectiveBookingDurationMinutes(enrollment);
 
             foreach (var win in effectiveWindows)
             {
                 var cursor = win.StartTime;
                 while (true)
                 {
-                    var slotEnd = cursor.AddMinutes(StudentBookingSlotMinutes);
+                    var slotEnd = cursor.AddMinutes(slotMinutes);
                     if (slotEnd <= cursor || slotEnd > win.EndTime)
                         break;
 
@@ -909,12 +952,12 @@ public partial class SchedulingService
                 }
             }
 
-            // Include manually created 20-minute Open sessions on this date that fall outside recurring rules
+            // Include manually created Open sessions on this date that fall outside recurring rules
             var openManualSlots = dateSessions
                 .Where(s => s.TeacherId == teacherId
                             && s.BookingStatus == SessionBookingStatus.Open
                             && s.StudentId is null
-                            && s.DurationMinutes == StudentBookingSlotMinutes
+                            && s.DurationMinutes == slotMinutes
                             && (!s.InstrumentId.HasValue || s.InstrumentId.Value == instrumentId)
                             && (date > todayIran || s.StartTime > currentTimeIran)
                             && !seenStarts.Contains(s.StartTime))
@@ -969,7 +1012,8 @@ public partial class SchedulingService
             if (selectedRoom is null)
                 return null;
 
-            if (selectedRoom.RoomInstruments.Count > 0 && !selectedRoom.RoomInstruments.Any(ri => ri.InstrumentId == instrumentId))
+            if (selectedRoom.RoomInstruments.Count > 0 &&
+                !selectedRoom.RoomInstruments.Any(ri => ri.InstrumentId == instrumentId))
                 return null;
 
             var roomOccupied = dateSessions.Count(s =>
@@ -977,7 +1021,8 @@ public partial class SchedulingService
                 && s.BookingStatus == SessionBookingStatus.Booked
                 && s.StartTime < slotEnd
                 && s.EndTime > slotStart
-                && !(s.StudentId == studentId && s.TeacherId == teacherId && s.StartTime == slotStart && s.EndTime == slotEnd));
+                && !(s.StudentId == studentId && s.TeacherId == teacherId && s.StartTime == slotStart &&
+                     s.EndTime == slotEnd));
 
             if (roomOccupied >= selectedRoom.Capacity)
                 roomFull = true;
@@ -985,7 +1030,8 @@ public partial class SchedulingService
         else if (activeRooms.Count > 0)
         {
             var compatibleRooms = activeRooms
-                .Where(r => r.RoomInstruments.Count == 0 || r.RoomInstruments.Any(ri => ri.InstrumentId == instrumentId))
+                .Where(r => r.RoomInstruments.Count == 0 ||
+                            r.RoomInstruments.Any(ri => ri.InstrumentId == instrumentId))
                 .ToList();
 
             if (compatibleRooms.Count > 0)
@@ -1108,6 +1154,7 @@ public partial class SchedulingService
                 if (uEnd < win.EndTime)
                     next.Add(win with { StartTime = uEnd });
             }
+
             current = next;
         }
 
@@ -1142,7 +1189,8 @@ public partial class SchedulingService
         return $"{jalaliLong} — ساعت {_jalali.FormatTime(session.StartTime)} تا {_jalali.FormatTime(session.EndTime)}";
     }
 
-    private (int Year, int Month) ClampTargetJalaliMonth(int currentYear, int currentMonth, int requestedYear, int requestedMonth)
+    private (int Year, int Month) ClampTargetJalaliMonth(int currentYear, int currentMonth, int requestedYear,
+        int requestedMonth)
     {
         if (requestedMonth is < 1 or > 12 || requestedYear < 1300 || requestedYear > 1500)
             return (currentYear, currentMonth);
@@ -1157,7 +1205,8 @@ public partial class SchedulingService
         return (requestedYear, requestedMonth);
     }
 
-    private static bool IsPostgresConflictOrSerializationError(Exception ex, out string sqlState, out string? constraintName)
+    private static bool IsPostgresConflictOrSerializationError(Exception ex, out string sqlState,
+        out string? constraintName)
     {
         sqlState = string.Empty;
         constraintName = null;
@@ -1171,6 +1220,7 @@ public partial class SchedulingService
                 constraintName = pgEx.ConstraintName;
                 return pgEx.SqlState is PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.SerializationFailure;
             }
+
             cur = cur.InnerException;
         }
 

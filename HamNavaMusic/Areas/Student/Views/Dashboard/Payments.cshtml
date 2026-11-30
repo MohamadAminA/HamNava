@@ -1,0 +1,137 @@
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "پرداخت‌ها و سوابق مالی";
+    ViewData["SectionTitle"] = "سوابق مالی";
+    ViewData["ActiveMenu"] = "payments";
+
+    var overview = ViewBag.Overview as StudentOverviewDto;
+    var enrollments = ViewBag.MyEnrollments as List<AdminEnrollmentListItemDto> ?? [];
+    var payments = overview?.PaymentHistory ?? [];
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>پورتال هنرجو</span><span>/</span><span>پرداخت‌ها و سوابق مالی</span></div>
+        <h1 class="hn-page-title">وضعیت مالی، شهریه‌های معوق و فاکتورهای پرداخت</h1>
+        <p class="hn-page-subtitle">تمامی مبالغ، تخفیف‌ها و فاکتورها مستقیماً توسط سیستم مالی آموزشگاه محاسبه و ثبت می‌شوند</p>
+    </div>
+</div>
+
+<div class="hn-grid-kpi">
+    <div class="hn-kpi-card"><span class="hn-kpi-label">کل شهریه دوره‌ها</span><span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits((overview?.TotalTuitionAmount ?? 0m).ToString("N0"))</span><span class="hn-kpi-hint">تومان</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">مجموع پرداخت‌شده</span><span class="hn-kpi-value" style="color:#1F5758;">@PersianTextHelper.ToPersianDigits((overview?.TotalPaidAmount ?? 0m).ToString("N0"))</span><span class="hn-kpi-hint">تومان</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">مانده بدهی قابل پرداخت</span><span class="hn-kpi-value" style="color:var(--hn-caramel);">@PersianTextHelper.ToPersianDigits((overview?.TotalRemainingBalance ?? 0m).ToString("N0"))</span><span class="hn-kpi-hint">تومان</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">مجموع تخفیف‌های دریافت‌شده</span><span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits((overview?.TotalDiscountSaved ?? 0m).ToString("N0"))</span><span class="hn-kpi-hint">تومان</span></div>
+</div>
+
+<section class="hn-card">
+    <div class="hn-card-head"><h2 class="hn-card-title">دوره‌ها و وضعیت تسویه شهریه</h2></div>
+    @if (!enrollments.Any())
+    {
+        <div class="hn-empty">هنوز ثبت‌نامی برای شما ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead><tr><th>دوره و استاد</th><th>مبلغ کل</th><th>تخفیف</th><th>پرداخت‌شده</th><th>مانده</th><th>عملیات</th></tr></thead>
+                <tbody>
+                    @foreach (var e in enrollments)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@e.PlanName (@e.InstrumentName)</strong>
+                                <div style="font-size:0.75rem; color:var(--hn-text-muted);">استاد @e.TeacherName • @PersianTextHelper.ToPersianDigits(e.TotalSessions) جلسه</div>
+                            </td>
+                            <td class="hn-ltr">@PersianTextHelper.ToPersianDigits(e.TotalAmount.ToString("N0"))</td>
+                            <td class="hn-ltr" style="color:#1F5758;">@PersianTextHelper.ToPersianDigits(e.DiscountAmount.ToString("N0"))</td>
+                            <td class="hn-ltr">@PersianTextHelper.ToPersianDigits(e.PaidAmount.ToString("N0"))</td>
+                            <td class="hn-ltr" style="font-weight:700; color:@(e.RemainingBalance > 0 ? "var(--hn-caramel)" : "#1F5758");">@PersianTextHelper.ToPersianDigits(e.RemainingBalance.ToString("N0")) تومان</td>
+                            <td>
+                                @if (e.RemainingBalance > 0)
+                                {
+                                    <button type="button" class="hn-btn hn-btn-primary hn-btn-sm js-stu-pay" data-enrollment="@e.EnrollmentId" data-remaining="@e.RemainingBalance">پرداخت مانده</button>
+                                }
+                                else
+                                {
+                                    <span class="hn-badge hn-badge--present">تسویه‌شده</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="hn-card">
+    <div class="hn-card-head"><h2 class="hn-card-title">تاریخچه کامل فاکتورها و رسیدهای پرداخت</h2></div>
+    @if (!payments.Any())
+    {
+        <div class="hn-empty">هنوز پرداختی ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead><tr><th>شماره فاکتور</th><th>دوره / استاد</th><th>کد تخفیف</th><th>مبلغ پرداختی</th><th>روش و پیگیری</th><th>تاریخ</th></tr></thead>
+                <tbody>
+                    @foreach (var p in payments)
+                    {
+                        <tr>
+                            <td class="hn-ltr"><strong>@p.InvoiceNumber</strong></td>
+                            <td>
+                                <div>@p.PlanName (@p.InstrumentName)</div>
+                                <div style="font-size:0.74rem; color:var(--hn-text-muted);">استاد @p.TeacherName • @p.PaymentTypeLabel</div>
+                            </td>
+                            <td class="hn-ltr">@(p.AppliedDiscountCode ?? "—")</td>
+                            <td class="hn-ltr" style="color:#1F5758; font-weight:700;">@PersianTextHelper.ToPersianDigits(p.Amount.ToString("N0")) تومان</td>
+                            <td>
+                                <div>@p.PaymentMethod</div>
+                                @if (!string.IsNullOrWhiteSpace(p.ReferenceCode))
+                                {
+                                    <div class="hn-ltr" style="font-size:0.74rem;">پیگیری: @p.ReferenceCode</div>
+                                }
+                            </td>
+                            <td>@p.PaidAtJalali</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+<script>
+(() => {
+    const D = window.HamNavaDashboard;
+    document.querySelectorAll('.js-stu-pay').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const enrollmentId = Number(btn.dataset.enrollment);
+            const remaining = Number(btn.dataset.remaining || 0);
+            D.openModal('پرداخت مانده شهریه دوره', `
+                <div class="hn-field"><label class="hn-label">مبلغ پرداختی (حداکثر ${remaining.toLocaleString('fa-IR')} تومان)</label><input type="number" id="pay-amt" class="hn-input hn-ltr" min="1000" max="${remaining}" value="${Math.round(remaining)}" /></div>
+                <div class="hn-field" style="margin-top:10px;"><label class="hn-label">روش پرداخت</label><select id="pay-method" class="hn-select"><option value="پرداخت آنلاین">پرداخت آنلاین</option><option value="کارت به کارت">کارت به کارت</option></select></div>
+                <div class="hn-field" style="margin-top:10px;"><label class="hn-label">شماره پیگیری (اختیاری)</label><input id="pay-ref" class="hn-input hn-ltr" /></div>
+                <div style="margin-top:14px;"><button type="button" id="pay-go" class="hn-btn hn-btn-primary">ثبت پرداخت</button></div>
+            `);
+            document.getElementById('pay-go')?.addEventListener('click', async () => {
+                const res = await D.postJson('/Student/Dashboard/PayBalance', {
+                    enrollmentId,
+                    amount: Number(D.toEnglishDigits(document.getElementById('pay-amt').value || 0)),
+                    paymentMethod: document.getElementById('pay-method').value,
+                    referenceCode: document.getElementById('pay-ref').value || null,
+                    notes: 'پرداخت از صفحه سوابق مالی هنرجو'
+                });
+                D.showToast(res.message, res.success ? 'success' : 'error');
+                if (res.success) { D.closeModal(); setTimeout(() => location.reload(), 650); }
+            });
+        });
+    });
+})();
+</script>
+}

@@ -1,0 +1,68 @@
+@model List<HamNavaMusic.Domain.Entities.PublicContentItem>
+@{
+    ViewData["Title"] = "گالری تصاویر و ویدیوها | آکادمی موسیقی هم نوا";
+    var categories = ViewBag.Categories as List<string?> ?? [];
+    var selectedCategory = ViewBag.SelectedCategory as string;
+}
+
+@await Html.PartialAsync("_Header")
+
+<main style="padding:120px 0 64px; background:#F3E2D2; min-height:80vh;">
+    <div class="container">
+        <div class="section-heading-wrap" style="margin-bottom:14px;">
+            <span class="section-heading-line" aria-hidden="true"></span>
+            <h1 class="section-title">گالری آکادمی موسیقی هم نوا</h1>
+            <span class="section-heading-line section-heading-line--left" aria-hidden="true"></span>
+        </div>
+        <p class="section-subtitle" style="margin-bottom:24px;">تصاویر کلاس‌ها، اجراهای هنرجویی و لحظات آموزشی</p>
+
+        @if (categories.Any())
+        {
+            <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:28px;">
+                <a href="/Gallery" class="dark-pill-btn" style="padding:8px 18px; font-size:0.88rem; @(string.IsNullOrWhiteSpace(selectedCategory) ? "" : "opacity:0.7;")">همه</a>
+                @foreach (var cat in categories)
+                {
+                    <a href="/Gallery?category=@Uri.EscapeDataString(cat!)" class="dark-pill-btn" style="padding:8px 18px; font-size:0.88rem; @(string.Equals(selectedCategory, cat, StringComparison.OrdinalIgnoreCase) ? "" : "opacity:0.7;")">@cat</a>
+                }
+            </div>
+        }
+
+        @if (!Model.Any())
+        {
+            <div style="background:#FFF8F0; border-radius:18px; padding:32px; text-align:center; color:#5B4334;">
+                در حال حاضر محتوایی در این بخش منتشر نشده است.
+            </div>
+        }
+        else
+        {
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:20px;">
+                @foreach (var item in Model)
+                {
+                    <article style="background:#FFF9F2; border-radius:20px; overflow:hidden; border:1px solid rgba(61,31,13,0.12); display:flex; flex-direction:column;">
+                        @if (!string.IsNullOrWhiteSpace(item.VideoPath))
+                        {
+                            <video controls preload="metadata" poster="@item.ImagePath" style="width:100%; height:220px; object-fit:cover; background:#000;">
+                                <source src="@item.VideoPath" />
+                            </video>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(item.ImagePath))
+                        {
+                            <img src="@item.ImagePath" alt="@(item.AltText ?? item.Title)" style="width:100%; height:220px; object-fit:cover;" loading="lazy" />
+                        }
+                        <div style="padding:16px;">
+                            @if (!string.IsNullOrWhiteSpace(item.Category))
+                            {
+                                <span style="display:inline-block; font-size:0.75rem; background:#1F5758; color:#fff; padding:3px 10px; border-radius:999px; margin-bottom:8px;">@item.Category</span>
+                            }
+                            <h2 style="font-size:1.05rem; color:#3D1F0D; margin:0 0 6px;">@item.Title</h2>
+                            @if (!string.IsNullOrWhiteSpace(item.Description))
+                            {
+                                <p style="font-size:0.88rem; color:#5B4334; margin:0; line-height:1.7;">@item.Description</p>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</main>

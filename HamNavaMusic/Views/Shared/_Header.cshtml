@@ -36,6 +36,9 @@
                 <a href="@($"{prefix}#about")" class="nav-link" data-decorative="@decorativeAttr">درباره ما</a>
             </li>
             <li>
+                <a href="/Gallery" class="nav-link">گالری</a>
+            </li>
+            <li>
                 <a href="@($"{prefix}#contact")" class="nav-link" data-decorative="@decorativeAttr">تماس با ما</a>
             </li>
         </ul>
@@ -48,7 +51,9 @@
                     ? Url.Action("Index", "Dashboard", new { area = "Admin" })
                     : User.IsInRole("Teacher")
                         ? Url.Action("Index", "Dashboard", new { area = "Teacher" })
-                        : Url.Action("Index", "Dashboard", new { area = "Student" });
+                        : User.IsInRole("Referrer")
+                            ? Url.Action("Index", "Dashboard", new { area = "Referrer" })
+                            : Url.Action("Index", "Dashboard", new { area = "Student" });
                 <a href="@dashboardUrl" class="auth-pill auth-pill--user" title="ورود به داشبورد">
                     <span class="auth-pill-avatar" aria-hidden="true">
                         <svg viewBox="0 0 24 24">

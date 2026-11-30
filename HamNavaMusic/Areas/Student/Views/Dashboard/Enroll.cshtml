@@ -1,0 +1,501 @@
+@model HamNavaMusic.Application.ViewModels.StudentEnrollmentPageViewModel
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@using HamNavaMusic.Domain.Entities
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "ثبت‌نام و انتخاب پلن آموزشی";
+    ViewData["SectionTitle"] = "ثبت‌نام دوره";
+    ViewData["ActiveMenu"] = "enroll";
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>پورتال هنرجو</span><span>/</span><span>ثبت‌نام و انتخاب پلن</span></div>
+        <h1 class="hn-page-title">انتخاب استاد، پلن آموزشی و نحوه پرداخت</h1>
+        <p class="hn-page-subtitle">تمامی مبالغ به‌ازای <strong>هر جلسه</strong> است و جمع کل دوره دقیقاً بر اساس تعداد جلسات برنامه هفتگی شما در دوره انتخابی محاسبه می‌شود.</p>
+    </div>
+    <div class="hn-actions-row">
+        <a asp-area="Student" asp-controller="Dashboard" asp-action="SelectTime" class="hn-btn hn-btn-outline">انتخاب ساعت هفتگی کلاس</a>
+    </div>
+</div>
+
+@if (Model.CurrentEnrollment is not null)
+{
+    var cur = Model.CurrentEnrollment;
+    <div class="hn-alert hn-alert-warning" style="margin-bottom:18px;">
+        <strong>دوره فعال فعلی شما:</strong>
+        پلن «@cur.PlanName» (@PersianTextHelper.ToPersianDigits(cur.DurationMinutes) دقیقه) با استاد <strong>@cur.TeacherName</strong> (ساز @cur.InstrumentName) —
+        شهریه هر جلسه: <strong>@PersianTextHelper.ToPersianDigits(cur.SessionFee.ToString("N0")) تومان</strong> —
+        جلسات باقی‌مانده: <strong>@PersianTextHelper.ToPersianDigits(cur.RemainingSessions)</strong>.
+        در صورت ثبت دوره جدید، دوره جدید جایگزین دوره فعال قبلی خواهد شد.
+    </div>
+}
+
+<div class="hn-grid-2">
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">۱. انتخاب استاد، ساز و پلن آموزشی</h2></div>
+
+        <div class="hn-form-grid">
+            <div class="hn-field">
+                <label class="hn-label" for="stu-teacher-id">استاد</label>
+                <select id="stu-teacher-id" class="hn-select">
+                    @foreach (var t in Model.Teachers)
+                    {
+                        <option value="@t.Id" selected="@(Model.SelectedTeacherId == t.Id ? "selected" : null)">@t.FullName</option>
+                    }
+                </select>
+            </div>
+            <div class="hn-field">
+                <label class="hn-label" for="stu-instrument-id">ساز</label>
+                <select id="stu-instrument-id" class="hn-select">
+                    @foreach (var inst in Model.Instruments)
+                    {
+                        <option value="@inst.Id" selected="@(Model.SelectedInstrumentId == inst.Id ? "selected" : null)">@inst.Name</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="hn-field" style="margin-top:16px;">
+            <label class="hn-label">۲. پلن‌های فعال (تعرفه‌ها متناسب با استاد انتخاب‌شده به‌روزرسانی می‌شوند)</label>
+            <div id="stu-plans-container" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px;">
+                @if (!Model.InitialPlans.Any())
+                {
+                    <div class="hn-empty" style="grid-column:1/-1;">در حال حاضر پلن فعالی در سیستم ثبت نشده است.</div>
+                }
+                else
+                {
+                    var defaultSelectedPlanId = Model.SelectedPlanId.HasValue && Model.InitialPlans.Any(x => x.PlanId == Model.SelectedPlanId.Value)
+                        ? Model.SelectedPlanId.Value
+                        : Model.InitialPlans[0].PlanId;
+                    foreach (var p in Model.InitialPlans)
+                    {
+                        var isFirst = p.PlanId == defaultSelectedPlanId;
+                        <label class="hn-slot-card @(isFirst ? "is-selected" : null)" style="display:flex; flex-direction:column; gap:6px; text-align:right;">
+                            <input type="radio" name="stu-plan-id" value="@p.PlanId" @(isFirst ? "checked" : null) style="display:none;" />
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                                <strong style="color:var(--hn-espresso);">@p.PlanName</strong>
+                                @if (p.HasTeacherOverride)
+                                {
+                                    <span class="hn-badge hn-badge--auth-abs">تعرفه اختصاصی استاد</span>
+                                }
+                            </div>
+                            <div style="font-size:0.82rem; color:var(--hn-text-muted);">
+                                مدت هر جلسه: <strong>@PersianTextHelper.ToPersianDigits(p.DurationMinutes) دقیقه</strong>
+                            </div>
+                            <div style="font-size:0.84rem;">
+                                عادی هر جلسه: <strong>@PersianTextHelper.ToPersianDigits(p.StandardPricePerSession.ToString("N0")) تومان</strong>
+                            </div>
+                            <div style="font-size:0.84rem; color:#1F5758;">
+                                یکجا (@PersianTextHelper.ToPersianDigits(p.UpfrontPaymentPeriodMonths) ماهه) هر جلسه:
+                                <strong>@PersianTextHelper.ToPersianDigits(p.DiscountedPricePerSession.ToString("N0")) تومان</strong>
+                            </div>
+                        </label>
+                    }
+                }
+            </div>
+        </div>
+
+        <div class="hn-form-grid" style="margin-top:16px;">
+            <div class="hn-field">
+                <label class="hn-label" for="stu-payment-type">۳. نحوه پرداخت</label>
+                <select id="stu-payment-type" class="hn-select">
+                    <option value="1" selected="@(Model.SelectedPaymentType != 2 ? "selected" : null)">پرداخت عادی (شهریه استاندارد هر جلسه)</option>
+                    <option value="2" selected="@(Model.SelectedPaymentType == 2 ? "selected" : null)">پرداخت یکجا دوره‌ای (با تخفیف هر جلسه)</option>
+                </select>
+            </div>
+            <div class="hn-field" id="stu-standard-months-wrap">
+                <label class="hn-label" for="stu-period-months">مدت دوره عادی (ماه)</label>
+                <input type="number" id="stu-period-months" class="hn-input hn-ltr" value="1" min="1" max="36" />
+            </div>
+            <div class="hn-field">
+                <label class="hn-label" for="stu-start-jalali">تاریخ شروع دوره (جلالی)</label>
+                <input type="text" id="stu-start-jalali" class="hn-input hn-ltr" value="@Model.TodayJalali" required />
+            </div>
+        </div>
+
+        <div class="hn-field" style="margin-top:14px;">
+            <label class="hn-label">۴. روز(های) کلاس هفتگی (برای شمارش دقیق جلسات در دوره)</label>
+            <div id="stu-weekdays-wrap" style="display:flex; flex-wrap:wrap; gap:10px; padding:10px; border-radius:10px; border:1px solid var(--hn-border); background:var(--hn-surface-muted);">
+                <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                    <input type="checkbox" class="stu-weekday-cb" value="6" checked /> <span>شنبه</span>
+                </label>
+                <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                    <input type="checkbox" class="stu-weekday-cb" value="0" /> <span>یکشنبه</span>
+                </label>
+                <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                    <input type="checkbox" class="stu-weekday-cb" value="1" /> <span>دوشنبه</span>
+                </label>
+                <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                    <input type="checkbox" class="stu-weekday-cb" value="2" /> <span>سه‌شنبه</span>
+                </label>
+                <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                    <input type="checkbox" class="stu-weekday-cb" value="3" /> <span>چهارشنبه</span>
+                </label>
+                <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                    <input type="checkbox" class="stu-weekday-cb" value="4" /> <span>پنج‌شنبه</span>
+                </label>
+            </div>
+            <span id="stu-teacher-days-hint" style="font-size:0.76rem; color:var(--hn-text-muted); margin-top:4px;"></span>
+        </div>
+    </section>
+
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">۵. پیش‌فاکتور و جزئیات محاسبه مبلغ نهایی</h2></div>
+
+        @if (ViewBag.BirthdayDiscount is DiscountCodeItemDto bdayCode)
+        {
+            <div style="padding:12px 14px; border-radius:12px; border:1px solid #C28B4E; background:#FFF8EB; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div style="font-size:0.84rem;">
+                    <strong>تولدت مبارک! هدیه اختصاصی هم‌نوا برای شما فعال است:</strong>
+                    <div>کد: <strong class="hn-ltr">@bdayCode.Code</strong> (معتبر تا @bdayCode.ValidToJalali)</div>
+                </div>
+                <button type="button" id="stu-apply-bday" class="hn-btn hn-btn-warm hn-btn-sm" data-code="@bdayCode.Code">اعمال تخفیف تولد</button>
+            </div>
+        }
+
+        <div style="display:flex; gap:8px; margin-bottom:14px; align-items:end;">
+            <div class="hn-field" style="flex:1;">
+                <label class="hn-label" for="stu-discount-code">کد تخفیف (اختیاری)</label>
+                <input type="text" id="stu-discount-code" class="hn-input hn-ltr" placeholder="کد تخفیف یا هدیه تولد را وارد کنید" maxlength="32" />
+            </div>
+            <button type="button" id="stu-apply-discount" class="hn-btn hn-btn-outline">اعمال کد</button>
+        </div>
+        <div id="stu-discount-msg" style="font-size:0.8rem; margin-bottom:10px;"></div>
+
+        <div id="stu-quote-summary" style="padding:16px; border-radius:12px; border:1px solid var(--hn-border-strong); background:var(--hn-surface-muted); margin-bottom:16px;">
+            در حال دریافت محاسبه از سرور...
+        </div>
+
+        <div style="padding:12px; border-radius:10px; border:1px solid var(--hn-border); margin-bottom:14px;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.86rem;">
+                <input type="checkbox" id="stu-pay-now" />
+                <span>ثبت پرداخت کامل مبلغ دوره هم‌زمان با ثبت‌نام</span>
+            </label>
+            <div id="stu-pay-details" style="display:none; margin-top:10px;" class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label">روش پرداخت</label>
+                    <select id="stu-pay-method" class="hn-select">
+                        <option value="پرداخت آنلاین">پرداخت آنلاین</option>
+                        <option value="کارت به کارت">کارت به کارت</option>
+                    </select>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">شماره پیگیری (اختیاری)</label>
+                    <input type="text" id="stu-pay-ref" class="hn-input hn-ltr" maxlength="100" />
+                </div>
+            </div>
+        </div>
+
+        <button type="button" id="stu-enroll-submit" class="hn-btn hn-btn-primary" style="width:100%;">
+            تأیید و ثبت دوره آموزشی
+        </button>
+    </section>
+</div>
+
+<script type="application/json" id="stu-all-instruments">
+    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Instruments.Select(i => new { i.Id, i.Name })))
+</script>
+
+@section Scripts {
+    <script>
+        (() => {
+            const D = window.HamNavaDashboard;
+            const teacherSel = document.getElementById('stu-teacher-id');
+            const instrumentSel = document.getElementById('stu-instrument-id');
+            const plansContainer = document.getElementById('stu-plans-container');
+            const payTypeSel = document.getElementById('stu-payment-type');
+            const monthsWrap = document.getElementById('stu-standard-months-wrap');
+            const monthsInput = document.getElementById('stu-period-months');
+            const startInput = document.getElementById('stu-start-jalali');
+            const quoteSummary = document.getElementById('stu-quote-summary');
+            const daysHint = document.getElementById('stu-teacher-days-hint');
+            const payNowCb = document.getElementById('stu-pay-now');
+            const payDetails = document.getElementById('stu-pay-details');
+            const submitBtn = document.getElementById('stu-enroll-submit');
+            const dayBoxes = document.querySelectorAll('.stu-weekday-cb');
+
+            const allInstruments = JSON.parse(document.getElementById('stu-all-instruments')?.textContent || '[]');
+            const DAY_NAMES = { 6: 'شنبه', 0: 'یکشنبه', 1: 'دوشنبه', 2: 'سه‌شنبه', 3: 'چهارشنبه', 4: 'پنج‌شنبه', 5: 'جمعه' };
+
+            let selectedPlanId = Number(document.querySelector('input[name="stu-plan-id"]:checked')?.value || 0);
+            let appliedDiscount = null;
+            let lastBaseTotal = 0;
+
+            // Preserve pricing selection made on homepage across login/registration if query params weren't carried
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const savedRaw = sessionStorage.getItem('hamnava_selected_plan');
+                if (savedRaw) {
+                    const saved = JSON.parse(savedRaw);
+                    if (!urlParams.has('paymentType') && (saved?.paymentType === 1 || saved?.paymentType === 2) && payTypeSel) {
+                        payTypeSel.value = String(saved.paymentType);
+                    }
+                    if (!urlParams.has('planId') && saved?.planId) {
+                        selectedPlanId = Number(saved.planId);
+                    }
+                    if (!urlParams.has('teacherId') && saved?.teacherId && teacherSel && teacherSel.querySelector(`option[value="${saved.teacherId}"]`)) {
+                        teacherSel.value = String(saved.teacherId);
+                    }
+                    sessionStorage.removeItem('hamnava_selected_plan');
+                }
+            } catch { /* ignore storage errors */ }
+
+            function bindPlanCardClicks() {
+                plansContainer?.querySelectorAll('.hn-slot-card').forEach((card) => {
+                    card.addEventListener('click', () => {
+                        plansContainer.querySelectorAll('.hn-slot-card').forEach((c) => c.classList.remove('is-selected'));
+                        card.classList.add('is-selected');
+                        const radio = card.querySelector('input[name="stu-plan-id"]');
+                        if (radio) {
+                            radio.checked = true;
+                            selectedPlanId = Number(radio.value);
+                        }
+                        refreshQuote();
+                    });
+                });
+            }
+
+            function renderPlans(plans) {
+                if (!plansContainer) return;
+                if (!plans || plans.length === 0) {
+                    plansContainer.innerHTML = '<div class="hn-empty" style="grid-column:1/-1;">هیچ پلن فعالی در سیستم موجود نیست.</div>';
+                    selectedPlanId = 0;
+                    return;
+                }
+
+                if (!plans.some((p) => p.planId === selectedPlanId)) {
+                    selectedPlanId = plans[0].planId;
+                }
+
+                plansContainer.innerHTML = plans.map((p) => {
+                    const isSel = p.planId === selectedPlanId;
+                    return `
+                        <label class="hn-slot-card ${isSel ? 'is-selected' : ''}" style="display:flex; flex-direction:column; gap:6px; text-align:right;">
+                            <input type="radio" name="stu-plan-id" value="${p.planId}" ${isSel ? 'checked' : ''} style="display:none;" />
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                                <strong style="color:var(--hn-espresso);">${p.planName}</strong>
+                                ${p.hasTeacherOverride ? '<span class="hn-badge hn-badge--auth-abs">تعرفه اختصاصی استاد</span>' : ''}
+                            </div>
+                            <div style="font-size:0.82rem; color:var(--hn-text-muted);">
+                                مدت هر جلسه: <strong>${D.toPersianDigits(p.durationMinutes)} دقیقه</strong>
+                            </div>
+                            <div style="font-size:0.84rem;">
+                                عادی هر جلسه: <strong>${Number(p.standardPricePerSession).toLocaleString('fa-IR')} تومان</strong>
+                            </div>
+                            <div style="font-size:0.84rem; color:#1F5758;">
+                                یکجا (${D.toPersianDigits(p.upfrontPaymentPeriodMonths)} ماهه) هر جلسه:
+                                <strong>${Number(p.discountedPricePerSession).toLocaleString('fa-IR')} تومان</strong>
+                            </div>
+                        </label>
+                    `;
+                }).join('');
+
+                bindPlanCardClicks();
+            }
+
+            async function loadTeacherContext() {
+                const teacherId = Number(teacherSel?.value || 0);
+                const res = await fetch(`/Student/Dashboard/GetTeacherPlans?teacherId=${teacherId}`);
+                const data = await res.json().catch(() => null);
+                if (!res.ok || !data?.success) return;
+
+                renderPlans(data.plans || []);
+
+                const allowedIds = data.instrumentIds || [];
+                const filteredInst = allowedIds.length > 0
+                    ? allInstruments.filter((i) => allowedIds.includes(i.Id))
+                    : allInstruments;
+                const prevInst = instrumentSel.value;
+                instrumentSel.innerHTML = filteredInst.map((i) => `<option value="${i.Id}">${i.Name}</option>`).join('');
+                if (prevInst && filteredInst.some((i) => String(i.Id) === prevInst)) {
+                    instrumentSel.value = prevInst;
+                }
+
+                const availDays = data.availableDays || [];
+                if (daysHint) {
+                    daysHint.textContent = availDays.length > 0
+                        ? `روزهای دارای برنامه آزاد برای این استاد: ${availDays.map((d) => DAY_NAMES[d] || '').filter(Boolean).join('، ')}`
+                        : 'این استاد هنوز روز آزاد هفتگی ثبت نکرده است.';
+                }
+
+                refreshQuote();
+            }
+
+            async function refreshQuote() {
+                if (!D || !selectedPlanId) {
+                    if (quoteSummary) quoteSummary.innerHTML = '<div class="hn-empty">لطفاً یک پلن فعال انتخاب کنید.</div>';
+                    return;
+                }
+
+                const isUpfront = payTypeSel.value === '2';
+                if (monthsWrap) monthsWrap.style.display = isUpfront ? 'none' : '';
+
+                const selectedDays = [...dayBoxes].filter((cb) => cb.checked).map((cb) => Number(cb.value));
+                const payload = {
+                    planId: selectedPlanId,
+                    teacherId: teacherSel.value ? Number(teacherSel.value) : null,
+                    paymentType: Number(payTypeSel.value),
+                    periodMonths: isUpfront ? null : Number(monthsInput.value || 1),
+                    periodStartJalali: startInput.value,
+                    scheduledDaysOfWeek: selectedDays
+                };
+
+                const res = await D.postJson('/Student/Dashboard/CalculateEnrollmentQuote', payload);
+                if (!res || res.success === false) {
+                    quoteSummary.innerHTML = `<div style="color:#991B1B; font-weight:600;">${res?.message || 'لطفاً حداقل یک روز هفتگی را انتخاب کنید.'}</div>`;
+                    if (submitBtn) submitBtn.disabled = true;
+                    return;
+                }
+
+                if (submitBtn) submitBtn.disabled = false;
+                lastBaseTotal = Number(res.finalTotalAmount || 0);
+
+                // Re-validate applied discount code if any
+                const codeInputVal = document.getElementById('stu-discount-code')?.value?.trim();
+                if (codeInputVal && appliedDiscount) {
+                    const prev = await D.postJson('/Student/Dashboard/PreviewDiscount', {
+                        code: codeInputVal,
+                        planId: selectedPlanId,
+                        instrumentId: Number(instrumentSel.value || 0),
+                        originalAmount: lastBaseTotal
+                    });
+                    if (prev && prev.success) {
+                        appliedDiscount = prev;
+                    } else {
+                        appliedDiscount = null;
+                        const msgEl = document.getElementById('stu-discount-msg');
+                        if (msgEl) { msgEl.style.color = '#991B1B'; msgEl.textContent = prev?.message || 'کد تخفیف برای این ترکیب معتبر نیست.'; }
+                    }
+                }
+
+                const promoAmount = appliedDiscount ? Number(appliedDiscount.discountAmount || 0) : 0;
+                const grandTotal = Math.max(0, lastBaseTotal - promoAmount);
+
+                quoteSummary.innerHTML = `
+                    <div style="display:flex; flex-direction:column; gap:10px; font-size:0.88rem;">
+                        <div style="display:flex; justify-content:space-between;">
+                            <span>پلن انتخابی:</span>
+                            <strong>${res.planName} (${D.toPersianDigits(res.durationMinutes)} دقیقه)</strong>
+                        </div>
+                        <div style="display:flex; justify-content:space-between;">
+                            <span>قیمت عادی هر جلسه:</span>
+                            <span>${Number(res.standardPricePerSession).toLocaleString('fa-IR')} تومان</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between;">
+                            <span>قیمت هر جلسه در پرداخت یکجا:</span>
+                            <span style="color:#1F5758; font-weight:600;">${Number(res.discountedPricePerSession).toLocaleString('fa-IR')} تومان</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between;">
+                            <span>دوره انتخابی:</span>
+                            <strong>${D.toPersianDigits(res.periodMonths)} ماه (${res.periodStartJalali} تا ${res.periodEndJalali})</strong>
+                        </div>
+                        <div style="display:flex; justify-content:space-between;">
+                            <span>تعداد جلسات واقعی در دوره:</span>
+                            <strong>${D.toPersianDigits(res.sessionCount)} جلسه</strong>
+                        </div>
+                        <div style="display:flex; justify-content:space-between;">
+                            <span>تعرفه اعمال‌شده هر جلسه:</span>
+                            <strong>${Number(res.appliedPricePerSession).toLocaleString('fa-IR')} تومان</strong>
+                        </div>
+                        ${res.discountAmount > 0 ? `
+                        <div style="display:flex; justify-content:space-between; color:#1F5758;">
+                            <span>مجموع تخفیف پرداخت یکجا:</span>
+                            <strong>${Number(res.discountAmount).toLocaleString('fa-IR')} تومان</strong>
+                        </div>` : ''}
+                        ${promoAmount > 0 ? `
+                        <div style="display:flex; justify-content:space-between; color:#B45309;">
+                            <span>تخفیف کد (${appliedDiscount.normalizedCode}):</span>
+                            <strong>-${promoAmount.toLocaleString('fa-IR')} تومان</strong>
+                        </div>` : ''}
+                        <hr style="border:none; border-top:1px solid var(--hn-border); margin:4px 0;" />
+                        <div style="display:flex; justify-content:space-between; font-size:1.02rem; color:var(--hn-teal-deep);">
+                            <strong>مبلغ نهایی قابل پرداخت:</strong>
+                            <strong>${grandTotal.toLocaleString('fa-IR')} تومان</strong>
+                        </div>
+                    </div>
+                `;
+            }
+
+            async function applyDiscountCode(rawCode) {
+                const msgEl = document.getElementById('stu-discount-msg');
+                if (!rawCode) {
+                    appliedDiscount = null;
+                    if (msgEl) msgEl.textContent = '';
+                    refreshQuote();
+                    return;
+                }
+                const prev = await D.postJson('/Student/Dashboard/PreviewDiscount', {
+                    code: rawCode,
+                    planId: selectedPlanId,
+                    instrumentId: Number(instrumentSel.value || 0),
+                    originalAmount: lastBaseTotal
+                });
+                if (prev && prev.success) {
+                    appliedDiscount = prev;
+                    if (msgEl) { msgEl.style.color = '#1F5758'; msgEl.textContent = `کد «${prev.normalizedCode}» با موفقیت اعمال شد.`; }
+                    refreshQuote();
+                } else {
+                    appliedDiscount = null;
+                    if (msgEl) { msgEl.style.color = '#991B1B'; msgEl.textContent = prev?.message || 'کد تخفیف معتبر نیست.'; }
+                    refreshQuote();
+                }
+            }
+
+            document.getElementById('stu-apply-discount')?.addEventListener('click', () => {
+                applyDiscountCode(document.getElementById('stu-discount-code')?.value?.trim());
+            });
+
+            document.getElementById('stu-apply-bday')?.addEventListener('click', (e) => {
+                const code = e.currentTarget.dataset.code;
+                const inp = document.getElementById('stu-discount-code');
+                if (inp) inp.value = code;
+                applyDiscountCode(code);
+            });
+
+            payNowCb?.addEventListener('change', () => {
+                if (payDetails) payDetails.style.display = payNowCb.checked ? 'grid' : 'none';
+            });
+
+            teacherSel?.addEventListener('change', loadTeacherContext);
+            payTypeSel?.addEventListener('change', refreshQuote);
+            monthsInput?.addEventListener('input', refreshQuote);
+            startInput?.addEventListener('change', refreshQuote);
+            dayBoxes.forEach((cb) => cb.addEventListener('change', refreshQuote));
+
+            submitBtn?.addEventListener('click', async () => {
+                if (!D || !selectedPlanId) return;
+                const selectedDays = [...dayBoxes].filter((cb) => cb.checked).map((cb) => Number(cb.value));
+                const isUpfront = payTypeSel.value === '2';
+                submitBtn.disabled = true;
+                try {
+                    const res = await D.postJson('/Student/Dashboard/Enroll', {
+                        teacherId: Number(teacherSel.value),
+                        instrumentId: Number(instrumentSel.value),
+                        planId: selectedPlanId,
+                        paymentType: Number(payTypeSel.value),
+                        periodMonths: isUpfront ? null : Number(monthsInput.value || 1),
+                        periodStartJalali: startInput.value,
+                        scheduledDaysOfWeek: selectedDays,
+                        recordInitialPayment: Boolean(payNowCb?.checked),
+                        paymentMethod: document.getElementById('stu-pay-method')?.value || null,
+                        referenceCode: document.getElementById('stu-pay-ref')?.value || null,
+                        discountCode: appliedDiscount ? appliedDiscount.normalizedCode : null
+                    });
+                    D.showToast(res.message, res.success ? 'success' : 'error');
+                    if (res.success) {
+                        setTimeout(() => { window.location.href = '/Student/Dashboard/SelectTime'; }, 900);
+                    } else {
+                        submitBtn.disabled = false;
+                    }
+                } catch {
+                    submitBtn.disabled = false;
+                }
+            });
+
+            bindPlanCardClicks();
+            loadTeacherContext();
+        })();
+    </script>
+}

@@ -4,7 +4,6 @@ using HamNavaMusic.Domain.Entities;
 using HamNavaMusic.Application.ViewModels;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-
 using HamNavaMusic.Application.Common;
 using HamNavaMusic.Application.Configuration;
 using HamNavaMusic.Application.Interfaces;
@@ -15,12 +14,14 @@ public partial class SchedulingService(
     HamNavaDbContext db,
     IJalaliDateService jalali,
     ITeacherAvailabilityService availability,
-    IDashboardNavigationService nav) : ISchedulingService
+    IDashboardNavigationService nav,
+    IPricingService? pricing = null) : ISchedulingService
 {
     private readonly HamNavaDbContext _db = db;
     private readonly IJalaliDateService _jalali = jalali;
     private readonly ITeacherAvailabilityService _availability = availability;
     private readonly IDashboardNavigationService _nav = nav;
+    private readonly IPricingService _pricing = pricing ?? new PricingService(db, jalali, nav);
 
     public async Task<List<CalendarSessionDto>> GetCalendarSessionsAsync(
         int currentUserId,
@@ -109,7 +110,8 @@ public partial class SchedulingService(
                 {
                     foreach (var ws in weeklySchedules)
                     {
-                        if (ws.DayOfWeek != d.DayOfWeek || d < ws.StartDate || (ws.EndDate.HasValue && d > ws.EndDate.Value))
+                        if (ws.DayOfWeek != d.DayOfWeek || d < ws.StartDate ||
+                            (ws.EndDate.HasValue && d > ws.EndDate.Value))
                             continue;
 
                         if (existingKeys.Contains((ws.Id, d)))
@@ -136,7 +138,8 @@ public partial class SchedulingService(
             .ToList();
     }
 
-    public async Task<CalendarFilterOptionsDto> GetFilterOptionsAsync(int currentUserId, UserRole currentRole, CancellationToken ct = default)
+    public async Task<CalendarFilterOptionsDto> GetFilterOptionsAsync(int currentUserId, UserRole currentRole,
+        CancellationToken ct = default)
     {
         var teachers = currentRole == UserRole.Admin
             ? await _db.Users.AsNoTracking()
@@ -160,7 +163,8 @@ public partial class SchedulingService(
             students = await _db.StudentEnrollments.AsNoTracking()
                 .Where(e => e.TeacherId == currentUserId && e.IsActive)
                 .Include(e => e.Student)
-                .Select(e => new LookupItemDto(e.StudentId, $"{e.Student.FirstName} {e.Student.LastName}", e.Instrument.Name))
+                .Select(e =>
+                    new LookupItemDto(e.StudentId, $"{e.Student.FirstName} {e.Student.LastName}", e.Instrument.Name))
                 .Distinct()
                 .ToListAsync(ct);
         }
@@ -209,7 +213,8 @@ public partial class SchedulingService(
         return new CalendarFilterOptionsDto(teachers, students, instruments, rooms);
     }
 
-    public async Task<CalendarSessionDto?> GetSessionDetailsAsync(int sessionId, int currentUserId, UserRole currentRole, CancellationToken ct = default)
+    public async Task<CalendarSessionDto?> GetSessionDetailsAsync(int sessionId, int currentUserId,
+        UserRole currentRole, CancellationToken ct = default)
     {
         if (sessionId < 0 && TryDecodeProjectedSessionId(sessionId, out var wsId, out var occDate))
         {
@@ -283,7 +288,8 @@ public partial class SchedulingService(
         if (actorRole == UserRole.Teacher && session.TeacherId != actorUserId && effectiveTeacherId != actorUserId)
             return new ServiceResult(false, "شما فقط مجاز به مدیریت جلسات خودتان هستید.");
 
-        if (session.BookingStatus == SessionBookingStatus.Cancelled || session.AttendanceStatus == AttendanceStatus.ClassCancelled)
+        if (session.BookingStatus == SessionBookingStatus.Cancelled ||
+            session.AttendanceStatus == AttendanceStatus.ClassCancelled)
             return new ServiceResult(false, "جلسات لغوشده قابل جابه‌جایی نیستند.");
 
         if (session.AttendanceStatus != AttendanceStatus.Pending)
@@ -322,10 +328,12 @@ public partial class SchedulingService(
         if (requireTeacherAvailability)
         {
             var isWithinAvailability = await _availability.IsTimeWithinTeacherAvailabilityAsync(
-                effectiveTeacherId, targetDate, targetStartTime, targetEndTime, targetRoomId ?? session.RoomId, session.Id, ct);
+                effectiveTeacherId, targetDate, targetStartTime, targetEndTime, targetRoomId ?? session.RoomId,
+                session.Id, ct);
 
             if (!isWithinAvailability)
-                return new ServiceResult(false, "زمان انتخاب‌شده در برنامه زمان‌های آزاد و بدون استثنای استاد قرار ندارد.");
+                return new ServiceResult(false,
+                    "زمان انتخاب‌شده در برنامه زمان‌های آزاد و بدون استثنای استاد قرار ندارد.");
         }
 
         // Teacher conflict check
@@ -361,7 +369,8 @@ public partial class SchedulingService(
         var effectiveRoomId = targetRoomId ?? session.RoomId;
         if (effectiveRoomId.HasValue)
         {
-            var roomCheck = await ValidateRoomAsync(effectiveRoomId.Value, session.InstrumentId, targetDate, targetStartTime, targetEndTime, session.Id, ct);
+            var roomCheck = await ValidateRoomAsync(effectiveRoomId.Value, session.InstrumentId, targetDate,
+                targetStartTime, targetEndTime, session.Id, ct);
             if (!roomCheck.Success)
                 return roomCheck;
         }
@@ -406,10 +415,12 @@ public partial class SchedulingService(
         }
         catch (DbUpdateConcurrencyException)
         {
-            return new ServiceResult(false, "این جلسه هم‌زمان توسط کاربر دیگری تغییر داده شده است. لطفاً تقویم را بروزرسانی کنید.");
+            return new ServiceResult(false,
+                "این جلسه هم‌زمان توسط کاربر دیگری تغییر داده شده است. لطفاً تقویم را بروزرسانی کنید.");
         }
 
-        await _nav.LogAuditAsync(actorUserId, actorRole, "RescheduleSession", nameof(ClassSession), session.Id.ToString(),
+        await _nav.LogAuditAsync(actorUserId, actorRole, "RescheduleSession", nameof(ClassSession),
+            session.Id.ToString(),
             $"{prevDate} {prevStart} -> {targetDate} {targetStartTime}", null, ct);
 
         if (session.StudentId.HasValue)
@@ -471,7 +482,7 @@ public partial class SchedulingService(
                 return roomCheck;
         }
 
-        var setting = await _db.AcademySettings.AsNoTracking().FirstOrDefaultAsync(ct);
+        var fallbackFee = await _pricing.GetFallbackSessionFeeAsync(teacherId, ct);
         var now = DateTimeOffset.UtcNow;
 
         var session = new ClassSession
@@ -489,7 +500,7 @@ public partial class SchedulingService(
             BookingStatus = SessionBookingStatus.Open,
             AttendanceStatus = AttendanceStatus.Pending,
             OriginalSessionId = originalSessionId,
-            SessionFee = setting?.DefaultSessionFee ?? 450000m,
+            SessionFee = fallbackFee,
             CreatedAt = now,
             UpdatedAt = now
         };
@@ -540,7 +551,8 @@ public partial class SchedulingService(
             return new ServiceResult(false, "این کلاس متعلق به شما نیست.");
 
         if (session.BookingStatus != SessionBookingStatus.Open || session.StudentId.HasValue)
-            return new ServiceResult(false, "هر کلاس دقیقاً ظرفیت یک هنرجو را دارد و این کلاس قبلاً به هنرجوی دیگری اختصاص یافته است.");
+            return new ServiceResult(false,
+                "هر کلاس دقیقاً ظرفیت یک هنرجو را دارد و این کلاس قبلاً به هنرجوی دیگری اختصاص یافته است.");
 
         var enrollment = await _db.StudentEnrollments
             .FirstOrDefaultAsync(e => e.StudentId == studentId && e.TeacherId == session.TeacherId && e.IsActive, ct);
@@ -553,7 +565,8 @@ public partial class SchedulingService(
 
         if (session.RoomId.HasValue)
         {
-            var roomCheck = await ValidateRoomAsync(session.RoomId.Value, enrollment.InstrumentId, session.SessionDate, session.StartTime, session.EndTime, session.Id, ct);
+            var roomCheck = await ValidateRoomAsync(session.RoomId.Value, enrollment.InstrumentId, session.SessionDate,
+                session.StartTime, session.EndTime, session.Id, ct);
             if (!roomCheck.Success)
                 return roomCheck;
         }
@@ -680,7 +693,8 @@ public partial class SchedulingService(
         return new ServiceResult(true, "هنرجو بدون حذف سوابق، از این نوبت خارج شد و کلاس به حالت خالی برگشت.");
     }
 
-    public async Task<StudentBookingContextDto> GetStudentBookingContextAsync(int studentId, CancellationToken ct = default)
+    public async Task<StudentBookingContextDto> GetStudentBookingContextAsync(int studentId,
+        CancellationToken ct = default)
     {
         var enrollment = await _db.StudentEnrollments
             .AsNoTracking()
@@ -697,7 +711,8 @@ public partial class SchedulingService(
             .Include(s => s.Student)
             .Include(s => s.Room)
             .Include(s => s.Instrument)
-            .Where(s => s.StudentId == studentId && s.SessionDate >= today && s.BookingStatus == SessionBookingStatus.Booked)
+            .Where(s => s.StudentId == studentId && s.SessionDate >= today &&
+                        s.BookingStatus == SessionBookingStatus.Booked)
             .OrderBy(s => s.SessionDate)
             .ThenBy(s => s.StartTime)
             .Take(12)
@@ -727,13 +742,15 @@ public partial class SchedulingService(
             {
                 foreach (var ws in activeSchedules)
                 {
-                    if (ws.DayOfWeek != d.DayOfWeek || d < ws.StartDate || (ws.EndDate.HasValue && d > ws.EndDate.Value))
+                    if (ws.DayOfWeek != d.DayOfWeek || d < ws.StartDate ||
+                        (ws.EndDate.HasValue && d > ws.EndDate.Value))
                         continue;
 
                     if (materializedKeys.Contains((ws.Id, d)))
                         continue;
 
-                    var alreadyReal = upcoming.Any(s => s.SessionDate == d && s.TeacherId == ws.TeacherId && s.StartTime == ws.StartTime);
+                    var alreadyReal = upcoming.Any(s =>
+                        s.SessionDate == d && s.TeacherId == ws.TeacherId && s.StartTime == ws.StartTime);
                     if (alreadyReal)
                         continue;
 
@@ -754,6 +771,14 @@ public partial class SchedulingService(
                 false, null, null, null, null, null, 0, 0, 0, 0, 0, upcomingDtos);
         }
 
+        var totalAmount = enrollment.TotalAmount > 0
+            ? enrollment.TotalAmount
+            : enrollment.SessionFee * enrollment.TotalSessions;
+        var planDur = enrollment.DurationMinutes > 0 ? enrollment.DurationMinutes : 20;
+        var planName = !string.IsNullOrWhiteSpace(enrollment.PlanNameSnapshot)
+            ? enrollment.PlanNameSnapshot
+            : $"{JalaliDateService.ToPersianDigits(planDur)} دقیقه‌ای";
+
         return new StudentBookingContextDto(
             true,
             enrollment.Id,
@@ -766,7 +791,12 @@ public partial class SchedulingService(
             enrollment.UsedAuthorizedAbsences,
             enrollment.MaxReschedules,
             enrollment.UsedReschedules,
-            upcomingDtos);
+            upcomingDtos,
+            planName,
+            planDur,
+            enrollment.SessionFee,
+            totalAmount,
+            enrollment.PaidAmount);
     }
 
     public async Task<ServiceResult> BookStudentSlotAsync(
@@ -792,7 +822,8 @@ public partial class SchedulingService(
             .FirstOrDefaultAsync(ct);
 
         if (enrollment is null)
-            return new ServiceResult(false, "شما هنوز ثبت‌نام فعالی نزد استاد ندارید. لطفاً با مدیریت آموزشگاه هماهنگ کنید.");
+            return new ServiceResult(false,
+                "شما هنوز ثبت‌نام فعالی نزد استاد ندارید. لطفاً با مدیریت آموزشگاه هماهنگ کنید.");
 
         if (enrollment.RemainingSessions <= 0)
             return new ServiceResult(false, "تعداد جلسات باقی‌مانده شما به پایان رسیده است.");
@@ -809,7 +840,8 @@ public partial class SchedulingService(
 
         if (roomId.HasValue)
         {
-            var roomCheck = await ValidateRoomAsync(roomId.Value, enrollment.InstrumentId, date, startTime, endTime, targetSlot.ExistingSessionId, ct);
+            var roomCheck = await ValidateRoomAsync(roomId.Value, enrollment.InstrumentId, date, startTime, endTime,
+                targetSlot.ExistingSessionId, ct);
             if (!roomCheck.Success)
                 return roomCheck;
         }
@@ -824,7 +856,8 @@ public partial class SchedulingService(
             && s.EndTime > startTime, ct);
 
         if (teacherCollision)
-            return new ServiceResult(false, "این ساعت هم‌اکنون توسط هنرجوی دیگری رزرو شد. لطفاً ساعت دیگری انتخاب کنید.");
+            return new ServiceResult(false,
+                "این ساعت هم‌اکنون توسط هنرجوی دیگری رزرو شد. لطفاً ساعت دیگری انتخاب کنید.");
 
         var studentCollision = await _db.ClassSessions.AnyAsync(s =>
             s.StudentId == studentId
@@ -907,7 +940,9 @@ public partial class SchedulingService(
             "/Calendar",
             ct);
 
-        return new ServiceResult(true, $"جلسه کلاس شما برای تاریخ {_jalali.FormatJalaliDate(date)} ساعت {_jalali.FormatTime(startTime)} با موفقیت رزرو شد.", session.Id);
+        return new ServiceResult(true,
+            $"جلسه کلاس شما برای تاریخ {_jalali.FormatJalaliDate(date)} ساعت {_jalali.FormatTime(startTime)} با موفقیت رزرو شد.",
+            session.Id);
     }
 
     private async Task<ServiceResult> ValidateRoomAsync(
@@ -927,7 +962,8 @@ public partial class SchedulingService(
         if (room is null)
             return new ServiceResult(false, "اتاق انتخاب‌شده یافت نشد یا غیرفعال است.");
 
-        if (instrumentId.HasValue && room.RoomInstruments.Count > 0 && !room.RoomInstruments.Any(ri => ri.InstrumentId == instrumentId.Value))
+        if (instrumentId.HasValue && room.RoomInstruments.Count > 0 &&
+            !room.RoomInstruments.Any(ri => ri.InstrumentId == instrumentId.Value))
             return new ServiceResult(false, $"اتاق «{room.Name}» با ساز انتخاب‌شده سازگار نیست.");
 
         var occupied = await _db.ClassSessions.CountAsync(s =>
@@ -955,7 +991,8 @@ public partial class SchedulingService(
 
     private CalendarSessionDto MapToDto(ClassSession s, int currentUserId, UserRole currentRole)
     {
-        var canManage = currentRole == UserRole.Admin || (currentRole == UserRole.Teacher && s.TeacherId == currentUserId);
+        var canManage = currentRole == UserRole.Admin ||
+                        (currentRole == UserRole.Teacher && s.TeacherId == currentUserId);
         return new CalendarSessionDto(
             s.Id,
             s.TeacherId,
@@ -983,7 +1020,8 @@ public partial class SchedulingService(
             s.AttendanceNotes,
             _jalali.FormatJalaliDateTime(s.UpdatedAt),
             canManage,
-            canManage && s.AttendanceStatus == AttendanceStatus.Pending && s.BookingStatus != SessionBookingStatus.Cancelled);
+            canManage && s.AttendanceStatus == AttendanceStatus.Pending &&
+            s.BookingStatus != SessionBookingStatus.Cancelled);
     }
 
     public static string GetSessionTypeLabel(SessionType type) => type switch

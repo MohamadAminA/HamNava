@@ -1,0 +1,233 @@
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@using HamNavaMusic.Domain.Entities
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "دفتر تمرین هنرجویان";
+    ViewData["SectionTitle"] = "دفتر تمرین";
+    ViewData["ActiveMenu"] = "practice";
+
+    var assignments = ViewBag.Assignments as List<PracticeAssignmentItemDto> ?? [];
+    var enrollments = ViewBag.Enrollments as List<AdminEnrollmentListItemDto> ?? [];
+    var instruments = ViewBag.Instruments as List<Instrument> ?? [];
+    var todayJalali = ViewBag.TodayJalali as string ?? "";
+
+    var myStudents = enrollments
+        .GroupBy(e => e.StudentId)
+        .Select(g => g.First())
+        .OrderBy(e => e.StudentName)
+        .ToList();
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>پنل استاد</span><span>/</span><span>دفتر تمرین هنرجویان</span></div>
+        <h1 class="hn-page-title">دفتر تمرین و پیگیری تکالیف موسیقی</h1>
+        <p class="hn-page-subtitle">ثبت تمرین‌های اختصاصی برای هر هنرجو، تعیین مهلت، مشاهده گزارش پیشرفت و ثبت بازخورد</p>
+    </div>
+</div>
+
+<div class="hn-grid-kpi">
+    <div class="hn-kpi-card"><span class="hn-kpi-label">کل تمرین‌های ثبت‌شده</span><span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(assignments.Count)</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">در انتظار بررسی استاد</span><span class="hn-kpi-value" style="color:var(--hn-caramel);">@PersianTextHelper.ToPersianDigits(assignments.Count(a => a.Status == PracticeAssignmentStatus.Submitted))</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">تکمیل و تأییدشده</span><span class="hn-kpi-value" style="color:#1F5758;">@PersianTextHelper.ToPersianDigits(assignments.Count(a => a.Status == PracticeAssignmentStatus.Completed))</span></div>
+</div>
+
+<div class="hn-grid-2">
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title" id="pa-form-title">ثبت تمرین جدید برای هنرجو</h2>
+            <button type="button" id="pa-reset-btn" class="hn-btn hn-btn-outline hn-btn-sm">تمرین جدید</button>
+        </div>
+        @if (!myStudents.Any())
+        {
+            <div class="hn-empty">هنوز هنرجویی به شما تخصیص داده نشده است.</div>
+        }
+        else
+        {
+            <form id="pa-form">
+                <input type="hidden" id="pa-id" value="" />
+                <div class="hn-form-grid">
+                    <div class="hn-field">
+                        <label class="hn-label">هنرجو</label>
+                        <select id="pa-student" class="hn-select" required>
+                            @foreach (var s in myStudents)
+                            {
+                                <option value="@s.StudentId" data-inst="@s.InstrumentId">@s.StudentName (@s.InstrumentName)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">ساز مرتبط</label>
+                        <select id="pa-inst" class="hn-select">
+                            <option value="">ساز ثبت‌نامی هنرجو</option>
+                            @foreach (var i in instruments)
+                            {
+                                <option value="@i.Id">@i.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">عنوان تمرین</label>
+                        <input type="text" id="pa-title" class="hn-input" required placeholder="مثلاً: تمرین گام دو ماژور و آرپژ" maxlength="200" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">مبحث درس (اختیاری)</label>
+                        <input type="text" id="pa-topic" class="hn-input" placeholder="تکنیک دست چپ / ریتم ۶/۸" maxlength="200" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">مهلت انجام (جلالی - اختیاری)</label>
+                        <input type="text" id="pa-due" class="hn-input hn-ltr" placeholder="@todayJalali" />
+                    </div>
+                </div>
+                <div class="hn-field" style="margin-top:12px;">
+                    <label class="hn-label">دستورالعمل و مراحل تمرین</label>
+                    <textarea id="pa-instructions" class="hn-textarea" rows="3" required placeholder="تمپو، تعداد تکرار و نکات اجرایی را بنویسید..."></textarea>
+                </div>
+                <div class="hn-field" style="margin-top:10px;">
+                    <label class="hn-label">یادداشت آموزشی تکمیلی (اختیاری)</label>
+                    <textarea id="pa-notes" class="hn-textarea" rows="2"></textarea>
+                </div>
+                <div style="margin-top:14px;">
+                    <button type="submit" class="hn-btn hn-btn-primary">ذخیره تمرین</button>
+                </div>
+            </form>
+        }
+    </section>
+
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">فهرست تمرین‌ها و گزارش هنرجویان</h2></div>
+        @if (!assignments.Any())
+        {
+            <div class="hn-empty">هنوز تمرینی ثبت نشده است.</div>
+        }
+        else
+        {
+            <div style="display:flex; flex-direction:column; gap:12px;">
+                @foreach (var a in assignments)
+                {
+                    <div style="border:1px solid var(--hn-border); border-radius:14px; padding:14px;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+                            <div>
+                                <strong style="font-size:0.96rem;">@a.Title</strong>
+                                <div style="font-size:0.78rem; color:var(--hn-text-muted); margin-top:2px;">
+                                    هنرجو: <strong>@a.StudentName</strong>
+                                    @(string.IsNullOrWhiteSpace(a.InstrumentName) ? "" : $"• ساز: {a.InstrumentName}")
+                                    @(string.IsNullOrWhiteSpace(a.LessonTopic) ? "" : $"• مبحث: {a.LessonTopic}")
+                                    @(string.IsNullOrWhiteSpace(a.DueDateJalali) ? "" : $"• مهلت: {a.DueDateJalali}")
+                                </div>
+                            </div>
+                            <span class="hn-badge @(a.Status == PracticeAssignmentStatus.Completed ? "hn-badge--present" : a.Status == PracticeAssignmentStatus.Submitted ? "hn-badge--auth-abs" : a.IsOverdue ? "hn-badge--unauth-abs" : "hn-badge--pending")">
+                                @a.StatusLabel (@PersianTextHelper.ToPersianDigits(a.StudentProgressPercent)٪)
+                            </span>
+                        </div>
+                        <p style="font-size:0.85rem; margin:8px 0; line-height:1.7;">@a.Instructions</p>
+                        @if (!string.IsNullOrWhiteSpace(a.StudentNotes))
+                        {
+                            <div style="padding:8px 10px; border-radius:8px; background:var(--hn-surface-muted); font-size:0.81rem; margin-bottom:8px;">
+                                <strong>گزارش هنرجو:</strong> @a.StudentNotes
+                            </div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(a.TeacherFeedback))
+                        {
+                            <div style="padding:8px 10px; border-radius:8px; background:#EEF7F7; font-size:0.81rem; margin-bottom:8px;">
+                                <strong>بازخورد شما:</strong> @a.TeacherFeedback
+                            </div>
+                        }
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                            <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-pa-edit" data-json='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(a))'>ویرایش تمرین</button>
+                            <button type="button" class="hn-btn hn-btn-primary hn-btn-sm js-pa-review" data-id="@a.Id" data-title="@a.Title">ثبت بازخورد / وضعیت</button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    const D = window.HamNavaDashboard;
+
+    document.getElementById('pa-reset-btn')?.addEventListener('click', () => {
+        document.getElementById('pa-id').value = '';
+        document.getElementById('pa-title').value = '';
+        document.getElementById('pa-topic').value = '';
+        document.getElementById('pa-due').value = '';
+        document.getElementById('pa-instructions').value = '';
+        document.getElementById('pa-notes').value = '';
+        document.getElementById('pa-student').disabled = false;
+        document.getElementById('pa-form-title').textContent = 'ثبت تمرین جدید برای هنرجو';
+    });
+
+    document.querySelectorAll('.js-pa-edit').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const a = JSON.parse(btn.dataset.json);
+            document.getElementById('pa-id').value = a.Id;
+            document.getElementById('pa-student').value = String(a.StudentId);
+            document.getElementById('pa-student').disabled = true;
+            document.getElementById('pa-inst').value = a.InstrumentId ? String(a.InstrumentId) : '';
+            document.getElementById('pa-title').value = a.Title;
+            document.getElementById('pa-topic').value = a.LessonTopic || '';
+            document.getElementById('pa-due').value = D.toEnglishDigits(a.DueDateJalali || '');
+            document.getElementById('pa-instructions').value = a.Instructions;
+            document.getElementById('pa-notes').value = a.PracticeNotes || '';
+            document.getElementById('pa-form-title').textContent = `ویرایش «${a.Title}»`;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    });
+
+    document.getElementById('pa-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const idVal = Number(document.getElementById('pa-id').value || 0);
+        const instVal = Number(document.getElementById('pa-inst').value || 0);
+        const res = await D.postJson('/Teacher/Dashboard/SaveAssignment', {
+            id: idVal > 0 ? idVal : null,
+            studentId: Number(document.getElementById('pa-student').value),
+            instrumentId: instVal > 0 ? instVal : null,
+            classSessionId: null,
+            title: document.getElementById('pa-title').value,
+            lessonTopic: document.getElementById('pa-topic').value || null,
+            instructions: document.getElementById('pa-instructions').value,
+            practiceNotes: document.getElementById('pa-notes').value || null,
+            dueDateJalali: document.getElementById('pa-due').value || null
+        });
+        D.showToast(res.message, res.success ? 'success' : 'error');
+        if (res.success) setTimeout(() => location.reload(), 550);
+    });
+
+    document.querySelectorAll('.js-pa-review').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const id = Number(btn.dataset.id);
+            D.openModal(`بررسی و بازخورد: ${btn.dataset.title}`, `
+                <div class="hn-field">
+                    <label class="hn-label">وضعیت جدید تمرین</label>
+                    <select id="rev-status" class="hn-select">
+                        <option value="5">تکمیل و تأییدشده</option>
+                        <option value="4">نیازمند تمرین بیشتر</option>
+                        <option value="2">در حال تمرین</option>
+                    </select>
+                </div>
+                <div class="hn-field" style="margin-top:10px;">
+                    <label class="hn-label">بازخورد و نکات استاد</label>
+                    <textarea id="rev-feedback" class="hn-textarea" rows="3" placeholder="نظر و راهنمایی برای جلسه آینده..."></textarea>
+                </div>
+                <div style="margin-top:14px;">
+                    <button type="button" id="rev-submit" class="hn-btn hn-btn-primary">ثبت بازخورد</button>
+                </div>
+            `);
+            document.getElementById('rev-submit')?.addEventListener('click', async () => {
+                const res = await D.postJson('/Teacher/Dashboard/ReviewAssignment', {
+                    assignmentId: id,
+                    newStatus: Number(document.getElementById('rev-status').value),
+                    teacherFeedback: document.getElementById('rev-feedback').value || null
+                });
+                D.showToast(res.message, res.success ? 'success' : 'error');
+                if (res.success) { D.closeModal(); setTimeout(() => location.reload(), 550); }
+            });
+        });
+    });
+})();
+</script>
+}

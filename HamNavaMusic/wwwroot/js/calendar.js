@@ -8,19 +8,38 @@
 
     const canManage = canvas.dataset.canManage === 'true';
     const userRole = canvas.dataset.role;
+    const todayJalali = canvas.dataset.today || '';
 
-    let currentView = canvas.dataset.initialView || 'week';
-    let anchorJalali = canvas.dataset.initialDate || canvas.dataset.today;
-    let todayJalali = canvas.dataset.today;
+    const PX_PER_MINUTE = 2.0;
+
+    let currentView = canvas.dataset.initialView === 'day' || canvas.dataset.initialView === 'list'
+        ? canvas.dataset.initialView
+        : 'week';
+    let selectedDayOfWeek = 6; // Default Saturday
     let currentData = null;
-    let draggedEvent = null;
+    let draggedLesson = null;
 
-    const periodTitle = document.getElementById('cal-period-title');
-    const jumpInput = document.getElementById('cal-jump-date');
+    const daySelector = document.getElementById('cal-day-selector');
+    if (daySelector) {
+        daySelector.value = String(selectedDayOfWeek);
+        daySelector.style.display = currentView === 'day' ? '' : 'none';
+    }
+
+    function timeToMinutes(hhmm) {
+        if (!hhmm) return 0;
+        const [h, m] = hhmm.split(':').map(Number);
+        return (h * 60) + m;
+    }
+
+    function minutesToTime(totalMins) {
+        const clamped = Math.max(0, Math.min(23 * 60 + 55, Math.round(totalMins)));
+        const h = Math.floor(clamped / 60);
+        const m = clamped % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
 
     function statusClass(ev) {
-        if (ev.bookingStatus === 1) return 'hn-event-card--open';
-        switch (ev.attendanceStatus) {
+        switch (ev.latestAttendanceStatus) {
             case 1: return 'hn-event-card--present';
             case 2: return 'hn-event-card--auth-abs';
             case 3: return 'hn-event-card--unauth-abs';
@@ -31,8 +50,7 @@
     }
 
     function statusBadgeClass(ev) {
-        if (ev.bookingStatus === 1) return 'hn-badge--open';
-        switch (ev.attendanceStatus) {
+        switch (ev.latestAttendanceStatus) {
             case 1: return 'hn-badge--present';
             case 2: return 'hn-badge--auth-abs';
             case 3: return 'hn-badge--unauth-abs';
@@ -42,138 +60,254 @@
         }
     }
 
-    function shiftJalaliNaive(jalaliStr, deltaDays) {
-        if (currentView === 'month') {
-            const parts = D.toEnglishDigits(jalaliStr).split('/').map(Number);
-            let y = parts[0], m = parts[1];
-            const step = deltaDays > 0 ? 1 : -1;
-            m += step;
-            if (m > 12) { m = 1; y += 1; }
-            if (m < 1) { m = 12; y -= 1; }
-            return `${String(y).padStart(4, '0')}/${String(m).padStart(2, '0')}/01`;
-        }
-        const anchorDay = currentData?.days?.find((d) => d.jalaliDate === jalaliStr) || currentData?.days?.[0];
-        const baseGregorian = anchorDay?.gregorianDate || currentData?.anchorGregorian;
-        if (!baseGregorian) return jalaliStr;
-        const g = new Date(baseGregorian + 'T12:00:00Z');
-        g.setUTCDate(g.getUTCDate() + deltaDays);
-        return gregorianToJalaliApproximateViaServer(g.toISOString().slice(0, 10));
-    }
-
-    function gregorianToJalaliApproximateViaServer(isoDate) {
-        // Convert Gregorian YYYY-MM-DD to Jalali using Intl Persian calendar (accurate in modern browsers)
-        const parts = new Intl.DateTimeFormat('en-u-ca-persian', { year: 'numeric', month: '2-digit', day: '2-digit' })
-            .formatToParts(new Date(isoDate + 'T12:00:00Z'));
-        const y = parts.find((p) => p.type === 'year')?.value || '1405';
-        const m = parts.find((p) => p.type === 'month')?.value || '01';
-        const d = parts.find((p) => p.type === 'day')?.value || '01';
-        return `${y}/${m}/${d}`;
-    }
-
     async function loadCalendar() {
-        const params = new URLSearchParams({
-            view: currentView,
-            jalaliDate: D.toEnglishDigits(anchorJalali)
-        });
+        const params = new URLSearchParams();
         const teacherId = document.getElementById('cal-filter-teacher')?.value;
         const studentId = document.getElementById('cal-filter-student')?.value;
         const instrumentId = document.getElementById('cal-filter-instrument')?.value;
-        const status = document.getElementById('cal-filter-status')?.value;
 
         if (teacherId) params.set('teacherId', teacherId);
         if (studentId) params.set('studentId', studentId);
         if (instrumentId) params.set('instrumentId', instrumentId);
-        if (status !== undefined && status !== '') params.set('status', status);
 
-        canvas.innerHTML = '<div class="hn-empty">در حال دریافت برنامه از تقویم جلالی...</div>';
+        canvas.innerHTML = '<div class="hn-empty">در حال بارگذاری برنامه هفتگی اساتید و هنرجویان...</div>';
 
         try {
-            const res = await fetch(`/Calendar/GetEvents?${params.toString()}`);
+            const res = await fetch(`/Calendar/GetWeeklyBoard?${params.toString()}`);
             const data = await res.json();
             if (!res.ok || !data.success) {
-                canvas.innerHTML = '<div class="hn-empty">خطا در بارگذاری تقویم.</div>';
+                canvas.innerHTML = '<div class="hn-empty">خطا در بارگذاری تقویم هفتگی.</div>';
                 return;
             }
             currentData = data;
-            todayJalali = data.todayJalali;
-            if (periodTitle) periodTitle.textContent = D.toPersianDigits(data.periodTitle);
-            if (jumpInput) jumpInput.value = data.anchorJalali;
             renderCalendar(data);
         } catch {
             canvas.innerHTML = '<div class="hn-empty">خطای شبکه در دریافت اطلاعات تقویم.</div>';
         }
     }
 
-    function createEventCard(ev) {
+    function filterLessonsByStatus(lessons) {
+        const statusVal = document.getElementById('cal-filter-status')?.value;
+        if (statusVal === undefined || statusVal === '') return lessons;
+        const target = Number(statusVal);
+        return lessons.filter((l) => l.latestAttendanceStatus === target);
+    }
+
+    function createLessonCard(ev, blockStartMinutes, isTimeline) {
         const card = document.createElement('div');
-        card.className = `hn-event-card ${statusClass(ev)}`;
-        if (canManage && ev.canReschedule) {
+        card.className = `hn-event-card ${isTimeline ? 'hn-event-card--timeline ' : ''}${statusClass(ev)}`;
+        if (canManage && ev.canManage) {
             card.setAttribute('draggable', 'true');
         }
-        card.dataset.sessionId = ev.id;
+        card.dataset.weeklyScheduleId = ev.weeklyScheduleId;
 
-        const studentLabel = ev.studentName ? ev.studentName : 'کلاس خالی (بدون هنرجو)';
-        const makeupTag = ev.sessionType === 2 ? `<span class="hn-badge hn-badge--makeup" style="font-size:0.65rem;">جبرانی</span>` : '';
+        if (isTimeline && blockStartMinutes !== null) {
+            const startMins = timeToMinutes(ev.startTime);
+            const offsetMins = Math.max(0, startMins - blockStartMinutes);
+            const topPx = offsetMins * PX_PER_MINUTE;
+            const heightPx = Math.max(66, ev.durationMinutes * PX_PER_MINUTE);
+            card.style.top = `${topPx}px`;
+            card.style.height = `${heightPx}px`;
+        }
 
+        // Top: Start time | Middle: Student & details | Bottom: End time
         card.innerHTML = `
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-bottom:4px;">
-                <strong style="color:var(--hn-espresso);">${ev.startTimeFa} - ${ev.endTimeFa}</strong>
-                ${makeupTag}
+            <div class="hn-ev-top">
+                <strong style="color:var(--hn-espresso);">${ev.startTimeFa}</strong>
+                <span class="hn-badge ${statusBadgeClass(ev)}" style="font-size:0.64rem; padding:1px 6px;">${ev.latestAttendanceStatusLabel}</span>
             </div>
-            <div style="font-weight:700; font-size:0.82rem; margin-bottom:2px;">${studentLabel}</div>
-            <div style="color:var(--hn-text-muted); font-size:0.74rem;">استاد: ${ev.teacherName}</div>
-            <div style="color:var(--hn-text-muted); font-size:0.72rem;">${ev.instrumentName || '—'} ${ev.roomName ? '• ' + ev.roomName : ''}</div>
-            <div style="margin-top:5px;">
-                <span class="hn-badge ${statusBadgeClass(ev)}" style="font-size:0.68rem;">
-                    ${ev.bookingStatus === 1 ? 'کلاس خالی' : ev.attendanceStatusLabel}
-                </span>
+            <div class="hn-ev-mid">
+                <div style="font-weight:700; font-size:0.79rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ev.studentName}</div>
+                <div style="color:var(--hn-text-muted); font-size:0.70rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    ${ev.instrumentName || '—'}${ev.roomName ? ' • ' + ev.roomName : ''}
+                </div>
+            </div>
+            <div class="hn-ev-bottom">
+                <span style="color:var(--hn-espresso); font-weight:600;">${ev.endTimeFa}</span>
+                <span style="color:var(--hn-text-muted); font-size:0.66rem;">${ev.durationMinutesFa} دق</span>
             </div>
         `;
 
-        card.addEventListener('click', () => openSessionModal(ev.id));
+        card.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openLessonModal(ev);
+        });
 
-        if (canManage && ev.canReschedule) {
+        if (canManage && ev.canManage) {
             card.addEventListener('dragstart', (e) => {
-                draggedEvent = ev;
+                draggedLesson = ev;
                 card.classList.add('is-dragging');
-                e.dataTransfer?.setData('text/plain', String(ev.id));
+                e.dataTransfer?.setData('text/plain', String(ev.weeklyScheduleId));
             });
             card.addEventListener('dragend', () => {
                 card.classList.remove('is-dragging');
+                document.querySelectorAll('.is-drop-target, .is-drop-invalid').forEach((el) => {
+                    el.classList.remove('is-drop-target', 'is-drop-invalid');
+                });
             });
         }
 
         return card;
     }
 
-    function attachDropTarget(el, targetJalaliDate) {
+    function attachBlockDropTarget(blockEl, timelineEl, block) {
         if (!canManage) return;
-        el.addEventListener('dragover', (e) => {
-            if (!draggedEvent) return;
+
+        blockEl.addEventListener('dragover', (e) => {
+            if (!draggedLesson) return;
             e.preventDefault();
-            el.classList.add('is-drop-target');
+            const isSameTeacher = draggedLesson.teacherId === block.teacherId;
+            if (isSameTeacher && block.isActive) {
+                blockEl.classList.add('is-drop-target');
+                blockEl.classList.remove('is-drop-invalid');
+            } else {
+                blockEl.classList.add('is-drop-invalid');
+                blockEl.classList.remove('is-drop-target');
+            }
         });
-        el.addEventListener('dragleave', () => {
-            el.classList.remove('is-drop-target');
+
+        blockEl.addEventListener('dragleave', () => {
+            blockEl.classList.remove('is-drop-target', 'is-drop-invalid');
         });
-        el.addEventListener('drop', (e) => {
+
+        blockEl.addEventListener('drop', (e) => {
             e.preventDefault();
-            el.classList.remove('is-drop-target');
-            if (!draggedEvent) return;
-            const ev = draggedEvent;
-            draggedEvent = null;
-            openRescheduleConfirmModal(ev, targetJalaliDate);
+            blockEl.classList.remove('is-drop-target', 'is-drop-invalid');
+            if (!draggedLesson) return;
+
+            const ev = draggedLesson;
+            draggedLesson = null;
+
+            if (ev.teacherId !== block.teacherId) {
+                D.showToast('امکان جابه‌جایی هنرجو به بازه حضور استاد دیگر از این طریق وجود ندارد.', 'error');
+                return;
+            }
+            if (!block.isActive) {
+                D.showToast('این بازه حضور استاد غیرفعال است و امکان ثبت کلاس در آن وجود ندارد.', 'error');
+                return;
+            }
+
+            const rect = timelineEl.getBoundingClientRect();
+            const offsetY = Math.max(0, e.clientY - rect.top);
+            const blockStartMins = timeToMinutes(block.startTime);
+            const blockEndMins = timeToMinutes(block.endTime);
+
+            if (blockEndMins - blockStartMins < ev.durationMinutes) {
+                D.showToast('مدت زمان کلاس از کل طول این بازه حضور بیشتر است.', 'error');
+                return;
+            }
+
+            const rawMinutes = blockStartMins + (offsetY / PX_PER_MINUTE);
+            const snapped = Math.round(rawMinutes / 5) * 5;
+            const maxStart = blockEndMins - ev.durationMinutes;
+            const targetStartMins = Math.max(blockStartMins, Math.min(maxStart, snapped));
+            const targetStartTime = minutesToTime(targetStartMins);
+
+            openMoveWeeklyModal(ev, block.dayOfWeek, targetStartTime, block.roomId);
         });
+    }
+
+    function createAvailabilityBlockElement(block) {
+        const blockEl = document.createElement('div');
+        blockEl.className = `hn-avail-block ${block.isActive ? '' : 'is-inactive'}`;
+
+        const filteredLessons = filterLessonsByStatus(block.lessons || []);
+        const statusBadge = block.isActive
+            ? '<span class="hn-badge hn-badge--open" style="font-size:0.65rem;">فعال</span>'
+            : '<span class="hn-badge hn-badge--cancelled" style="font-size:0.65rem;">غیرفعال</span>';
+
+        blockEl.innerHTML = `
+            <div class="hn-avail-head">
+                <div class="hn-avail-head-top">
+                    <strong style="color:var(--hn-espresso); font-size:0.80rem;">استاد ${block.teacherName}</strong>
+                    ${statusBadge}
+                </div>
+                <div class="hn-avail-meta">
+                    <span>${block.startTimeFa} تا ${block.endTimeFa}</span>
+                    <span>(${block.durationMinutesFa} دقیقه)</span>
+                    ${block.roomName ? `<span>• ${block.roomName}</span>` : ''}
+                    <span>• ${D.toPersianDigits(filteredLessons.length)} کلاس</span>
+                </div>
+            </div>
+            <div class="hn-avail-timeline"></div>
+        `;
+
+        const timelineEl = blockEl.querySelector('.hn-avail-timeline');
+        const blockStartMins = timeToMinutes(block.startTime);
+        const totalHeight = Math.max(96, block.durationMinutes * PX_PER_MINUTE);
+        timelineEl.style.height = `${totalHeight}px`;
+
+        if (filteredLessons.length === 0) {
+            const emptyHint = document.createElement('div');
+            emptyHint.style.cssText = 'position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:0.72rem; color:var(--hn-text-muted); pointer-events:none;';
+            emptyHint.textContent = block.isActive ? 'ظرفیت آزاد برای رزرو' : 'بازه غیرفعال';
+            timelineEl.appendChild(emptyHint);
+        } else {
+            filteredLessons.forEach((ev) => {
+                timelineEl.appendChild(createLessonCard(ev, blockStartMins, true));
+            });
+        }
+
+        attachBlockDropTarget(blockEl, timelineEl, block);
+        return blockEl;
+    }
+
+    function renderDayColumn(day) {
+        const col = document.createElement('div');
+        col.className = 'hn-cal-day-col';
+
+        const blocks = day.availabilityBlocks || [];
+        const unmatched = filterLessonsByStatus(day.unmatchedLessons || []);
+        const totalLessons = blocks.reduce((acc, b) => acc + filterLessonsByStatus(b.lessons || []).length, 0) + unmatched.length;
+
+        col.innerHTML = `
+            <div class="hn-cal-day-head">
+                <span>${day.dayOfWeekName}</span>
+                <span style="font-size:0.72rem; color:var(--hn-text-muted);">${D.toPersianDigits(totalLessons)} کلاس</span>
+            </div>
+            <div class="hn-cal-day-body"></div>
+        `;
+
+        const body = col.querySelector('.hn-cal-day-body');
+
+        if (blocks.length === 0 && unmatched.length === 0) {
+            const empty = document.createElement('div');
+            empty.style.cssText = 'font-size:0.75rem; color:var(--hn-text-muted); text-align:center; padding:22px 6px;';
+            empty.textContent = 'برنامه حضوری ثبت نشده است';
+            body.appendChild(empty);
+            return col;
+        }
+
+        blocks.forEach((b) => body.appendChild(createAvailabilityBlockElement(b)));
+
+        if (unmatched.length > 0) {
+            const extraWrap = document.createElement('div');
+            extraWrap.style.cssText = 'margin-top:6px; display:flex; flex-direction:column; gap:6px;';
+            unmatched.forEach((ev) => extraWrap.appendChild(createLessonCard(ev, null, false)));
+            body.appendChild(extraWrap);
+        }
+
+        return col;
     }
 
     function renderCalendar(data) {
         canvas.innerHTML = '';
+        const days = data.days || [];
 
         if (currentView === 'list') {
-            if (!data.events || data.events.length === 0) {
-                canvas.innerHTML = '<div class="hn-empty">در این بازه زمانی کلاسی یافت نشد.</div>';
+            const allLessons = [];
+            days.forEach((d) => {
+                (d.availabilityBlocks || []).forEach((b) => {
+                    filterLessonsByStatus(b.lessons || []).forEach((l) => allLessons.push(l));
+                });
+                filterLessonsByStatus(d.unmatchedLessons || []).forEach((l) => allLessons.push(l));
+            });
+
+            if (allLessons.length === 0) {
+                canvas.innerHTML = '<div class="hn-empty">برنامه هفتگی فعالی یافت نشد.</div>';
                 return;
             }
+
             const wrap = document.createElement('div');
             wrap.className = 'hn-table-wrap';
             const table = document.createElement('table');
@@ -181,27 +315,27 @@
             table.innerHTML = `
                 <thead>
                     <tr>
-                        <th>تاریخ جلالی</th><th>روز</th><th>ساعت</th><th>مدت</th>
-                        <th>هنرجو</th><th>استاد</th><th>ساز</th><th>وضعیت</th><th>عملیات</th>
+                        <th>روز هفته</th><th>ساعت</th><th>مدت</th>
+                        <th>هنرجو</th><th>استاد</th><th>ساز</th><th>اتاق</th><th>وضعیت</th><th>عملیات</th>
                     </tr>
                 </thead>
                 <tbody></tbody>
             `;
             const tbody = table.querySelector('tbody');
-            data.events.forEach((ev) => {
+            allLessons.forEach((ev) => {
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td><strong>${ev.jalaliDateFa}</strong></td>
-                    <td>${ev.dayOfWeekName}</td>
+                    <td><strong>${ev.dayOfWeekName}</strong></td>
                     <td>${ev.startTimeFa} - ${ev.endTimeFa}</td>
                     <td>${ev.durationMinutesFa} دقیقه</td>
-                    <td>${ev.studentName || 'کلاس خالی'}</td>
+                    <td>${ev.studentName}</td>
                     <td>${ev.teacherName}</td>
                     <td>${ev.instrumentName || '—'}</td>
-                    <td><span class="hn-badge ${statusBadgeClass(ev)}">${ev.bookingStatus === 1 ? 'کلاس خالی' : ev.attendanceStatusLabel}</span></td>
+                    <td>${ev.roomName || '—'}</td>
+                    <td><span class="hn-badge ${statusBadgeClass(ev)}">${ev.latestAttendanceStatusLabel}</span></td>
                     <td><button type="button" class="hn-btn hn-btn-outline hn-btn-sm">جزئیات</button></td>
                 `;
-                tr.querySelector('button').addEventListener('click', () => openSessionModal(ev.id));
+                tr.querySelector('button').addEventListener('click', () => openLessonModal(ev));
                 tbody.appendChild(tr);
             });
             wrap.appendChild(table);
@@ -210,144 +344,91 @@
         }
 
         if (currentView === 'day') {
-            const day = data.days && data.days[0];
-            const dayEvents = day ? data.events.filter((e) => e.jalaliDate === day.jalaliDate) : [];
-            if (!day || dayEvents.length === 0) {
-                canvas.innerHTML = '<div class="hn-empty">کلاسی برای این روز ثبت نشده است.</div>';
+            const day = days.find((d) => d.dayOfWeek === selectedDayOfWeek) || days[0];
+            if (!day) {
+                canvas.innerHTML = '<div class="hn-empty">اطلاعاتی برای این روز یافت نشد.</div>';
                 return;
             }
-            const col = document.createElement('div');
-            col.className = `hn-cal-day-col ${day.isToday ? 'is-today' : ''}`;
-            col.innerHTML = `
-                <div class="hn-cal-day-head">
-                    <span>${day.dayOfWeekName} — ${day.jalaliDateFa}</span>
-                    <span>${D.toPersianDigits(dayEvents.length)} جلسه</span>
-                </div>
-                <div class="hn-cal-day-body"></div>
-            `;
-            const body = col.querySelector('.hn-cal-day-body');
-            dayEvents.forEach((ev) => body.appendChild(createEventCard(ev)));
-            attachDropTarget(col, day.jalaliDate);
-            canvas.appendChild(col);
+            canvas.appendChild(renderDayColumn(day));
             return;
         }
 
-        if (currentView === 'week') {
-            const nonEmptyDays = (data.days || []).filter((day) =>
-                data.events.some((e) => e.jalaliDate === day.jalaliDate)
-            );
-            if (nonEmptyDays.length === 0) {
-                canvas.innerHTML = '<div class="hn-empty">در این هفته کلاسی یافت نشد.</div>';
-                return;
-            }
-            const grid = document.createElement('div');
-            grid.className = 'hn-cal-grid-week';
-            nonEmptyDays.forEach((day) => {
-                const col = document.createElement('div');
-                col.className = `hn-cal-day-col ${day.isToday ? 'is-today' : ''}`;
-                col.innerHTML = `
-                    <div class="hn-cal-day-head">
-                        <span>${day.dayOfWeekName}</span>
-                        <span>${day.dayNumberFa} ${day.monthName}</span>
-                    </div>
-                    <div class="hn-cal-day-body"></div>
-                `;
-                const body = col.querySelector('.hn-cal-day-body');
-                const dayEvents = data.events.filter((e) => e.jalaliDate === day.jalaliDate);
-                dayEvents.forEach((ev) => body.appendChild(createEventCard(ev)));
-                attachDropTarget(col, day.jalaliDate);
-                grid.appendChild(col);
-            });
-            canvas.appendChild(grid);
-            return;
-        }
-
-        // Month View (only non-empty days)
-        const nonEmptyMonthDays = (data.days || []).filter((day) =>
-            data.events.some((e) => e.jalaliDate === day.jalaliDate)
-        );
-        if (nonEmptyMonthDays.length === 0) {
-            canvas.innerHTML = '<div class="hn-empty">در این ماه کلاسی یافت نشد.</div>';
-            return;
-        }
-        const monthGrid = document.createElement('div');
-        monthGrid.className = 'hn-cal-month-grid';
-        nonEmptyMonthDays.forEach((day) => {
-            const cell = document.createElement('div');
-            cell.className = `hn-cal-month-cell ${day.isCurrentMonth ? '' : 'is-outside'} ${day.isToday ? 'is-today' : ''}`;
-            cell.innerHTML = `
-                <div style="display:flex; justify-content:space-between; font-size:0.76rem; font-weight:700; color:var(--hn-espresso);">
-                    <span>${day.dayNumberFa} ${day.monthName}</span>
-                    <span style="font-size:0.68rem; color:var(--hn-text-muted);">${day.dayOfWeekName}</span>
-                </div>
-                <div class="hn-month-events" style="display:flex; flex-direction:column; gap:4px;"></div>
-            `;
-            const holder = cell.querySelector('.hn-month-events');
-            const dayEvents = data.events.filter((e) => e.jalaliDate === day.jalaliDate);
-            dayEvents.forEach((ev) => holder.appendChild(createEventCard(ev)));
-            attachDropTarget(cell, day.jalaliDate);
-            monthGrid.appendChild(cell);
-        });
-        canvas.appendChild(monthGrid);
+        // Week View (Saturday - Thursday, no Friday)
+        const grid = document.createElement('div');
+        grid.className = 'hn-cal-grid-week';
+        days.forEach((day) => grid.appendChild(renderDayColumn(day)));
+        canvas.appendChild(grid);
     }
 
-    function openRescheduleConfirmModal(ev, targetJalaliDate) {
-        const roomOptions = (lookup.rooms || []).map((r) =>
-            `<option value="${r.id}" ${ev.roomId === r.id ? 'selected' : ''}>${r.name}</option>`
-        ).join('');
+    function openMoveWeeklyModal(ev, targetDayOfWeek, targetStartTime, targetRoomId) {
+        const weekdayOptions = [
+            { val: 6, label: 'شنبه' },
+            { val: 0, label: 'یکشنبه' },
+            { val: 1, label: 'دوشنبه' },
+            { val: 2, label: 'سه‌شنبه' },
+            { val: 3, label: 'چهارشنبه' },
+            { val: 4, label: 'پنج‌شنبه' }
+        ].map((w) => `<option value="${w.val}" ${Number(targetDayOfWeek) === w.val ? 'selected' : ''}>${w.label}</option>`).join('');
 
-        D.openModal('تأیید جابه‌جایی جلسه (Drag & Drop)', `
+        const roomOptions = (lookup.rooms || []).map((r) => {
+            const rid = r.id ?? r.Id;
+            const rname = r.name ?? r.Name;
+            const selected = (targetRoomId ?? ev.roomId) === rid ? 'selected' : '';
+            return `<option value="${rid}" ${selected}>${rname}</option>`;
+        }).join('');
+
+        D.openModal('جابه‌جایی برنامه هفتگی هنرجو', `
             <div style="font-size:0.86rem; margin-bottom:14px; padding:10px; border-radius:10px; background:var(--hn-surface-muted);">
-                <strong>${ev.studentName || 'کلاس خالی'}</strong> — استاد ${ev.teacherName}<br/>
-                زمان فعلی: ${ev.jalaliDateFa} ساعت ${ev.startTimeFa} تا ${ev.endTimeFa} (${D.toPersianDigits(ev.durationMinutes)} دقیقه)
+                <strong>${ev.studentName}</strong> — استاد ${ev.teacherName} (${ev.instrumentName})<br/>
+                برنامه فعلی: هر هفته <strong>${ev.dayOfWeekName}</strong> ساعت ${ev.startTimeFa} تا ${ev.endTimeFa} (${ev.durationMinutesFa} دقیقه)
             </div>
-            <form id="cal-dnd-form">
+            <form id="cal-move-weekly-form">
                 <div class="hn-form-grid">
                     <div class="hn-field">
-                        <label class="hn-label">تاریخ جلالی مقصد</label>
-                        <input id="dnd-date" class="hn-input hn-ltr" value="${targetJalaliDate}" required />
+                        <label class="hn-label">روز هفته مقصد (بدون جمعه)</label>
+                        <select id="move-weekday" class="hn-select" required>${weekdayOptions}</select>
                     </div>
                     <div class="hn-field">
                         <label class="hn-label">ساعت شروع جدید (مدت حفظ می‌شود)</label>
-                        <input id="dnd-time" type="time" class="hn-input hn-ltr" value="${ev.startTime}" required />
+                        <input id="move-time" type="time" class="hn-input hn-ltr" value="${targetStartTime || ev.startTime}" required />
                     </div>
                     <div class="hn-field">
                         <label class="hn-label">اتاق</label>
-                        <select id="dnd-room" class="hn-select">
-                            <option value="">بدون تغییر / پیش‌فرض</option>
+                        <select id="move-room" class="hn-select">
+                            <option value="">پیش‌فرض بازه استاد</option>
                             ${roomOptions}
                         </select>
                     </div>
                     <div class="hn-field">
                         <label class="hn-label">دلیل جابه‌جایی</label>
-                        <input id="dnd-reason" class="hn-input" placeholder="تغییر زمان در تقویم" />
+                        <input id="move-reason" class="hn-input" placeholder="تغییر برنامه هفتگی از تقویم" />
                     </div>
                 </div>
                 <div style="display:flex; gap:10px; margin-top:16px;">
-                    <button type="submit" class="hn-btn hn-btn-primary">تأیید و ثبت انتقال</button>
-                    <button type="button" class="hn-btn hn-btn-outline" id="dnd-cancel">انصراف</button>
+                    <button type="submit" class="hn-btn hn-btn-primary">تأیید و ذخیره برنامه هفتگی</button>
+                    <button type="button" class="hn-btn hn-btn-outline" id="move-cancel">انصراف</button>
                 </div>
             </form>
         `);
 
-        document.getElementById('dnd-cancel')?.addEventListener('click', () => {
+        document.getElementById('move-cancel')?.addEventListener('click', () => {
             D.closeModal();
             loadCalendar();
         });
 
-        document.getElementById('cal-dnd-form')?.addEventListener('submit', async (e) => {
+        document.getElementById('cal-move-weekly-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             const payload = {
-                sessionId: ev.id,
-                targetJalaliDate: document.getElementById('dnd-date').value,
-                targetStartTime: document.getElementById('dnd-time').value,
-                targetRoomId: document.getElementById('dnd-room').value ? Number(document.getElementById('dnd-room').value) : null,
-                reason: document.getElementById('dnd-reason').value
+                weeklyScheduleId: ev.weeklyScheduleId || 0,
+                sessionId: ev.sessionId || null,
+                targetDayOfWeek: Number(document.getElementById('move-weekday').value),
+                targetStartTime: document.getElementById('move-time').value,
+                targetRoomId: document.getElementById('move-room').value ? Number(document.getElementById('move-room').value) : null,
+                reason: document.getElementById('move-reason').value
             };
-            const res = await D.postJson('/Calendar/Reschedule', payload);
+            const res = await D.postJson('/Calendar/MoveWeeklySchedule', payload);
             if (!res.success) {
                 D.showToast(res.message, 'error');
-                // Revert visual card state by reloading calendar
                 loadCalendar();
                 return;
             }
@@ -357,40 +438,14 @@
         });
     }
 
-    async function openSessionModal(sessionId) {
-        D.openModal('جزئیات جلسه', '<div class="hn-empty">در حال بارگذاری اطلاعات جلسه...</div>');
-        const res = await fetch(`/Calendar/GetSessionDetails?id=${sessionId}`);
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data?.success) {
-            D.openModal('خطا', `<p>${data?.message || 'دسترسی غیرمجاز یا جلسه یافت نشد.'}</p>`);
-            return;
-        }
-
-        const s = data.session;
-        const historyHtml = (data.history || []).length === 0
-            ? '<p style="font-size:0.80rem; color:var(--hn-text-muted);">تغییری در حضور و غیاب این جلسه ثبت نشده است.</p>'
-            : `<ul style="font-size:0.78rem; padding-right:18px; display:flex; flex-direction:column; gap:6px;">
-                ${data.history.map((h) => `<li><strong>${h.previousStatusLabel} ← ${h.newStatusLabel}</strong> توسط ${h.changedByName} (${h.changedByRoleLabel}) در ${h.changedAtJalali}${h.reason ? ' — ' + h.reason : ''}</li>`).join('')}
-               </ul>`;
-
+    function openLessonModal(ev) {
         let actionsHtml = '';
-        if (canManage && s.canEditAttendance) {
-            const studentOptions = (lookup.students || []).map((st) => `<option value="${st.id}">${st.name}</option>`).join('');
+        if (canManage && ev.canManage) {
             actionsHtml = `
                 <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--hn-border); display:flex; flex-wrap:wrap; gap:8px;">
                     <a href="/Attendance?scope=all" class="hn-btn hn-btn-primary hn-btn-sm">ثبت / اصلاح حضور و غیاب</a>
-                    ${s.canReschedule ? `<button type="button" class="hn-btn hn-btn-outline hn-btn-sm" id="modal-resched-btn">جابه‌جایی زمان</button>` : ''}
-                    ${s.studentId && s.canReschedule ? `<button type="button" class="hn-btn hn-btn-danger hn-btn-sm" id="modal-remove-stu-btn">خروج هنرجو از این نوبت</button>` : ''}
+                    <button type="button" class="hn-btn hn-btn-outline hn-btn-sm" id="modal-move-weekly-btn">جابه‌جایی روز و ساعت هفتگی</button>
                 </div>
-                ${!s.studentId ? `
-                    <div style="margin-top:14px; padding:12px; border-radius:12px; background:var(--hn-surface-muted);">
-                        <div style="font-weight:700; font-size:0.84rem; margin-bottom:8px;">افزودن هنرجو به این کلاس خالی (تک‌نفره)</div>
-                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                            <select id="modal-assign-student-id" class="hn-select" style="flex:1 1 180px;">${studentOptions}</select>
-                            <button type="button" class="hn-btn hn-btn-warm hn-btn-sm" id="modal-assign-stu-btn">افزودن هنرجو</button>
-                        </div>
-                    </div>
-                ` : ''}
             `;
         } else if (userRole === 'Student') {
             actionsHtml = `
@@ -400,53 +455,25 @@
             `;
         }
 
-        D.openModal('جزئیات جلسه کلاس', `
+        D.openModal('جزئیات برنامه هفتگی کلاس', `
             <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; font-size:0.84rem;">
-                <div><strong>هنرجو:</strong> ${s.studentName || 'کلاس خالی'}</div>
-                <div><strong>استاد:</strong> ${s.teacherName}</div>
-                <div><strong>تاریخ:</strong> ${s.dayOfWeekName} ${s.jalaliDate}</div>
-                <div><strong>ساعت:</strong> ${s.startTimeFa} تا ${s.endTimeFa}</div>
-                <div><strong>ساز:</strong> ${s.instrumentName || '—'}</div>
-                <div><strong>اتاق:</strong> ${s.roomName || '—'}</div>
-                <div><strong>نوع جلسه:</strong> ${s.sessionTypeLabel}</div>
-                <div><strong>وضعیت حضور:</strong> ${s.attendanceStatusLabel}</div>
+                <div><strong>هنرجو:</strong> ${ev.studentName}</div>
+                <div><strong>استاد:</strong> ${ev.teacherName}</div>
+                <div><strong>روز هفته:</strong> هر ${ev.dayOfWeekName}</div>
+                <div><strong>ساعت:</strong> ${ev.startTimeFa} تا ${ev.endTimeFa} (${ev.durationMinutesFa} دقیقه)</div>
+                <div><strong>ساز:</strong> ${ev.instrumentName || '—'}</div>
+                <div><strong>اتاق:</strong> ${ev.roomName || '—'}</div>
+                <div><strong>آخرین وضعیت حضور:</strong> <span class="hn-badge ${statusBadgeClass(ev)}">${ev.latestAttendanceStatusLabel}</span></div>
             </div>
             ${actionsHtml}
-            <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--hn-border);">
-                <div style="font-weight:700; font-size:0.84rem; margin-bottom:6px;">تاریخچه تغییرات حضور و غیاب</div>
-                ${historyHtml}
-            </div>
         `);
 
-        document.getElementById('modal-resched-btn')?.addEventListener('click', () => {
-            openRescheduleConfirmModal({
-                id: s.id,
-                studentName: s.studentName,
-                teacherName: s.teacherName,
-                jalaliDateFa: s.jalaliDate,
-                startTime: s.startTime,
-                startTimeFa: s.startTimeFa,
-                endTimeFa: s.endTimeFa,
-                durationMinutes: s.durationMinutes,
-                roomId: s.roomId
-            }, s.jalaliDateEn);
-        });
-
-        document.getElementById('modal-assign-stu-btn')?.addEventListener('click', async () => {
-            const stuId = Number(document.getElementById('modal-assign-student-id').value);
-            const r = await D.postJson('/Calendar/AssignStudent', { sessionId: s.id, studentId: stuId });
-            D.showToast(r.message, r.success ? 'success' : 'error');
-            if (r.success) { D.closeModal(); loadCalendar(); }
-        });
-
-        document.getElementById('modal-remove-stu-btn')?.addEventListener('click', async () => {
-            const r = await D.postJson('/Calendar/RemoveStudent', { sessionId: s.id, reason: 'آزادسازی کلاس از تقویم' });
-            D.showToast(r.message, r.success ? 'success' : 'error');
-            if (r.success) { D.closeModal(); loadCalendar(); }
+        document.getElementById('modal-move-weekly-btn')?.addEventListener('click', () => {
+            openMoveWeeklyModal(ev, ev.dayOfWeek, ev.startTime, ev.roomId);
         });
     }
 
-    // Create Weekly Availability Slots Modal (Multiple intervals per weekday)
+    // Create Weekly Availability Slots Modal (Saturday - Thursday, no Friday)
     document.getElementById('cal-create-open-btn')?.addEventListener('click', () => {
         const teacherOpts = (lookup.teachers || []).map((t) => `<option value="${t.id ?? t.Id}">${t.name ?? t.Name}</option>`).join('');
         const roomOpts = (lookup.rooms || []).map((r) => `<option value="${r.id ?? r.Id}">${r.name ?? r.Name}</option>`).join('');
@@ -485,7 +512,7 @@
             return row;
         }
 
-        D.openModal('تعریف برنامه هفتگی و بازه‌های زمانی کلاس', `
+        D.openModal('تعریف بازه حضور هفتگی استاد', `
             <form id="cal-create-open-form">
                 <div class="hn-form-grid" style="margin-bottom:12px;">
                     ${userRole === 'Admin' ? `
@@ -503,7 +530,6 @@
                             <option value="2">سه‌شنبه</option>
                             <option value="3">چهارشنبه</option>
                             <option value="4">پنج‌شنبه</option>
-                            <option value="5">جمعه</option>
                         </select>
                     </div>
                     <div class="hn-field">
@@ -558,42 +584,32 @@
         });
     });
 
-    // View Switcher & Nav
+    // View Switcher & Filters
     document.querySelectorAll('[data-cal-view]').forEach((btn) => {
         btn.addEventListener('click', () => {
             document.querySelectorAll('[data-cal-view]').forEach((b) => b.classList.remove('is-active'));
             btn.classList.add('is-active');
             currentView = btn.dataset.calView;
-            loadCalendar();
+            if (daySelector) {
+                daySelector.style.display = currentView === 'day' ? '' : 'none';
+            }
+            if (currentData) renderCalendar(currentData);
         });
     });
 
-    document.getElementById('cal-prev-btn')?.addEventListener('click', () => {
-        const step = currentView === 'day' ? -1 : currentView === 'week' ? -7 : currentView === 'month' ? -30 : -14;
-        anchorJalali = shiftJalaliNaive(anchorJalali, step);
-        loadCalendar();
-    });
-
-    document.getElementById('cal-next-btn')?.addEventListener('click', () => {
-        const step = currentView === 'day' ? 1 : currentView === 'week' ? 7 : currentView === 'month' ? 30 : 14;
-        anchorJalali = shiftJalaliNaive(anchorJalali, step);
-        loadCalendar();
-    });
-
-    document.getElementById('cal-today-btn')?.addEventListener('click', () => {
-        anchorJalali = todayJalali;
-        loadCalendar();
-    });
-
-    document.getElementById('cal-jump-btn')?.addEventListener('click', () => {
-        if (jumpInput?.value) {
-            anchorJalali = jumpInput.value.trim();
-            loadCalendar();
+    daySelector?.addEventListener('change', () => {
+        selectedDayOfWeek = Number(daySelector.value);
+        if (currentData && currentView === 'day') {
+            renderCalendar(currentData);
         }
     });
 
-    ['cal-filter-teacher', 'cal-filter-student', 'cal-filter-instrument', 'cal-filter-status'].forEach((id) => {
+    ['cal-filter-teacher', 'cal-filter-student', 'cal-filter-instrument'].forEach((id) => {
         document.getElementById(id)?.addEventListener('change', loadCalendar);
+    });
+
+    document.getElementById('cal-filter-status')?.addEventListener('change', () => {
+        if (currentData) renderCalendar(currentData);
     });
 
     loadCalendar();

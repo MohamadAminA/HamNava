@@ -1,0 +1,139 @@
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@using HamNavaMusic.Domain.Entities
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "دفتر تمرین و تکالیف من";
+    ViewData["SectionTitle"] = "تمرین‌های من";
+    ViewData["ActiveMenu"] = "practice";
+
+    var assignments = ViewBag.Assignments as List<PracticeAssignmentItemDto> ?? [];
+    var pending = assignments.Where(a => a.Status != PracticeAssignmentStatus.Completed).ToList();
+    var completed = assignments.Where(a => a.Status == PracticeAssignmentStatus.Completed).ToList();
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>پورتال هنرجو</span><span>/</span><span>تمرین‌ها و تکالیف</span></div>
+        <h1 class="hn-page-title">دفتر تمرین موسیقی شما</h1>
+        <p class="hn-page-subtitle">مشاهده تمرین‌های تعیین‌شده توسط استاد، ثبت میزان پیشرفت و یادداشت‌های تمرینی و مشاهده بازخورد استاد</p>
+    </div>
+</div>
+
+<div class="hn-grid-kpi">
+    <div class="hn-kpi-card"><span class="hn-kpi-label">در انتظار انجام / بررسی</span><span class="hn-kpi-value" style="color:var(--hn-caramel);">@PersianTextHelper.ToPersianDigits(pending.Count)</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">تکمیل و تأییدشده</span><span class="hn-kpi-value" style="color:#1F5758;">@PersianTextHelper.ToPersianDigits(completed.Count)</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">دارای مهلت گذشته</span><span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(assignments.Count(a => a.IsOverdue))</span></div>
+</div>
+
+<section class="hn-card">
+    <div class="hn-card-head"><h2 class="hn-card-title">تمرین‌های فعلی و پیشِ‌رو</h2></div>
+    @if (!pending.Any())
+    {
+        <div class="hn-empty">همه تمرین‌های شما تکمیل شده یا هنوز تمرینی ثبت نشده است.</div>
+    }
+    else
+    {
+        <div style="display:flex; flex-direction:column; gap:14px;">
+            @foreach (var a in pending)
+            {
+                <div style="border:1px solid var(--hn-border); border-radius:14px; padding:14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+                        <div>
+                            <strong style="font-size:1rem;">@a.Title</strong>
+                            <div style="font-size:0.78rem; color:var(--hn-text-muted); margin-top:2px;">
+                                استاد: @a.TeacherName
+                                @(a.InstrumentName is null ? "" : $" • ساز: {a.InstrumentName}")
+                                @(a.LessonTopic is null ? "" : $" • مبحث: {a.LessonTopic}")
+                                @(a.DueDateJalali is null ? "" : $" • مهلت: {a.DueDateJalali}")
+                            </div>
+                        </div>
+                        <span class="hn-badge @(a.IsOverdue ? "hn-badge--unauth-abs" : "hn-badge--auth-abs")">
+                            @a.StatusLabel (@PersianTextHelper.ToPersianDigits(a.StudentProgressPercent)٪)
+                        </span>
+                    </div>
+                    <p style="font-size:0.87rem; margin:10px 0; line-height:1.75;">@a.Instructions</p>
+                    @if (!string.IsNullOrWhiteSpace(a.PracticeNotes))
+                    {
+                        <div style="font-size:0.81rem; color:var(--hn-text-muted); margin-bottom:8px;"><strong>نکته استاد:</strong> @a.PracticeNotes</div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(a.TeacherFeedback))
+                    {
+                        <div style="padding:8px 10px; border-radius:8px; background:#EEF7F7; font-size:0.82rem; margin-bottom:10px;">
+                            <strong>بازخورد استاد:</strong> @a.TeacherFeedback
+                        </div>
+                    }
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="hn-btn hn-btn-primary hn-btn-sm js-stu-practice"
+                                data-id="@a.Id" data-title="@a.Title" data-progress="@a.StudentProgressPercent" data-notes="@(a.StudentNotes ?? "")">
+                            ثبت پیشرفت و گزارش تمرین
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@if (completed.Any())
+{
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">تمرین‌های تکمیل‌شده</h2></div>
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead><tr><th>عنوان</th><th>استاد / ساز</th><th>یادداشت شما</th><th>بازخورد استاد</th></tr></thead>
+                <tbody>
+                    @foreach (var c in completed)
+                    {
+                        <tr>
+                            <td><strong>@c.Title</strong></td>
+                            <td>@c.TeacherName (@(c.InstrumentName ?? "—"))</td>
+                            <td>@(c.StudentNotes ?? "—")</td>
+                            <td>@(c.TeacherFeedback ?? "تأییدشده")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@section Scripts {
+<script>
+(() => {
+    const D = window.HamNavaDashboard;
+    document.querySelectorAll('.js-stu-practice').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const id = Number(btn.dataset.id);
+            D.openModal(`گزارش تمرین: ${btn.dataset.title}`, `
+                <div class="hn-field">
+                    <label class="hn-label">درصد پیشرفت تمرین (۰ تا ۱۰۰)</label>
+                    <input type="number" id="sp-progress" class="hn-input hn-ltr" min="0" max="100" value="${btn.dataset.progress || 50}" />
+                </div>
+                <div class="hn-field" style="margin-top:10px;">
+                    <label class="hn-label">یادداشت شما درباره تمرین (سوال، چالش یا مدت زمان تمرین)</label>
+                    <textarea id="sp-notes" class="hn-textarea" rows="3">${btn.dataset.notes || ''}</textarea>
+                </div>
+                <label style="display:flex; align-items:center; gap:8px; margin-top:10px; cursor:pointer;">
+                    <input type="checkbox" id="sp-done" />
+                    <span>این تمرین را کامل انجام داده‌ام و برای بررسی استاد ارسال شود</span>
+                </label>
+                <div style="margin-top:14px;">
+                    <button type="button" id="sp-save" class="hn-btn hn-btn-primary">ثبت گزارش تمرین</button>
+                </div>
+            `);
+            document.getElementById('sp-save')?.addEventListener('click', async () => {
+                const res = await D.postJson('/Student/Dashboard/SubmitPracticeProgress', {
+                    assignmentId: id,
+                    progressPercent: Number(D.toEnglishDigits(document.getElementById('sp-progress').value || 0)),
+                    markCompleted: document.getElementById('sp-done').checked,
+                    studentNotes: document.getElementById('sp-notes').value || null
+                });
+                D.showToast(res.message, res.success ? 'success' : 'error');
+                if (res.success) { D.closeModal(); setTimeout(() => location.reload(), 550); }
+            });
+        });
+    });
+})();
+</script>
+}

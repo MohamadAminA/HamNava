@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="~/css/auth-login.css" asp-append-version="true" />
 }
 
-<div class="login-page">
+<div class="login-page" data-return-url="@(ViewData["ReturnUrl"] as string ?? "")">
     <!-- Subtle musical staff decorative element (inspired by brand artwork) -->
     <svg class="login-staff-decor login-staff-decor--top" viewBox="0 0 420 140" fill="none" aria-hidden="true">
         <path d="M-10 38C85 8 190 74 295 44C348 29 385 16 430 22" stroke="currentColor" stroke-width="1.15" />

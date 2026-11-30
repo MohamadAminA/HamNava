@@ -1,0 +1,145 @@
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@using HamNavaMusic.Domain.Entities
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "ارسال پیامک به هنرجویان";
+    ViewData["SectionTitle"] = "پیامک آموزشی";
+    ViewData["ActiveMenu"] = "sms";
+
+    var students = ViewBag.Students as List<TeacherSmsStudentOptionDto> ?? [];
+    var templates = ViewBag.Templates as List<SmsTemplateItemDto> ?? [];
+    var history = ViewBag.History as List<SmsHistoryItemDto> ?? [];
+    var settings = ViewBag.Settings as AcademySetting ?? new AcademySetting();
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>پنل استاد</span><span>/</span><span>پیامک آموزشی</span></div>
+        <h1 class="hn-page-title">ارسال پیامک فردی و گروهی به هنرجویان خودتان</h1>
+        <p class="hn-page-subtitle">
+            سقف هر ارسال گروهی: @PersianTextHelper.ToPersianDigits(settings.TeacherSmsMaxRecipientsPerBatch) نفر —
+            سقف روزانه: @PersianTextHelper.ToPersianDigits(settings.TeacherSmsDailyLimit) پیامک
+        </p>
+    </div>
+</div>
+
+<div class="hn-grid-2">
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">ارسال پیامک جدید</h2>
+            <button type="button" id="sms-select-all" class="hn-btn hn-btn-outline hn-btn-sm">انتخاب همه</button>
+        </div>
+
+        @if (!settings.TeacherSmsEnabled)
+        {
+            <div class="hn-empty">ارسال پیامک توسط اساتید در تنظیمات سیستم غیرفعال شده است.</div>
+        }
+        else if (!students.Any())
+        {
+            <div class="hn-empty">هنوز هنرجوی مجازی در لیست کلاس‌های شما ثبت نشده است.</div>
+        }
+        else
+        {
+            <form id="sms-form">
+                <div class="hn-field">
+                    <label class="hn-label">انتخاب قالب آماده (اختیاری)</label>
+                    <select id="sms-template" class="hn-select">
+                        <option value="">— نوشتن پیام دلخواه —</option>
+                        @foreach (var t in templates)
+                        {
+                            <option value="@t.Id" data-body="@t.Body">@t.Title (@(t.Category ?? "عمومی"))</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="hn-field" style="margin-top:12px;">
+                    <label class="hn-label">انتخاب هنرجویان گیرنده (فقط هنرجویان مجاز شما)</label>
+                    <div style="max-height:180px; overflow-y:auto; border:1px solid var(--hn-border); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:6px;">
+                        @foreach (var s in students)
+                        {
+                            <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:0.85rem; cursor:pointer;">
+                                <span style="display:flex; align-items:center; gap:8px;">
+                                    <input type="checkbox" class="sms-student-cb" value="@s.StudentId" />
+                                    <strong>@s.FullName</strong>
+                                    <span style="color:var(--hn-text-muted);">(@s.InstrumentName)</span>
+                                </span>
+                                <span class="hn-ltr" style="font-size:0.78rem; color:var(--hn-text-muted);">@s.PhoneNumber</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+
+                <div class="hn-field" style="margin-top:12px;">
+                    <label class="hn-label">متن پیامک (می‌توانید از <code>{StudentName}</code> استفاده کنید)</label>
+                    <textarea id="sms-body" class="hn-textarea" rows="4" required maxlength="1000" placeholder="متن پیام خود را بنویسید..."></textarea>
+                </div>
+
+                <div style="margin-top:14px;">
+                    <button type="submit" class="hn-btn hn-btn-primary">ارسال پیامک</button>
+                </div>
+            </form>
+        }
+    </section>
+
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">تاریخچه پیامک‌های ارسالی</h2></div>
+        @if (!history.Any())
+        {
+            <div class="hn-empty">هنوز پیامکی ارسال نکرده‌اید.</div>
+        }
+        else
+        {
+            <div class="hn-table-wrap">
+                <table class="hn-table">
+                    <thead><tr><th>هنرجو</th><th>متن پیام</th><th>وضعیت</th><th>تاریخ</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in history)
+                        {
+                            <tr>
+                                <td><strong>@h.RecipientName</strong><div class="hn-ltr" style="font-size:0.74rem; color:var(--hn-text-muted);">@h.PhoneNumber</div></td>
+                                <td style="font-size:0.81rem;">@h.MessageBody</td>
+                                <td><span class="hn-badge @(h.Status == SmsDeliveryStatus.Failed ? "hn-badge--unauth-abs" : "hn-badge--present")">@h.StatusLabel</span></td>
+                                <td style="font-size:0.76rem;">@h.CreatedAtJalali</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    const D = window.HamNavaDashboard;
+
+    document.getElementById('sms-template')?.addEventListener('change', (e) => {
+        const opt = e.target.selectedOptions[0];
+        if (opt?.dataset?.body) {
+            document.getElementById('sms-body').value = opt.dataset.body;
+        }
+    });
+
+    let allSelected = false;
+    document.getElementById('sms-select-all')?.addEventListener('click', () => {
+        allSelected = !allSelected;
+        document.querySelectorAll('.sms-student-cb').forEach(cb => { cb.checked = allSelected; });
+    });
+
+    document.getElementById('sms-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const studentIds = Array.from(document.querySelectorAll('.sms-student-cb:checked')).map(cb => Number(cb.value));
+        const templateId = Number(document.getElementById('sms-template')?.value || 0);
+        const res = await D.postJson('/Teacher/Dashboard/SendSms', {
+            studentIds,
+            messageBody: document.getElementById('sms-body').value,
+            templateId: templateId > 0 ? templateId : null
+        });
+        D.showToast(res.message, res.success ? 'success' : 'error');
+        if (res.success) setTimeout(() => location.reload(), 650);
+    });
+})();
+</script>
+}

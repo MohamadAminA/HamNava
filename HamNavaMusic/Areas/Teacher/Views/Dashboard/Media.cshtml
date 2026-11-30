@@ -1,0 +1,206 @@
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@using HamNavaMusic.Domain.Entities
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "ویدیوها و جزوات آموزشی";
+    ViewData["SectionTitle"] = "محتوای آموزشی";
+    ViewData["ActiveMenu"] = "media";
+
+    var items = ViewBag.MediaItems as List<EducationalMediaItemDto> ?? [];
+    var enrollments = ViewBag.Enrollments as List<AdminEnrollmentListItemDto> ?? [];
+    var instruments = ViewBag.Instruments as List<Instrument> ?? [];
+
+    var myStudents = enrollments
+        .GroupBy(e => e.StudentId)
+        .Select(g => g.First())
+        .OrderBy(e => e.StudentName)
+        .ToList();
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>پنل استاد</span><span>/</span><span>محتوای آموزشی</span></div>
+        <h1 class="hn-page-title">مدیریت ویدیوها و تصاویر آموزشی هنرجویان</h1>
+        <p class="hn-page-subtitle">بارگذاری ویدیوهای تمرین، تصاویر نت‌ها و مطالب درسی با کنترل دقیق دسترسی فقط برای هنرجویان مجاز</p>
+    </div>
+</div>
+
+<div class="hn-grid-2">
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">بارگذاری ویدیو یا تصویر آموزشی جدید</h2></div>
+        <form asp-action="UploadMedia" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label">عنوان محتوا</label>
+                    <input name="title" class="hn-input" required placeholder="مثلاً: اجرای آهسته قطعه تمرینی" maxlength="200" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">موضوع درس (اختیاری)</label>
+                    <input name="lessonTopic" class="hn-input" placeholder="مبحث یا شماره درس" maxlength="200" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">سطح دسترسی</label>
+                    <select name="visibility" id="edu-vis" class="hn-select">
+                        <option value="1">فقط هنرجوی انتخاب‌شده</option>
+                        <option value="2">همه هنرجویان من</option>
+                        <option value="3">هنرجویان من در ساز انتخاب‌شده</option>
+                        <option value="0">پیش‌نویس (مخفی از هنرجویان)</option>
+                    </select>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">هنرجوی مشخص (برای دسترسی اختصاصی)</label>
+                    <select name="studentId" class="hn-select">
+                        <option value="">— انتخاب هنرجو (اختیاری) —</option>
+                        @foreach (var s in myStudents)
+                        {
+                            <option value="@s.StudentId">@s.StudentName (@s.InstrumentName)</option>
+                        }
+                    </select>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">ساز مرتبط (اختیاری)</label>
+                    <select name="instrumentId" class="hn-select">
+                        <option value="">عمومی / همه سازها</option>
+                        @foreach (var i in instruments)
+                        {
+                            <option value="@i.Id">@i.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">فایل ویدیو یا تصویر (MP4, WebM, JPG, PNG)</label>
+                    <input type="file" name="mediaFile" accept="video/*,image/*" class="hn-input" required />
+                </div>
+            </div>
+
+            <div class="hn-field" style="margin-top:12px;">
+                <label class="hn-label">توضیحات آموزشی</label>
+                <textarea name="description" class="hn-textarea" rows="3" placeholder="نکات مهم برای مشاهده این ویدیو یا تصویر..."></textarea>
+            </div>
+
+            <label style="display:flex; align-items:center; gap:8px; margin-top:10px; cursor:pointer;">
+                <input type="checkbox" name="isVisible" value="true" checked />
+                <input type="hidden" name="isVisible" value="false" />
+                <span>قابل مشاهده برای هنرجویان مجاز</span>
+            </label>
+
+            <div style="margin-top:14px;">
+                <button type="submit" class="hn-btn hn-btn-primary">آپلود و ذخیره محتوا</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">محتوای بارگذاری‌شده شما (@PersianTextHelper.ToPersianDigits(items.Count))</h2></div>
+        @if (!items.Any())
+        {
+            <div class="hn-empty">هنوز ویدیو یا تصویر آموزشی بارگذاری نکرده‌اید.</div>
+        }
+        else
+        {
+            <div style="display:flex; flex-direction:column; gap:14px;">
+                @foreach (var m in items)
+                {
+                    <div style="border:1px solid var(--hn-border); border-radius:14px; padding:14px;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+                            <div>
+                                <strong>@m.Title</strong>
+                                <div style="font-size:0.76rem; color:var(--hn-text-muted); margin-top:2px;">
+                                    @m.MediaTypeLabel • @m.VisibilityLabel
+                                    @(m.StudentName is null ? "" : $" • هنرجو: {m.StudentName}")
+                                    @(m.InstrumentName is null ? "" : $" • ساز: {m.InstrumentName}")
+                                </div>
+                            </div>
+                            <span class="hn-badge @(m.IsVisible && m.Visibility != EducationalMediaVisibility.PrivateDraft ? "hn-badge--present" : "hn-badge--unauth-abs")">
+                                @(m.IsVisible ? "فعال" : "مخفی")
+                            </span>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(m.Description))
+                        {
+                            <p style="font-size:0.83rem; margin:8px 0;">@m.Description</p>
+                        }
+                        <div style="margin:10px 0;">
+                            @if (m.MediaType == EducationalMediaType.Video)
+                            {
+                                <video controls preload="metadata" style="width:100%; max-height:240px; border-radius:10px; background:#000;">
+                                    <source src="/Media/Educational/@m.Id" type="@m.ContentType" />
+                                </video>
+                            }
+                            else
+                            {
+                                <img src="/Media/Educational/@m.Id" alt="@m.Title" style="max-width:100%; max-height:220px; border-radius:10px; object-fit:contain;" />
+                            }
+                        </div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-em-edit" data-json='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(m))'>ویرایش مشخصات</button>
+                            <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-em-toggle" data-id="@m.Id">@(m.IsVisible ? "مخفی کردن" : "انتشار")</button>
+                            <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-em-del" data-id="@m.Id">حذف</button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    const D = window.HamNavaDashboard;
+
+    document.querySelectorAll('.js-em-toggle').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const res = await D.postJson('/Teacher/Dashboard/ToggleMediaVisibility', { id: Number(btn.dataset.id) });
+            D.showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) setTimeout(() => location.reload(), 500);
+        });
+    });
+
+    document.querySelectorAll('.js-em-del').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            if (!confirm('آیا از حذف این فایل آموزشی مطمئن هستید؟')) return;
+            const res = await D.postJson('/Teacher/Dashboard/DeleteMedia', { id: Number(btn.dataset.id) });
+            D.showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) setTimeout(() => location.reload(), 500);
+        });
+    });
+
+    document.querySelectorAll('.js-em-edit').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const m = JSON.parse(btn.dataset.json);
+            D.openModal('ویرایش مشخصات محتوای آموزشی', `
+                <div class="hn-field"><label class="hn-label">عنوان</label><input id="em-title" class="hn-input" value="${m.Title || ''}" /></div>
+                <div class="hn-field" style="margin-top:10px;"><label class="hn-label">موضوع درس</label><input id="em-topic" class="hn-input" value="${m.LessonTopic || ''}" /></div>
+                <div class="hn-field" style="margin-top:10px;">
+                    <label class="hn-label">سطح دسترسی</label>
+                    <select id="em-vis" class="hn-select">
+                        <option value="1" ${m.Visibility === 1 ? 'selected' : ''}>فقط هنرجوی انتخاب‌شده</option>
+                        <option value="2" ${m.Visibility === 2 ? 'selected' : ''}>همه هنرجویان من</option>
+                        <option value="3" ${m.Visibility === 3 ? 'selected' : ''}>هنرجویان این ساز</option>
+                        <option value="0" ${m.Visibility === 0 ? 'selected' : ''}>پیش‌نویس (مخفی)</option>
+                    </select>
+                </div>
+                <div class="hn-field" style="margin-top:10px;"><label class="hn-label">توضیحات</label><textarea id="em-desc" class="hn-textarea" rows="2">${m.Description || ''}</textarea></div>
+                <div style="margin-top:14px;"><button type="button" id="em-save" class="hn-btn hn-btn-primary">ذخیره تغییرات</button></div>
+            `);
+            document.getElementById('em-save')?.addEventListener('click', async () => {
+                const res = await D.postJson('/Teacher/Dashboard/UpdateMedia', {
+                    id: m.Id,
+                    studentId: m.StudentId,
+                    instrumentId: m.InstrumentId,
+                    title: document.getElementById('em-title').value,
+                    description: document.getElementById('em-desc').value || null,
+                    lessonTopic: document.getElementById('em-topic').value || null,
+                    visibility: Number(document.getElementById('em-vis').value),
+                    isVisible: m.IsVisible
+                });
+                D.showToast(res.message, res.success ? 'success' : 'error');
+                if (res.success) { D.closeModal(); setTimeout(() => location.reload(), 500); }
+            });
+        });
+    });
+})();
+</script>
+}

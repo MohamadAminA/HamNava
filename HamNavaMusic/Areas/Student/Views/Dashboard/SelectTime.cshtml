@@ -10,7 +10,9 @@
 
 <div class="hn-page-head">
     <div>
-        <div class="hn-breadcrumbs"><span>پورتال هنرجو</span><span>/</span><span>انتخاب زمان کلاس هفتگی</span></div>
+        <div class="hn-breadcrumbs">
+            <span>پورتال هنرجو</span><span>/</span><span>انتخاب زمان کلاس هفتگی</span>
+        </div>
         <h1 class="hn-page-title">انتخاب برنامه هفتگی کلاس</h1>
         <p class="hn-page-subtitle">یک روز از هفته (شنبه تا پنج‌شنبه) و یک ساعت ثابت را انتخاب کنید تا کلاس شما هر هفته به صورت منظم در همان زمان برگزار شود.</p>
     </div>
@@ -21,7 +23,10 @@
     <section class="hn-card">
         <div class="hn-empty">
             <h2 class="hn-card-title" style="margin-bottom:8px;">هنوز استاد فعالی برای شما ثبت نشده است</h2>
-            <p>برای فعال‌سازی دوره و انتخاب زمان کلاس هفتگی، ابتدا باید توسط مدیریت آموزشگاه یک استاد و ساز برای شما تخصیص داده شود.</p>
+            <p>برای فعال‌سازی دوره و انتخاب زمان کلاس هفتگی، می‌توانید از بخش ثبت‌نام و انتخاب پلن اقدام کنید یا با مدیریت آموزشگاه هماهنگ نمایید.</p>
+            <div style="margin-top:14px;">
+                <a asp-area="Student" asp-controller="Dashboard" asp-action="Enroll" class="hn-btn hn-btn-primary">ثبت‌نام و انتخاب پلن آموزشی</a>
+            </div>
         </div>
     </section>
 }
@@ -34,14 +39,21 @@ else
             <span class="hn-kpi-hint">برنامه بر اساس ظرفیت هفتگی استاد</span>
         </div>
         <div class="hn-kpi-card">
-            <span class="hn-kpi-label">ساز دوره</span>
+            <span class="hn-kpi-label">ساز و پلن دوره</span>
             <span class="hn-kpi-value" style="font-size:1.15rem;">@Model.InstrumentName</span>
-            <span class="hn-kpi-hint">سازگاری اتاق و ساز بررسی می‌شود</span>
+            <span class="hn-kpi-hint">@(Model.PlanName ?? "دوره آموزشی") • @PersianTextHelper.ToPersianDigits(Model.DurationMinutes) دقیقه</span>
         </div>
         <div class="hn-kpi-card">
             <span class="hn-kpi-label">جلسات باقی‌مانده</span>
             <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.RemainingSessions)</span>
             <span class="hn-kpi-hint">الگوی ثابت هفتگی</span>
+        </div>
+        <div class="hn-kpi-card">
+            <span class="hn-kpi-label">تعرفه هر جلسه</span>
+            <span class="hn-kpi-value" style="font-size:1.15rem;">
+                @PersianTextHelper.ToPersianDigits(Model.SessionFee.ToString("N0")) <span class="hn-kpi-hint">تومان</span>
+            </span>
+            <span class="hn-kpi-hint">@(Model.PaymentTypeLabel ?? "عادی") • جمع دوره: @PersianTextHelper.ToPersianDigits(Model.TotalAmount.ToString("N0")) تومان</span>
         </div>
     </div>
 
@@ -109,8 +121,8 @@ else
     </div>
 
     <script type="application/json" id="ws-initial-week">
-        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase }))
-    </script>
+            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase }))
+        </script>
 
     @section Scripts {
         <script src="~/js/student-booking.js" asp-append-version="true" defer></script>

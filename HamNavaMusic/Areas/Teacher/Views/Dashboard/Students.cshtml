@@ -33,6 +33,7 @@
                         <th>جلسات باقی‌مانده</th>
                         <th>غیبت موجه استفاده‌شده</th>
                         <th>جابه‌جایی استفاده‌شده</th>
+                        <th>وضعیت</th>
                         <th>عملیات</th>
                     </tr>
                 </thead>
@@ -47,7 +48,20 @@
                             <td>@PersianTextHelper.ToPersianDigits($"{e.UsedAuthorizedAbsences} از {e.MaxAuthorizedAbsences}")</td>
                             <td>@PersianTextHelper.ToPersianDigits($"{e.UsedReschedules} از {e.MaxReschedules}")</td>
                             <td>
+                                <span class="hn-badge @(e.IsActive ? "hn-badge--present" : "hn-badge--cancelled")">
+                                    @(e.IsActive ? "فعال" : "آرشیوشده")
+                                </span>
+                            </td>
+                            <td style="display:flex; gap:6px; flex-wrap:wrap;">
                                 <a asp-area="" asp-controller="Attendance" asp-action="Index" asp-route-studentId="@e.StudentId" class="hn-btn hn-btn-outline hn-btn-sm">سوابق جلسات</a>
+                                <form asp-action="ToggleEnrollmentActive" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="enrollmentId" value="@e.EnrollmentId" />
+                                    <input type="hidden" name="isActive" value="@(e.IsActive ? "false" : "true")" />
+                                    <button type="submit" class="hn-btn @(e.IsActive ? "hn-btn-danger" : "hn-btn-warm") hn-btn-sm">
+                                        @(e.IsActive ? "آرشیو / غیرفعال" : "فعال‌سازی مجدد")
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                     }

@@ -36,6 +36,39 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.Property<decimal>("AcademySharePercent")
                         .HasColumnType("numeric(5,2)");
 
+                    b.Property<bool>("AllowReferrerWithdrawalRequests")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AllowTeacherDiscountCodes")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AllowTeacherWithdrawalRequests")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("BirthdayDiscountActiveStudentsOnly")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("BirthdayDiscountEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("BirthdayDiscountMaxAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("BirthdayDiscountMinPurchaseAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("BirthdayDiscountType")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("BirthdayDiscountValidDaysAfter")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("BirthdayDiscountValidDaysBefore")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("BirthdayDiscountValue")
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<bool>("ChargeTeacherOnUnauthorizedAbsence")
                         .HasColumnType("boolean");
 
@@ -51,14 +84,50 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.Property<decimal>("DefaultSessionFee")
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<decimal>("MinReferrerWithdrawalAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("MinTeacherWithdrawalAmount")
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<bool>("PayTeacherOnAuthorizedAbsence")
                         .HasColumnType("boolean");
+
+                    b.Property<decimal>("ReferrerShareFixedAmount")
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<decimal>("ReferrerSharePercent")
                         .HasColumnType("numeric(5,2)");
 
+                    b.Property<int>("ReferrerShareType")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("TeacherDiscountCommissionPercent")
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal>("TeacherDiscountMaxFixedAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("TeacherDiscountMaxPercent")
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<int>("TeacherDiscountMaxUsageLimit")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("TeacherDiscountRequireApproval")
+                        .HasColumnType("boolean");
+
                     b.Property<decimal>("TeacherSharePercent")
                         .HasColumnType("numeric(5,2)");
+
+                    b.Property<int>("TeacherSmsDailyLimit")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("TeacherSmsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("TeacherSmsMaxRecipientsPerBatch")
+                        .HasColumnType("integer");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -73,14 +142,37 @@ namespace HamNavaMusic.Infrastructure.Migrations
                             Id = 1,
                             AbsenceNoticeDeadlineHours = 24,
                             AcademySharePercent = 40m,
+                            AllowReferrerWithdrawalRequests = true,
+                            AllowTeacherDiscountCodes = true,
+                            AllowTeacherWithdrawalRequests = true,
+                            BirthdayDiscountActiveStudentsOnly = false,
+                            BirthdayDiscountEnabled = true,
+                            BirthdayDiscountMaxAmount = 500000m,
+                            BirthdayDiscountMinPurchaseAmount = 0m,
+                            BirthdayDiscountType = 1,
+                            BirthdayDiscountValidDaysAfter = 7,
+                            BirthdayDiscountValidDaysBefore = 3,
+                            BirthdayDiscountValue = 15m,
                             ChargeTeacherOnUnauthorizedAbsence = true,
                             DefaultAuthorizedAbsenceQuota = 2,
                             DefaultRescheduleQuota = 2,
                             DefaultSessionDurationMinutes = 45,
                             DefaultSessionFee = 450000m,
+                            MinReferrerWithdrawalAmount = 100000m,
+                            MinTeacherWithdrawalAmount = 100000m,
                             PayTeacherOnAuthorizedAbsence = false,
+                            ReferrerShareFixedAmount = 200000m,
                             ReferrerSharePercent = 5m,
+                            ReferrerShareType = 2,
+                            TeacherDiscountCommissionPercent = 5m,
+                            TeacherDiscountMaxFixedAmount = 500000m,
+                            TeacherDiscountMaxPercent = 20m,
+                            TeacherDiscountMaxUsageLimit = 50,
+                            TeacherDiscountRequireApproval = false,
                             TeacherSharePercent = 60m,
+                            TeacherSmsDailyLimit = 200,
+                            TeacherSmsEnabled = true,
+                            TeacherSmsMaxRecipientsPerBatch = 50,
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
                         });
                 });
@@ -380,6 +472,544 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.ToTable("ClassSessions");
                 });
 
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.ContactMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<bool>("IsReviewed")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ContactMessages");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.CourseCertificate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CertificateNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("CompletedSessionsCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("CompletionDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("CourseTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("EnrollmentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("InstrumentId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsRevoked")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("IssuedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("IssuedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TeacherId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("TotalHours")
+                        .HasColumnType("numeric(6,1)");
+
+                    b.Property<string>("VerificationCode")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CertificateNumber")
+                        .IsUnique();
+
+                    b.HasIndex("EnrollmentId")
+                        .IsUnique();
+
+                    b.HasIndex("InstrumentId");
+
+                    b.HasIndex("IssuedByUserId");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("TeacherId");
+
+                    b.HasIndex("VerificationCode")
+                        .IsUnique();
+
+                    b.ToTable("CourseCertificates");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.DiscountCode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AllowedInstrumentIdsCsv")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("AllowedPlanIdsCsv")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("AllowedUserIdsCsv")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<int?>("BirthdayCycleYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("DiscountType")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("DiscountValue")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsApproved")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsBirthdayGenerated")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("MaxDiscountAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("MinPurchaseAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int?>("OwnerTeacherId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PerUserUsageLimit")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TargetUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("TeacherCommissionPercent")
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UsageLimit")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UsedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("ValidFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("ValidTo")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("OwnerTeacherId");
+
+                    b.HasIndex("IsActive", "IsApproved");
+
+                    b.HasIndex("TargetUserId", "BirthdayCycleYear")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DiscountCodes_Birthday_User_Cycle")
+                        .HasFilter("\"IsBirthdayGenerated\" = true AND \"TargetUserId\" IS NOT NULL AND \"BirthdayCycleYear\" IS NOT NULL");
+
+                    b.ToTable("DiscountCodes");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.DiscountRedemption", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("DiscountAppliedAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("DiscountCodeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("EnrollmentId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("FinalAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("OriginalAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset>("RedeemedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("TeacherCommissionAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnrollmentId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("DiscountCodeId", "UserId");
+
+                    b.ToTable("DiscountRedemptions");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.EducationalMedia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ClassSessionId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int?>("EnrollmentId")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("FileSizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("InstrumentId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsVisible")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LessonTopic")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("MediaType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("StorageRelativePath")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<int?>("StudentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TeacherId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Visibility")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClassSessionId");
+
+                    b.HasIndex("EnrollmentId");
+
+                    b.HasIndex("InstrumentId");
+
+                    b.HasIndex("StudentId", "IsVisible");
+
+                    b.HasIndex("TeacherId", "IsVisible", "CreatedAt");
+
+                    b.ToTable("EducationalMedias");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.EnrollmentPayment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("AppliedDiscountCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<decimal>("DiscountAmountSnapshot")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("DurationMinutesSnapshot")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("EnrollmentId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("InvoiceNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("PaidAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("PaymentTypeSnapshot")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PeriodMonthsSnapshot")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PlanNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<decimal>("PricePerSessionSnapshot")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("PromoDiscountAmountSnapshot")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int?>("RecordedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ReferenceCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("SessionCountSnapshot")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("TotalEnrollmentAmountSnapshot")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceNumber")
+                        .IsUnique();
+
+                    b.HasIndex("RecordedByUserId");
+
+                    b.HasIndex("EnrollmentId", "PaidAt");
+
+                    b.HasIndex("StudentId", "PaidAt");
+
+                    b.ToTable("EnrollmentPayments");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.EnrollmentPlan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<decimal>("DiscountedPricePerSession")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("FeaturesText")
+                        .HasMaxLength(1500)
+                        .HasColumnType("character varying(1500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsPopular")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("PopularBadgeText")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<decimal>("StandardPricePerSession")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UpfrontPaymentPeriodMonths")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive", "IsDeleted", "DisplayOrder");
+
+                    b.ToTable("EnrollmentPlans");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Description = "شروع اصولی و منظم برای یادگیری مستمر در طول هفته",
+                            DiscountedPricePerSession = 400000m,
+                            DisplayOrder = 1,
+                            DurationMinutes = 20,
+                            FeaturesText = "مدت زمان هر جلسه: ۲۰ دقیقه\nقابل انتخاب برای ۱ تا ۳ ماه\nامکان انتخاب استاد دلخواه",
+                            IsActive = true,
+                            IsDeleted = false,
+                            IsPopular = true,
+                            Name = "جلسه ۲۰ دقیقه‌ای",
+                            PopularBadgeText = "محبوب‌ترین انتخاب",
+                            StandardPricePerSession = 450000m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            UpfrontPaymentPeriodMonths = 3
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Description = "زمان بیشتر برای تمرین تکنیک، رپرتوار و پیشرفت عمیق‌تر",
+                            DiscountedPricePerSession = 600000m,
+                            DisplayOrder = 2,
+                            DurationMinutes = 40,
+                            FeaturesText = "مدت زمان هر جلسه: ۴۰ دقیقه\nقابل انتخاب برای ۱ تا ۳ ماه\nامکان انتخاب استاد دلخواه",
+                            IsActive = true,
+                            IsDeleted = false,
+                            IsPopular = false,
+                            Name = "جلسه ۴۰ دقیقه‌ای",
+                            StandardPricePerSession = 675000m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            UpfrontPaymentPeriodMonths = 3
+                        });
+                });
+
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.FinancialTransaction", b =>
                 {
                     b.Property<int>("Id")
@@ -527,6 +1157,114 @@ namespace HamNavaMusic.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.InstrumentRental", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly?>("ActualStartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("AdminNotes")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("DepositAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateOnly?>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("DurationDays")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsPaid")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("RenewalNote")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<bool>("RenewalPending")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("RenewalRequestedDays")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("RentalFee")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("RentalInstrumentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RentalInventoryUnitId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("RequestedEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("RequestedStartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ReturnConditionNotes")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
+
+                    b.Property<DateOnly?>("ReturnedDate")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("ReviewedByAdminId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ReviewedByTeacherId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("StudentNotes")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
+
+                    b.Property<int?>("TeacherId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TeacherNotes")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RentalInstrumentId");
+
+                    b.HasIndex("RentalInventoryUnitId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_InstrumentRentals_Unit_Active")
+                        .HasFilter("\"RentalInventoryUnitId\" IS NOT NULL AND \"Status\" IN (3, 4)");
+
+                    b.HasIndex("ReviewedByAdminId");
+
+                    b.HasIndex("ReviewedByTeacherId");
+
+                    b.HasIndex("StudentId", "Status");
+
+                    b.HasIndex("TeacherId", "Status");
+
+                    b.ToTable("InstrumentRentals");
+                });
+
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.OtpRequestLog", b =>
                 {
                     b.Property<int>("Id")
@@ -591,6 +1329,770 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.HasIndex("PhoneNumber", "IsUsed", "ExpiresAt");
 
                     b.ToTable("OtpVerifications");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.PracticeAssignment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ClassSessionId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("EnrollmentId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Instructions")
+                        .IsRequired()
+                        .HasMaxLength(3000)
+                        .HasColumnType("character varying(3000)");
+
+                    b.Property<int?>("InstrumentId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LessonTopic")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("PracticeNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("StudentNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int>("StudentProgressPercent")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("StudentSubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TeacherFeedback")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int>("TeacherId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("TeacherReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClassSessionId");
+
+                    b.HasIndex("EnrollmentId");
+
+                    b.HasIndex("InstrumentId");
+
+                    b.HasIndex("StudentId", "Status", "DueDate");
+
+                    b.HasIndex("TeacherId", "StudentId", "Status");
+
+                    b.ToTable("PracticeAssignments");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.PublicContentItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AltText")
+                        .HasMaxLength(220)
+                        .HasColumnType("character varying(220)");
+
+                    b.Property<string>("BadgeText")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<bool>("IsVisible")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LinkUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("SectionType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Subtitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VideoPath")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SectionType", "IsVisible", "DisplayOrder");
+
+                    b.ToTable("PublicContentItems");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            AltText = "جلسه آموزش پیانو با اساتید آکادمی موسیقی هم نوا",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayOrder = 1,
+                            ImagePath = "/assets/media/img/teachers/teaching-images/aef2b928-9f7c-47fc-bd1b-c4594c9f34a4.png",
+                            IsVisible = true,
+                            SectionType = 1,
+                            Title = "تدریس مدرسین",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = 2,
+                            AltText = "نوازندگی هنرجویان در آکادمی موسیقی هم نوا",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayOrder = 2,
+                            ImagePath = "/assets/media/img/students/makan-xylophone.png",
+                            IsVisible = true,
+                            SectionType = 1,
+                            Title = "نوازندگی هنرجویان",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = 3,
+                            AltText = "کلاس‌ها و فضای تمرین آکادمی موسیقی هم نوا",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayOrder = 3,
+                            ImagePath = "/assets/media/img/teachers/teaching-images/94d79c0f-59f3-47d1-85d9-e65fb803d6c7.png",
+                            IsVisible = true,
+                            SectionType = 1,
+                            Title = "فضای مجموعه",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = 4,
+                            AltText = "تدریس ویولن و اجراهای هنرجویی در آکادمی موسیقی هم نوا",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayOrder = 4,
+                            ImagePath = "/assets/media/img/teachers/teaching-images/cceca340-a46c-4806-84e2-58ca5a6846f4.png",
+                            IsVisible = true,
+                            SectionType = 1,
+                            Title = "رویداد ها و اجراها",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = 5,
+                            AltText = "اهورا آرمان‌فر",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayOrder = 1,
+                            ImagePath = "/assets/media/img/teachers/ahoora%20armanfar.jpg",
+                            IsVisible = true,
+                            SectionType = 2,
+                            Subtitle = "مدرس گیتار بیس",
+                            Title = "اهورا آرمان‌فر",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = 6,
+                            AltText = "امیرعلی ابراهیمی",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayOrder = 2,
+                            ImagePath = "/assets/media/img/teachers/amir%20ali%20ebrahimi.jpg",
+                            IsVisible = true,
+                            SectionType = 2,
+                            Subtitle = "مدرس گیتار و گیتار الکتریک",
+                            Title = "امیرعلی ابراهیمی",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = 7,
+                            AltText = "محمدامین آقاکبیری",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayOrder = 3,
+                            ImagePath = "/assets/media/img/teachers/mohammad%20amin%20aghakabiri.png",
+                            IsVisible = true,
+                            SectionType = 2,
+                            Subtitle = "مدرس بلز، ملودیکا، پیانو، ارگ و کالیمبا",
+                            Title = "محمدامین آقاکبیری",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = 8,
+                            AltText = "معین میرزایی",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayOrder = 4,
+                            ImagePath = "/assets/media/img/teachers/moein%20mirzaie.png",
+                            IsVisible = true,
+                            SectionType = 2,
+                            Subtitle = "مدرس گیتار",
+                            Title = "معین میرزایی",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = 9,
+                            AltText = "مهدی فرزانه",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayOrder = 5,
+                            ImagePath = "/assets/media/img/teachers/mehdi%20farzane.png",
+                            IsVisible = true,
+                            SectionType = 2,
+                            Subtitle = "مدرس ویولن",
+                            Title = "مهدی فرزانه",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = 10,
+                            AltText = "اجرای بلز توسط ماکان نصیری خوزانی",
+                            BadgeText = "هنرجوی بلز",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayOrder = 1,
+                            ImagePath = "/assets/media/img/students/makan-xylophone.png",
+                            IsVisible = true,
+                            SectionType = 3,
+                            Subtitle = "۷ ساله، ۱ سال سابقه نوازندگی",
+                            Title = "ماکان نصیری خوزانی",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = 11,
+                            AltText = "کلاس گروهی گیتار در آکادمی موسیقی هم نوا",
+                            BadgeText = "کلاس گروهی",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayOrder = 2,
+                            ImagePath = "/assets/media/img/teachers/teaching-images/94d79c0f-59f3-47d1-85d9-e65fb803d6c7.png",
+                            IsVisible = true,
+                            SectionType = 3,
+                            Subtitle = "اجرای گروهی گیتار و هم‌نوازی هنرجویان",
+                            Title = "کلاس گروهی هم‌نوازی",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = 12,
+                            AltText = "اجرای پیانو در آکادمی موسیقی هم نوا",
+                            BadgeText = "هنرجوی پیانو",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayOrder = 3,
+                            ImagePath = "/assets/media/img/teachers/teaching-images/aef2b928-9f7c-47fc-bd1b-c4594c9f34a4.png",
+                            IsVisible = true,
+                            SectionType = 3,
+                            Subtitle = "۱۳ ساله، ۲ سال سابقه نوازندگی",
+                            Title = "سارا کاظمی",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            VideoPath = "/assets/media/video/teaching-videos/piano.mp4"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            AltText = "اجرای ویولن در آکادمی موسیقی هم نوا",
+                            BadgeText = "هنرجوی ویولن",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayOrder = 4,
+                            ImagePath = "/assets/media/img/teachers/teaching-images/cceca340-a46c-4806-84e2-58ca5a6846f4.png",
+                            IsVisible = true,
+                            SectionType = 3,
+                            Subtitle = "۱۶ ساله، ۲ سال سابقه نوازندگی",
+                            Title = "آیدا محمدی",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            VideoPath = "/assets/media/video/teaching-videos/violin.mp4"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            AltText = "تاثیر موسیقی بر خلاقیت کودکان",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Description = "بررسی تاثیر یادگیری موسیقی بر رشد خلاقیت، تخیل و توانایی‌های ذهنی کودکان.",
+                            DisplayOrder = 1,
+                            ImagePath = "/assets/media/img/blog/violin%20girlpng.png",
+                            IsVisible = true,
+                            SectionType = 4,
+                            Title = "تاثیر موسیقی بر خلاقیت کودکان",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = 15,
+                            AltText = "بهترین سن برای شروع موسیقی",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Description = "راهنمای انتخاب سن مناسب برای شروع یادگیری ساز و آشنایی با دنیای موسیقی.",
+                            DisplayOrder = 2,
+                            ImagePath = "/assets/media/img/blog/theory%20boy.png",
+                            IsVisible = true,
+                            SectionType = 4,
+                            Title = "بهترین سن برای شروع موسیقی",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = 16,
+                            AltText = "نت‌خوانی را ساده‌تر یاد بگیریم",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Description = "آشنایی مقدماتی با نت‌ها، ریتم و اصول خواندن نت‌های موسیقی.",
+                            DisplayOrder = 3,
+                            ImagePath = "/assets/media/img/blog/note.png",
+                            IsVisible = true,
+                            SectionType = 4,
+                            Title = "نت‌خوانی را ساده‌تر یاد بگیریم",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = 17,
+                            AltText = "استعداد یا تمرین و تکرار؟",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Description = "بررسی نقش استمرار، برنامه‌ریزی و تمرین اصولی در پیشرفت موسیقی.",
+                            DisplayOrder = 4,
+                            ImagePath = "/assets/media/img/blog/piano%20girl.png",
+                            IsVisible = true,
+                            SectionType = 4,
+                            Title = "استعداد یا تمرین و تکرار؟",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = 18,
+                            AltText = "کلاس تخصصی پیانو",
+                            Category = "فضای آموزشی",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Description = "نمای کلاس آموزشی پیانو آکادمی هم نوا",
+                            DisplayOrder = 1,
+                            ImagePath = "/assets/media/img/teachers/teaching-images/aef2b928-9f7c-47fc-bd1b-c4594c9f34a4.png",
+                            IsVisible = true,
+                            SectionType = 5,
+                            Title = "کلاس تخصصی پیانو",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = 19,
+                            AltText = "اجرای ویولن هنرجویی",
+                            Category = "اجرا و تمرین",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Description = "تمرین و اجرای قطعات کلاسیک ویولن",
+                            DisplayOrder = 2,
+                            ImagePath = "/assets/media/img/teachers/teaching-images/cceca340-a46c-4806-84e2-58ca5a6846f4.png",
+                            IsVisible = true,
+                            SectionType = 5,
+                            Title = "اجرای ویولن هنرجویی",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            VideoPath = "/assets/media/video/teaching-videos/violin.mp4"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            AltText = "تمرین گروهی گیتار",
+                            Category = "هم‌نوازی",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Description = "جلسات هم‌نوازی و هارمونی گروهی",
+                            DisplayOrder = 3,
+                            ImagePath = "/assets/media/img/teachers/teaching-images/94d79c0f-59f3-47d1-85d9-e65fb803d6c7.png",
+                            IsVisible = true,
+                            SectionType = 5,
+                            Title = "تمرین گروهی گیتار",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        });
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.PublicSiteSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AddressText")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<string>("CtaButtonText")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("CtaButtonUrl")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("CtaHeading")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("CtaSubtext")
+                        .IsRequired()
+                        .HasMaxLength(350)
+                        .HasColumnType("character varying(350)");
+
+                    b.Property<string>("FooterSubtitle")
+                        .IsRequired()
+                        .HasMaxLength(350)
+                        .HasColumnType("character varying(350)");
+
+                    b.Property<string>("FreeTrialBadgeText")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("FreeTrialCtaText")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("FreeTrialDescription")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("FreeTrialHeading")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("HeroBackgroundImagePath")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("HeroCtaText")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("HeroCtaUrl")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("HeroInstrumentsCountText")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("HeroStudentsCountText")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("HeroSubtitle")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("HeroTeachersCountText")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("HeroTitle")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("InstagramUrl")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("MapNeshanUrl")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("PrimaryPhone")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("SecondaryPhone")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<bool>("ShowCtaBanner")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowFreeTrialBanner")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("TelegramUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PublicSiteSettings");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            AddressText = "خیابان چهارباغ پایین، بعد از بانک ملی، نرسیده به دروازه دولت، طبقه بالا پاساژ عبداللهی، واحد ۴",
+                            CtaButtonText = "ثبت‌نام در کلاس‌ها",
+                            CtaButtonUrl = "/Account/Login",
+                            CtaHeading = "آیا آماده شروع هستی؟",
+                            CtaSubtext = "همین حالا می‌توانید برای جلسه مشاوره و تعیین سطح رایگان خود اقدام کنید.",
+                            FooterSubtitle = "آموزش حرفه‌ای موسیقی برای علاقه‌مندان",
+                            FreeTrialBadgeText = "هدیه شروع یادگیری در آکادمی هم نوا",
+                            FreeTrialCtaText = "شروع جلسات رایگان",
+                            FreeTrialDescription = "«بدون پرداخت هزینه، موسیقی رو شروع کنین، با فضای آموزش و اساتید آشنا شین و مسیر یادگیری رو بدون هزینه شروع کنین.»",
+                            FreeTrialHeading = "۶ جلسه اول رایگان؛ یک ماه و نیم شروع رایگان با همنوا!",
+                            HeroBackgroundImagePath = "/assets/media/img/hero-background.png",
+                            HeroCtaText = "شروع جلسه رایگان",
+                            HeroCtaUrl = "#free-session",
+                            HeroInstrumentsCountText = "+۱۰",
+                            HeroStudentsCountText = "+۱۲۵",
+                            HeroSubtitle = "خوش اومدی، اینجا هم نواست.\nجایی برای یادگیری موسیقی، آشنایی با سازها و پیدا کردن مسیر خودت.",
+                            HeroTeachersCountText = "+۱۵",
+                            HeroTitle = "آکادمی موسیقی هم نوا",
+                            InstagramUrl = "https://www.instagram.com/mr.amin_piano",
+                            MapNeshanUrl = "https://nshn.ir/2bZ3fpyxnbVZ",
+                            PrimaryPhone = "0913 456 9176",
+                            SecondaryPhone = "0901 334 8988",
+                            ShowCtaBanner = true,
+                            ShowFreeTrialBanner = true,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        });
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.ReferralLinkVisit", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("ReferrerUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("VisitorSessionKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReferrerUserId", "VisitorSessionKey");
+
+                    b.ToTable("ReferralLinkVisits");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.ReferrerPayout", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<bool>("IsFullSettlement")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("PaidAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PaidByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ReferrerId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PaidByUserId");
+
+                    b.HasIndex("ReferrerId", "PaidAt");
+
+                    b.ToTable("ReferrerPayouts");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.RentalInstrument", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BrandModel")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("ConditionsText")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("DailyRate")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("DepositAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1500)
+                        .HasColumnType("character varying(1500)");
+
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int?>("InstrumentId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("MaxRentalDays")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MinRentalDays")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("MonthlyRate")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstrumentId");
+
+                    b.HasIndex("IsActive");
+
+                    b.ToTable("RentalInstruments");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.RentalInventoryUnit", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AssetCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("AvailabilityStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ConditionStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("RentalInstrumentId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SerialNumber")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SerialNumber")
+                        .IsUnique();
+
+                    b.HasIndex("RentalInstrumentId", "AvailabilityStatus");
+
+                    b.ToTable("RentalInventoryUnits");
                 });
 
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.Room", b =>
@@ -809,6 +2311,139 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.ToTable("SchedulingHistories");
                 });
 
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.SmsMessageLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("BatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("MessageBody")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("ProviderResponse")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("RecipientName")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int?>("RecipientUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SenderUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TemplateId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchId");
+
+                    b.HasIndex("RecipientUserId");
+
+                    b.HasIndex("TemplateId");
+
+                    b.HasIndex("SenderUserId", "CreatedAt");
+
+                    b.ToTable("SmsMessageLogs");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.SmsTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("OwnerTeacherId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerTeacherId", "IsActive");
+
+                    b.ToTable("SmsTemplates");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Body = "سلام {StudentName} عزیز، یادآوری می‌شود جلسه کلاس موسیقی شما طبق برنامه برقرار است. آکادمی هم‌نوا",
+                            Category = "برنامه کلاسی",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Title = "یادآوری جلسه کلاس"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Body = "سلام {StudentName} عزیز، لطفاً تمرین‌های ثبت‌شده در دفتر تمرین خود را پیش از جلسه بعدی با دقت مرور و گزارش تمرین را ثبت کنید.",
+                            Category = "دفتر تمرین",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Title = "پیگیری تمرین هفتگی"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Body = "سلام {StudentName} عزیز، ویدیو/جزوه آموزشی جدیدی برای شما در پنل هنرجوی هم‌نوا بارگذاری شد.",
+                            Category = "محتوای آموزشی",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Title = "ارسال ویدیوی آموزشی جدید"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Body = "سلام {StudentName} عزیز، از تلاش و پیشرفت شما در تمرین‌های اخیر بسیار خرسندیم. با همین انرژی ادامه دهید!",
+                            Category = "انگیزشی",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Title = "تبریک و تشویق پیشرفت"
+                        });
+                });
+
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.StudentClassTimeSelection", b =>
                 {
                     b.Property<int>("Id")
@@ -846,8 +2481,23 @@ namespace HamNavaMusic.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("AppliedDiscountCodeId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("DiscountedPricePerSessionSnapshot")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("EnrollmentPlanId")
+                        .HasColumnType("integer");
 
                     b.Property<int>("InstrumentId")
                         .HasColumnType("integer");
@@ -865,10 +2515,35 @@ namespace HamNavaMusic.Infrastructure.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("character varying(400)");
 
+                    b.Property<decimal>("PaidAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("PaymentType")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("PeriodEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("PeriodMonths")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("PeriodStartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("PlanNameSnapshot")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<decimal>("PromoDiscountAmount")
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<int>("RemainingSessions")
                         .HasColumnType("integer");
 
                     b.Property<decimal>("SessionFee")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("StandardPricePerSessionSnapshot")
                         .HasColumnType("numeric(18,2)");
 
                     b.Property<int>("StudentId")
@@ -876,6 +2551,9 @@ namespace HamNavaMusic.Infrastructure.Migrations
 
                     b.Property<int>("TeacherId")
                         .HasColumnType("integer");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<int>("TotalSessions")
                         .HasColumnType("integer");
@@ -890,6 +2568,10 @@ namespace HamNavaMusic.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AppliedDiscountCodeId");
+
+                    b.HasIndex("EnrollmentPlanId");
 
                     b.HasIndex("InstrumentId");
 
@@ -1228,6 +2910,51 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.ToTable("TeacherPayouts");
                 });
 
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.TeacherPlanPricing", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("CustomDiscountedPricePerSession")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int?>("CustomDurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("CustomStandardPricePerSession")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int?>("CustomUpfrontPaymentPeriodMonths")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("EnrollmentPlanId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("TeacherId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnrollmentPlanId");
+
+                    b.HasIndex("TeacherId", "EnrollmentPlanId")
+                        .IsUnique();
+
+                    b.ToTable("TeacherPlanPricings");
+                });
+
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.User", b =>
                 {
                     b.Property<int>("Id")
@@ -1236,12 +2963,30 @@ namespace HamNavaMusic.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("BankAccountHolderName")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("BankCardNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("BankIban")
+                        .HasMaxLength(34)
+                        .HasColumnType("character varying(34)");
+
                     b.Property<string>("Bio")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<DateOnly?>("BirthDate")
+                        .HasColumnType("date");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("CustomReferrerFixedAmount")
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<string>("Email")
                         .HasMaxLength(200)
@@ -1342,6 +3087,83 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.ToTable("UserNotifications");
                 });
 
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.WithdrawalRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AccountHolderName")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("AdminNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("BankCardNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("BankIban")
+                        .HasMaxLength(34)
+                        .HasColumnType("character varying(34)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ProcessedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ReferrerPayoutId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<decimal>("RequestedAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TeacherPayoutId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UserRole")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProcessedByUserId");
+
+                    b.HasIndex("ReferrerPayoutId");
+
+                    b.HasIndex("TeacherPayoutId");
+
+                    b.HasIndex("UserRole", "Status");
+
+                    b.HasIndex("UserId", "Status", "CreatedAt");
+
+                    b.ToTable("WithdrawalRequests");
+                });
+
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.AttendanceHistory", b =>
                 {
                     b.HasOne("HamNavaMusic.Domain.Entities.User", "ChangedByUser")
@@ -1438,6 +3260,164 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.Navigation("WeeklySchedule");
                 });
 
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.CourseCertificate", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.StudentEnrollment", "Enrollment")
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.Instrument", "Instrument")
+                        .WithMany()
+                        .HasForeignKey("InstrumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "IssuedByUser")
+                        .WithMany()
+                        .HasForeignKey("IssuedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "Teacher")
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Enrollment");
+
+                    b.Navigation("Instrument");
+
+                    b.Navigation("IssuedByUser");
+
+                    b.Navigation("Student");
+
+                    b.Navigation("Teacher");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.DiscountCode", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "OwnerTeacher")
+                        .WithMany()
+                        .HasForeignKey("OwnerTeacherId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "TargetUser")
+                        .WithMany()
+                        .HasForeignKey("TargetUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("OwnerTeacher");
+
+                    b.Navigation("TargetUser");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.DiscountRedemption", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.DiscountCode", "DiscountCode")
+                        .WithMany("Redemptions")
+                        .HasForeignKey("DiscountCodeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.StudentEnrollment", "Enrollment")
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("DiscountCode");
+
+                    b.Navigation("Enrollment");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.EducationalMedia", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.ClassSession", "ClassSession")
+                        .WithMany()
+                        .HasForeignKey("ClassSessionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.StudentEnrollment", "Enrollment")
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.Instrument", "Instrument")
+                        .WithMany()
+                        .HasForeignKey("InstrumentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "Teacher")
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ClassSession");
+
+                    b.Navigation("Enrollment");
+
+                    b.Navigation("Instrument");
+
+                    b.Navigation("Student");
+
+                    b.Navigation("Teacher");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.EnrollmentPayment", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.StudentEnrollment", "Enrollment")
+                        .WithMany("Payments")
+                        .HasForeignKey("EnrollmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "RecordedByUser")
+                        .WithMany()
+                        .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Enrollment");
+
+                    b.Navigation("RecordedByUser");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.FinancialTransaction", b =>
                 {
                     b.HasOne("HamNavaMusic.Domain.Entities.ClassSession", "ClassSession")
@@ -1454,6 +3434,144 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.Navigation("ClassSession");
 
                     b.Navigation("RecipientUser");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.InstrumentRental", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.RentalInstrument", "RentalInstrument")
+                        .WithMany("Rentals")
+                        .HasForeignKey("RentalInstrumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.RentalInventoryUnit", "RentalInventoryUnit")
+                        .WithMany("Rentals")
+                        .HasForeignKey("RentalInventoryUnitId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "ReviewedByAdmin")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByAdminId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "ReviewedByTeacher")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByTeacherId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "Teacher")
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("RentalInstrument");
+
+                    b.Navigation("RentalInventoryUnit");
+
+                    b.Navigation("ReviewedByAdmin");
+
+                    b.Navigation("ReviewedByTeacher");
+
+                    b.Navigation("Student");
+
+                    b.Navigation("Teacher");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.PracticeAssignment", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.ClassSession", "ClassSession")
+                        .WithMany()
+                        .HasForeignKey("ClassSessionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.StudentEnrollment", "Enrollment")
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.Instrument", "Instrument")
+                        .WithMany()
+                        .HasForeignKey("InstrumentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "Teacher")
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ClassSession");
+
+                    b.Navigation("Enrollment");
+
+                    b.Navigation("Instrument");
+
+                    b.Navigation("Student");
+
+                    b.Navigation("Teacher");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.ReferralLinkVisit", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "ReferrerUser")
+                        .WithMany()
+                        .HasForeignKey("ReferrerUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ReferrerUser");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.ReferrerPayout", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "PaidByUser")
+                        .WithMany()
+                        .HasForeignKey("PaidByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "Referrer")
+                        .WithMany()
+                        .HasForeignKey("ReferrerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PaidByUser");
+
+                    b.Navigation("Referrer");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.RentalInstrument", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.Instrument", "Instrument")
+                        .WithMany()
+                        .HasForeignKey("InstrumentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Instrument");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.RentalInventoryUnit", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.RentalInstrument", "RentalInstrument")
+                        .WithMany("Units")
+                        .HasForeignKey("RentalInstrumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RentalInstrument");
                 });
 
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.RoomInstrument", b =>
@@ -1494,6 +3612,41 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.Navigation("ClassSession");
                 });
 
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.SmsMessageLog", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "RecipientUser")
+                        .WithMany()
+                        .HasForeignKey("RecipientUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "SenderUser")
+                        .WithMany()
+                        .HasForeignKey("SenderUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.SmsTemplate", "Template")
+                        .WithMany()
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("RecipientUser");
+
+                    b.Navigation("SenderUser");
+
+                    b.Navigation("Template");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.SmsTemplate", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "OwnerTeacher")
+                        .WithMany()
+                        .HasForeignKey("OwnerTeacherId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("OwnerTeacher");
+                });
+
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.StudentClassTimeSelection", b =>
                 {
                     b.HasOne("HamNavaMusic.Domain.Entities.AvailableClassTime", "AvailableClassTime")
@@ -1514,6 +3667,16 @@ namespace HamNavaMusic.Infrastructure.Migrations
 
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.StudentEnrollment", b =>
                 {
+                    b.HasOne("HamNavaMusic.Domain.Entities.DiscountCode", "AppliedDiscountCode")
+                        .WithMany()
+                        .HasForeignKey("AppliedDiscountCodeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.EnrollmentPlan", "EnrollmentPlan")
+                        .WithMany("Enrollments")
+                        .HasForeignKey("EnrollmentPlanId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("HamNavaMusic.Domain.Entities.Instrument", "Instrument")
                         .WithMany()
                         .HasForeignKey("InstrumentId")
@@ -1531,6 +3694,10 @@ namespace HamNavaMusic.Infrastructure.Migrations
                         .HasForeignKey("TeacherId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("AppliedDiscountCode");
+
+                    b.Navigation("EnrollmentPlan");
 
                     b.Navigation("Instrument");
 
@@ -1728,6 +3895,25 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.Navigation("Teacher");
                 });
 
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.TeacherPlanPricing", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.EnrollmentPlan", "EnrollmentPlan")
+                        .WithMany("TeacherPricings")
+                        .HasForeignKey("EnrollmentPlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "Teacher")
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("EnrollmentPlan");
+
+                    b.Navigation("Teacher");
+                });
+
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.User", b =>
                 {
                     b.HasOne("HamNavaMusic.Domain.Entities.User", "ReferredByUser")
@@ -1749,6 +3935,38 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.WithdrawalRequest", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "ProcessedByUser")
+                        .WithMany()
+                        .HasForeignKey("ProcessedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.ReferrerPayout", "ReferrerPayout")
+                        .WithMany()
+                        .HasForeignKey("ReferrerPayoutId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.TeacherPayout", "TeacherPayout")
+                        .WithMany()
+                        .HasForeignKey("TeacherPayoutId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ProcessedByUser");
+
+                    b.Navigation("ReferrerPayout");
+
+                    b.Navigation("TeacherPayout");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.AvailableClassTime", b =>
                 {
                     b.Navigation("Selections");
@@ -1765,11 +3983,35 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.Navigation("StudentRequests");
                 });
 
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.DiscountCode", b =>
+                {
+                    b.Navigation("Redemptions");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.EnrollmentPlan", b =>
+                {
+                    b.Navigation("Enrollments");
+
+                    b.Navigation("TeacherPricings");
+                });
+
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.Instrument", b =>
                 {
                     b.Navigation("AvailableClassTimes");
 
                     b.Navigation("StudentInstruments");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.RentalInstrument", b =>
+                {
+                    b.Navigation("Rentals");
+
+                    b.Navigation("Units");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.RentalInventoryUnit", b =>
+                {
+                    b.Navigation("Rentals");
                 });
 
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.Room", b =>
@@ -1784,6 +4026,8 @@ namespace HamNavaMusic.Infrastructure.Migrations
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.StudentEnrollment", b =>
                 {
                     b.Navigation("ClassSessions");
+
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.StudentWeeklySchedule", b =>

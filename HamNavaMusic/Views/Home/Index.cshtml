@@ -1,5 +1,13 @@
+@model HamNavaMusic.Application.ViewModels.HomePageViewModel
+@using System.Globalization
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Controllers
 @{
     ViewData["Title"] = "آکادمی موسیقی هم نوا | صفحه اصلی";
+    var isStudentAuthenticated = User.Identity?.IsAuthenticated == true && User.IsInRole("Student");
+    var enrollBaseUrl = Url.Action("Enroll", "Dashboard", new { area = "Student" }) ?? "/Student/Dashboard/Enroll";
+    var loginBaseUrl = Url.Action("Login", "Account") ?? "/Account/Login";
+    var freeTrialHref = isStudentAuthenticated ? enrollBaseUrl : loginBaseUrl;
 }
 
 <!-- ======================================================================
@@ -32,6 +40,9 @@ SECTION 1 — HEADER / NAVIGATION
                 <a href="#about" class="nav-link" data-decorative="true">درباره ما</a>
             </li>
             <li>
+                <a href="/Gallery" class="nav-link">گالری</a>
+            </li>
+            <li>
                 <a href="#contact" class="nav-link" data-decorative="true">تماس با ما</a>
             </li>
         </ul>
@@ -44,7 +55,9 @@ SECTION 1 — HEADER / NAVIGATION
                     ? Url.Action("Index", "Dashboard", new { area = "Admin" })
                     : User.IsInRole("Teacher")
                         ? Url.Action("Index", "Dashboard", new { area = "Teacher" })
-                        : Url.Action("Index", "Dashboard", new { area = "Student" });
+                        : User.IsInRole("Referrer")
+                            ? Url.Action("Index", "Dashboard", new { area = "Referrer" })
+                            : Url.Action("Index", "Dashboard", new { area = "Student" });
                 <a href="@dashboardUrl" class="auth-pill auth-pill--user" title="ورود به داشبورد">
                     <span class="auth-pill-avatar" aria-hidden="true">
                         <svg viewBox="0 0 24 24">
@@ -86,9 +99,12 @@ SECTION 1 — HEADER / NAVIGATION
 SECTION 2 — HERO / MAIN BANNER
 ================================================================== -->
 <section class="hero-section" id="hero">
+    @{
+        var site = Model.SiteSetting ?? new HamNavaMusic.Domain.Entities.PublicSiteSetting();
+    }
     <div class="hero-bg-wrap">
-        <img src="/assets/media/img/hero-background.png"
-             alt="نمای داخلی استودیو و پیانوی آکادمی موسیقی هم نوا"
+        <img src="@site.HeroBackgroundImagePath"
+             alt="@site.HeroTitle"
              class="hero-bg-img"
              loading="eager"
              fetchpriority="high"
@@ -98,27 +114,23 @@ SECTION 2 — HERO / MAIN BANNER
 
     <div class="container hero-inner">
         <div class="hero-content">
-            <h1 class="hero-title">آکادمی موسیقی هم نوا</h1>
-            <p class="hero-subtitle">
-                خوش اومدی، اینجا هم نواست.
-                <br/>
-                جایی برای یادگیری موسیقی، آشنایی با سازها و پیدا کردن مسیر خودت.
-            </p>
+            <h1 class="hero-title">@site.HeroTitle</h1>
+            <p class="hero-subtitle">@Html.Raw(System.Net.WebUtility.HtmlEncode(site.HeroSubtitle).Replace("\n", "<br/>"))</p>
 
-            <a href="#free-session" class="hero-cta-btn" data-decorative="true">شروع جلسه رایگان</a>
+            <a href="@site.HeroCtaUrl" class="hero-cta-btn">@site.HeroCtaText</a>
 
             <div class="hero-stats" aria-label="آمار آکادمی">
                 <div class="hero-stat-card">
                     <span class="hero-stat-label">هنرجو</span>
-                    <span class="hero-stat-value ltr-num">+۱۲۵</span>
+                    <span class="hero-stat-value ltr-num">@site.HeroStudentsCountText</span>
                 </div>
                 <div class="hero-stat-card">
                     <span class="hero-stat-label">استاد</span>
-                    <span class="hero-stat-value ltr-num">+۱۵</span>
+                    <span class="hero-stat-value ltr-num">@site.HeroTeachersCountText</span>
                 </div>
                 <div class="hero-stat-card">
                     <span class="hero-stat-label">ساز</span>
-                    <span class="hero-stat-value ltr-num">+۱۰</span>
+                    <span class="hero-stat-value ltr-num">@site.HeroInstrumentsCountText</span>
                 </div>
             </div>
         </div>
@@ -206,42 +218,24 @@ SECTION 4 — ABOUT HAMNAVA / WORLD CAROUSEL (TEST ITEMS READY FOR BACKEND)
         </div>
 
         <div class="about-grid">
+            @{
+                var worldList = Model.WorldItems;
+                var activeWorld = worldList.LastOrDefault();
+            }
             <div class="about-pills" role="tablist" aria-label="بخش‌های دنیای هم نوا">
-                <button type="button"
-                        class="about-pill-btn"
-                        aria-pressed="false"
-                        data-title="تدریس مدرسین"
-                        data-img="/assets/media/img/teachers/teaching-images/aef2b928-9f7c-47fc-bd1b-c4594c9f34a4.png"
-                        data-alt="جلسه آموزش پیانو با اساتید آکادمی موسیقی هم نوا">
-                    تدریس مدرسین
-                </button>
-
-                <button type="button"
-                        class="about-pill-btn"
-                        aria-pressed="false"
-                        data-title="نوازندگی هنرجویان"
-                        data-img="/assets/media/img/students/makan-xylophone.png"
-                        data-alt="نوازندگی هنرجویان در آکادمی موسیقی هم نوا">
-                    نوازندگی هنرجویان
-                </button>
-
-                <button type="button"
-                        class="about-pill-btn"
-                        aria-pressed="false"
-                        data-title="فضای مجموعه"
-                        data-img="/assets/media/img/teachers/teaching-images/94d79c0f-59f3-47d1-85d9-e65fb803d6c7.png"
-                        data-alt="کلاس‌ها و فضای تمرین آکادمی موسیقی هم نوا">
-                    فضای مجموعه
-                </button>
-
-                <button type="button"
-                        class="about-pill-btn about-pill-btn--active"
-                        aria-pressed="true"
-                        data-title="رویداد ها و اجراها"
-                        data-img="/assets/media/img/teachers/teaching-images/cceca340-a46c-4806-84e2-58ca5a6846f4.png"
-                        data-alt="تدریس ویولن و اجراهای هنرجویی در آکادمی موسیقی هم نوا">
-                    رویداد ها و اجراها
-                </button>
+                @for (var wi = 0; wi < worldList.Count; wi++)
+                {
+                    var wItem = worldList[wi];
+                    var isActiveWorld = wi == worldList.Count - 1;
+                    <button type="button"
+                            class="about-pill-btn @(isActiveWorld ? "about-pill-btn--active" : null)"
+                            aria-pressed="@(isActiveWorld ? "true" : "false")"
+                            data-title="@wItem.Title"
+                            data-img="@wItem.ImagePath"
+                            data-alt="@(wItem.AltText ?? wItem.Title)">
+                        @wItem.Title
+                    </button>
+                }
             </div>
 
             <div class="about-flourish-col" aria-hidden="true">
@@ -273,15 +267,15 @@ SECTION 4 — ABOUT HAMNAVA / WORLD CAROUSEL (TEST ITEMS READY FOR BACKEND)
 
                     <div class="about-clipped-photo">
                         <img id="about-showcase-img"
-                             src="/assets/media/img/teachers/teaching-images/cceca340-a46c-4806-84e2-58ca5a6846f4.png"
-                             alt="تدریس ویولن و اجراهای هنرجویی در آکادمی موسیقی هم نوا"
+                             src="@(activeWorld?.ImagePath ?? "/assets/media/img/teachers/teaching-images/cceca340-a46c-4806-84e2-58ca5a6846f4.png")"
+                             alt="@(activeWorld?.AltText ?? "دنیای هم نوا")"
                              loading="eager"
                              decoding="async"/>
                         <div class="about-photo-overlay" aria-hidden="true"></div>
                         <div class="about-photo-caption">
-                            <h3 id="about-showcase-title" class="about-photo-title">رویداد ها و اجراها</h3>
-                            <a href="#events" class="about-photo-link" data-decorative="true">
-                                <span>مشاهده بیشتر</span>
+                            <h3 id="about-showcase-title" class="about-photo-title">@(activeWorld?.Title ?? "رویداد ها و اجراها")</h3>
+                            <a href="/Gallery" class="about-photo-link">
+                                <span>مشاهده گالری</span>
                                 <svg viewBox="743 1505 27 20" aria-hidden="true">
                                     <path d="M754.668 1523.34L748.04 1518.4C745.966 1516.84 744.922 1516.07 744.922 1515.1C744.922 1514.13 745.951 1513.35 748.04 1511.8L754.668 1506.84M768.578 1515.09H745.28"
                                           stroke-width="1.8"
@@ -317,70 +311,16 @@ SECTION 5 — TEACHERS CAROUSEL (8 TEST ITEMS READY FOR BACKEND)
 
             <div class="teachers-viewport" id="teachers-viewport">
                 <div class="teachers-track" id="teachers-track">
-                    <article class="teacher-card">
-                        <div class="teacher-avatar">
-                            <img src="/assets/media/img/teachers/ahoora%20armanfar.jpg" alt="اهورا آرمان‌فر" loading="eager" decoding="async"/>
-                        </div>
-                        <h3 class="teacher-name">اهورا آرمان‌فر</h3>
-                        <p class="teacher-role">مدرس گیتار بیس</p>
-                    </article>
-
-                    <article class="teacher-card">
-                        <div class="teacher-avatar">
-                            <img src="/assets/media/img/teachers/amir%20ali%20ebrahimi.jpg" alt="امیرعلی ابراهیمی" loading="eager" decoding="async"/>
-                        </div>
-                        <h3 class="teacher-name">امیرعلی ابراهیمی</h3>
-                        <p class="teacher-role">مدرس گیتار و گیتار الکتریک</p>
-                    </article>
-
-                    <article class="teacher-card">
-                        <div class="teacher-avatar">
-                            <img src="/assets/media/img/teachers/mohammad%20amin%20aghakabiri.png" alt="محمدامین آقاکبیری" loading="eager" decoding="async"/>
-                        </div>
-                        <h3 class="teacher-name">محمدامین آقاکبیری</h3>
-                        <p class="teacher-role">مدرس بلز، ملودیکا، پیانو، ارگ و کالیمبا</p>
-                    </article>
-
-                    <article class="teacher-card">
-                        <div class="teacher-avatar">
-                            <img src="/assets/media/img/teachers/moein%20mirzaie.png" alt="معین میرزایی" loading="eager" decoding="async"/>
-                        </div>
-                        <h3 class="teacher-name">معین میرزایی</h3>
-                        <p class="teacher-role">مدرس گیتار</p>
-                    </article>
-
-                    <article class="teacher-card">
-                        <div class="teacher-avatar">
-                            <img src="/assets/media/img/teachers/mehdi%20farzane.png" alt="مهدی فرزانه" loading="eager" decoding="async"/>
-                        </div>
-                        <h3 class="teacher-name">مهدی فرزانه</h3>
-                        <p class="teacher-role">مدرس ویولن</p>
-                    </article>
-
-                    <!-- Test carousel items (ready for backend replacement) -->
-                    <article class="teacher-card">
-                        <div class="teacher-avatar">
-                            <img src="/assets/media/img/teachers/mehdi%20farzane%202.png" alt="استاد تستی سلفژ و ویولن" loading="eager" decoding="async"/>
-                        </div>
-                        <h3 class="teacher-name">کیانوش راد (تستی)</h3>
-                        <p class="teacher-role">مدرس سلفژ و تئوری موسیقی</p>
-                    </article>
-
-                    <article class="teacher-card">
-                        <div class="teacher-avatar">
-                            <img src="/assets/media/img/teachers/teaching-images/aef2b928-9f7c-47fc-bd1b-c4594c9f34a4.png" alt="استاد تستی پیانو کلاسیک" loading="eager" decoding="async"/>
-                        </div>
-                        <h3 class="teacher-name">نگار صالحی (تستی)</h3>
-                        <p class="teacher-role">مدرس پیانو کلاسیک و کودک</p>
-                    </article>
-
-                    <article class="teacher-card">
-                        <div class="teacher-avatar">
-                            <img src="/assets/media/img/teachers/teaching-images/94d79c0f-59f3-47d1-85d9-e65fb803d6c7.png" alt="استاد تستی گیتار پاپ" loading="eager" decoding="async"/>
-                        </div>
-                        <h3 class="teacher-name">پویا رضایی (تستی)</h3>
-                        <p class="teacher-role">مدرس گیتار پاپ و هم‌نوازی</p>
-                    </article>
+                    @foreach (var tc in Model.TeacherItems)
+                    {
+                        <article class="teacher-card">
+                            <div class="teacher-avatar">
+                                <img src="@(tc.ImagePath ?? "/assets/media/img/teachers/mohammad%20amin%20aghakabiri.png")" alt="@(tc.AltText ?? tc.Title)" loading="eager" decoding="async"/>
+                            </div>
+                            <h3 class="teacher-name">@tc.Title</h3>
+                            <p class="teacher-role">@tc.Subtitle</p>
+                        </article>
+                    }
                 </div>
             </div>
 
@@ -414,68 +354,40 @@ SECTION 6 — STUDENT PORTFOLIO CAROUSEL (TEST ITEMS READY FOR BACKEND)
         <h2 class="section-title" id="students-title">هنرجویان هم نوا</h2>
         <p class="section-subtitle">با استعدادهای هم نوا آشنا شوید</p>
 
+        @{
+            var featuredStudent = Model.StudentItems.FirstOrDefault();
+            var sideStudents = Model.StudentItems.Skip(1).ToList();
+        }
         <div class="students-layout">
             <aside class="students-side-list" aria-label="سایر اجراهای هنرجویان">
-                <button type="button"
-                        class="student-thumb-card"
-                        aria-pressed="false"
-                        data-name="کلاس گروهی هم‌نوازی (تستی)"
-                        data-badge="کلاس گروهی"
-                        data-meta="اجرای گروهی گیتار و هم‌نوازی هنرجویان"
-                        data-img="/assets/media/img/teachers/teaching-images/94d79c0f-59f3-47d1-85d9-e65fb803d6c7.png"
-                        data-alt="کلاس گروهی گیتار در آکادمی موسیقی هم نوا">
-                    <span class="student-thumb-img-wrap">
-                        <img src="/assets/media/img/teachers/teaching-images/94d79c0f-59f3-47d1-85d9-e65fb803d6c7.png"
-                             alt="کلاس گروهی گیتار در آکادمی موسیقی هم نوا"
-                             loading="eager"
-                             decoding="async"/>
-                    </span>
-                    <span class="student-thumb-label">کلاس گروهی</span>
-                </button>
-
-                <button type="button"
-                        class="student-thumb-card"
-                        aria-pressed="false"
-                        data-name="سارا کاظمی (تستی)"
-                        data-badge="هنرجوی پیانو"
-                        data-meta="۱۳ ساله، ۲ سال سابقه نوازندگی"
-                        data-img="/assets/media/img/teachers/teaching-images/aef2b928-9f7c-47fc-bd1b-c4594c9f34a4.png"
-                        data-alt="اجرای پیانو در آکادمی موسیقی هم نوا"
-                        data-video="/assets/media/video/teaching-videos/piano.mp4">
-                    <span class="student-thumb-img-wrap">
-                        <img src="/assets/media/img/teachers/teaching-images/aef2b928-9f7c-47fc-bd1b-c4594c9f34a4.png"
-                             alt="کلاس آموزش پیانو در هم نوا"
-                             loading="eager"
-                             decoding="async"/>
-                    </span>
-                    <span class="student-thumb-label">پیانو</span>
-                </button>
-
-                <button type="button"
-                        class="student-thumb-card"
-                        aria-pressed="false"
-                        data-name="آیدا محمدی (تستی)"
-                        data-badge="هنرجوی ویولن"
-                        data-meta="۱۶ ساله، ۲ سال سابقه نوازندگی"
-                        data-img="/assets/media/img/teachers/teaching-images/cceca340-a46c-4806-84e2-58ca5a6846f4.png"
-                        data-alt="اجرای ویولن در آکادمی موسیقی هم نوا"
-                        data-video="/assets/media/video/teaching-videos/violin.mp4">
-                    <span class="student-thumb-img-wrap">
-                        <img src="/assets/media/img/teachers/teaching-images/cceca340-a46c-4806-84e2-58ca5a6846f4.png"
-                             alt="کلاس آموزش ویولن در هم نوا"
-                             loading="eager"
-                             decoding="async"/>
-                    </span>
-                    <span class="student-thumb-label">ویولن</span>
-                </button>
+                @foreach (var stItem in sideStudents)
+                {
+                    <button type="button"
+                            class="student-thumb-card"
+                            aria-pressed="false"
+                            data-name="@stItem.Title"
+                            data-badge="@stItem.BadgeText"
+                            data-meta="@stItem.Subtitle"
+                            data-img="@stItem.ImagePath"
+                            data-alt="@(stItem.AltText ?? stItem.Title)"
+                            @(string.IsNullOrWhiteSpace(stItem.VideoPath) ? null : $"data-video=\"{stItem.VideoPath}\"")>
+                        <span class="student-thumb-img-wrap">
+                            <img src="@stItem.ImagePath"
+                                 alt="@(stItem.AltText ?? stItem.Title)"
+                                 loading="eager"
+                                 decoding="async"/>
+                        </span>
+                        <span class="student-thumb-label">@(stItem.BadgeText ?? stItem.Title)</span>
+                    </button>
+                }
             </aside>
 
             <div class="student-featured-col">
                 <div class="student-featured-card">
                     <img id="student-featured-img"
-                         src="/assets/media/img/students/makan-xylophone.png"
-                         alt="اجرای بلز توسط ماکان نصیری خوزانی"
-                         data-video=""
+                         src="@(featuredStudent?.ImagePath ?? "/assets/media/img/students/makan-xylophone.png")"
+                         alt="@(featuredStudent?.AltText ?? "اجرای هنرجویان آکادمی موسیقی هم نوا")"
+                         data-video="@(featuredStudent?.VideoPath ?? "")"
                          loading="eager"
                          decoding="async"/>
 
@@ -496,9 +408,9 @@ SECTION 6 — STUDENT PORTFOLIO CAROUSEL (TEST ITEMS READY FOR BACKEND)
                     </button>
 
                     <div class="student-featured-info">
-                        <h3 id="student-featured-name" class="student-featured-name">ماکان نصیری خوزانی</h3>
-                        <span id="student-featured-badge" class="student-featured-badge">هنرجوی بلز</span>
-                        <p id="student-featured-meta" class="student-featured-meta">۷ ساله، ۱ سال سابقه نوازندگی</p>
+                        <h3 id="student-featured-name" class="student-featured-name">@(featuredStudent?.Title ?? "هنرجویان هم نوا")</h3>
+                        <span id="student-featured-badge" class="student-featured-badge">@(featuredStudent?.BadgeText ?? "هنرجوی موسیقی")</span>
+                        <p id="student-featured-meta" class="student-featured-meta">@(featuredStudent?.Subtitle ?? "")</p>
                     </div>
                 </div>
 
@@ -531,6 +443,289 @@ SECTION 6 — STUDENT PORTFOLIO CAROUSEL (TEST ITEMS READY FOR BACKEND)
 </section>
 
 <!-- ==================================================================
+SECTION 6.5 — FREE TRIAL ANNOUNCEMENT & DYNAMIC PRICING PLANS
+================================================================== -->
+<section class="pricing-showcase-section" id="free-session" aria-labelledby="free-trial-title">
+<div class="container">
+<!-- First Section: Free Trial Announcement -->
+@if (site.ShowFreeTrialBanner)
+{
+<div class="free-trial-banner-wrap">
+    <img src="/assets/media/img/leaf-no-bg2.png"
+         alt=""
+         class="free-trial-leaf free-trial-leaf--right"
+         loading="lazy"
+         decoding="async"
+         aria-hidden="true"/>
+    <img src="/assets/media/img/leaf-no-bg3.png"
+         alt=""
+         class="free-trial-leaf free-trial-leaf--left"
+         loading="lazy"
+         decoding="async"
+         aria-hidden="true"/>
+
+    <div class="free-trial-card">
+        <div class="free-trial-clef-bg" aria-hidden="true">
+            <img src="/assets/media/img/treble-clef.png" alt="" loading="lazy" decoding="async"/>
+        </div>
+
+        <div class="free-trial-content">
+            <div class="free-trial-badge">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6Z"/>
+                </svg>
+                <span>@site.FreeTrialBadgeText</span>
+            </div>
+
+            <h2 class="free-trial-heading" id="free-trial-title">@site.FreeTrialHeading</h2>
+
+            <p class="free-trial-desc">@site.FreeTrialDescription</p>
+        </div>
+
+        <div class="free-trial-action">
+            <a href="@freeTrialHref" class="free-trial-cta-btn">
+                <span>@site.FreeTrialCtaText</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M15 18l-6-6 6-6" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </a>
+        </div>
+    </div>
+</div>
+}
+
+<!-- Fine Botanical & Musical Divider -->
+<div class="pricing-ornament-divider" aria-hidden="true">
+    <img src="/assets/media/img/flourish-findus.png" alt="" class="pricing-ornament-img" loading="lazy" decoding="async"/>
+    <span class="pricing-ornament-note">
+        <svg viewBox="0 0 24 24">
+            <path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    </span>
+    <img src="/assets/media/img/flourish-findus.png" alt="" class="pricing-ornament-img pricing-ornament-img--mirrored" loading="lazy" decoding="async"/>
+</div>
+
+<!-- Second Section: Main Pricing Section -->
+<div class="pricing-main-block"
+     id="pricing"
+     aria-labelledby="pricing-title"
+     data-is-student="@(isStudentAuthenticated ? "true" : "false")"
+     data-enroll-url="@enrollBaseUrl"
+     data-login-url="@loginBaseUrl"
+     data-active-payment-type="2"
+     data-selected-teacher-id="@(Model.SelectedTeacherId?.ToString() ?? "")">
+
+    <div class="section-heading-wrap">
+        <span class="section-heading-line" aria-hidden="true"></span>
+        <h2 class="section-title" id="pricing-title">هزینه ها</h2>
+        <span class="section-heading-line section-heading-line--left" aria-hidden="true"></span>
+    </div>
+    <p class="section-subtitle pricing-subtitle">
+        «پلن مناسب خودتان را انتخاب کنید و قدم‌به‌قدم مسیر یادگیری موسیقی را شروع کنید.»
+    </p>
+
+    <!-- Payment Period Tabs -->
+    <div class="pricing-controls-wrap">
+        <div class="pricing-tabs-capsule" role="tablist" aria-label="نحوه پرداخت شهریه">
+            <button type="button"
+                    id="pricing-tab-upfront"
+                    role="tab"
+                    aria-selected="true"
+                    data-payment-tab="2"
+                    class="pricing-tab-btn pricing-tab-btn--active">
+                <svg class="pricing-tab-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 16L3 6l5.5 4.5L12 4l3.5 6.5L21 6l-2 10H5Zm0 2h14v2H5v-2Z"/>
+                </svg>
+                <span id="pricing-upfront-tab-label">@Model.UpfrontTabLabel</span>
+            </button>
+
+            <button type="button"
+                    id="pricing-tab-monthly"
+                    role="tab"
+                    aria-selected="false"
+                    data-payment-tab="1"
+                    class="pricing-tab-btn">
+                <svg class="pricing-tab-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm12 8H5v10h14V10Zm-9 3h4v4h-4v-4Z"/>
+                </svg>
+                <span>@Model.MonthlyTabLabel</span>
+            </button>
+        </div>
+
+        @if (Model.HasTeacherSpecificPricing || Model.SelectedTeacherId.HasValue)
+        {
+            <div class="pricing-teacher-filter">
+                <label for="pricing-teacher-select" class="pricing-teacher-label">تعرفه بر اساس استاد:</label>
+                <select id="pricing-teacher-select" class="pricing-teacher-select">
+                    <option value="">تعرفه پیش‌فرض آکادمی</option>
+                    @foreach (var teacher in Model.TeachersWithOverrides)
+                    {
+                        <option value="@teacher.Id" selected="@(Model.SelectedTeacherId == teacher.Id ? "selected" : null)">
+                            @teacher.Name
+                        </option>
+                    }
+                </select>
+            </div>
+        }
+    </div>
+
+    <!-- Dynamic Pricing Cards Grid -->
+    <div class="pricing-cards-stage">
+        <img src="/assets/media/img/right-elegant-brown-musical-%26-botanical-flourishes.png"
+             alt=""
+             class="pricing-side-flourish pricing-side-flourish--right"
+             loading="lazy"
+             decoding="async"
+             aria-hidden="true"/>
+        <img src="/assets/media/img/left-elegant-brown-musical-%26-botanical-flourishes.png"
+             alt=""
+             class="pricing-side-flourish pricing-side-flourish--left"
+             loading="lazy"
+             decoding="async"
+             aria-hidden="true"/>
+
+        <div id="pricing-cards-grid" class="pricing-cards-grid" data-mode="upfront">
+            @if (!Model.Plans.Any())
+            {
+                <div class="pricing-empty-state">
+                    در حال حاضر پلن فعالی برای نمایش وجود ندارد.
+                </div>
+            }
+            else
+            {
+                foreach (var plan in Model.Plans)
+                {
+                    var stdFormatted = PersianTextHelper.ToPersianDigits(plan.StandardPricePerSession.ToString("N0", CultureInfo.InvariantCulture));
+                    var discFormatted = PersianTextHelper.ToPersianDigits(plan.DiscountedPricePerSession.ToString("N0", CultureInfo.InvariantCulture));
+                    var upfrontLabel = HomeController.FormatMonthsLabel(plan.UpfrontPaymentPeriodMonths);
+                    var hasDiscount = plan.DiscountPercentage > 0 && plan.DiscountedPricePerSession < plan.StandardPricePerSession;
+
+                    var queryParts = new List<string> { $"planId={plan.PlanId}", "paymentType=2" };
+                    if (Model.SelectedTeacherId.HasValue)
+                    {
+                        queryParts.Add($"teacherId={Model.SelectedTeacherId.Value}");
+                    }
+
+                    var targetEnrollUrl = $"{enrollBaseUrl}?{string.Join("&", queryParts)}";
+                    var selectHref = isStudentAuthenticated
+                        ? targetEnrollUrl
+                        : $"{loginBaseUrl}?returnUrl={Uri.EscapeDataString(targetEnrollUrl)}";
+
+                    <article class="pricing-card @(plan.IsPopular ? "pricing-card--popular" : "")"
+                             data-plan-id="@plan.PlanId"
+                             data-duration-minutes="@plan.DurationMinutes"
+                             data-std-price="@plan.StandardPricePerSession.ToString("0.##", CultureInfo.InvariantCulture)"
+                             data-disc-price="@plan.DiscountedPricePerSession.ToString("0.##", CultureInfo.InvariantCulture)"
+                             data-std-formatted="@stdFormatted"
+                             data-disc-formatted="@discFormatted"
+                             data-upfront-months="@plan.UpfrontPaymentPeriodMonths"
+                             data-upfront-label="@upfrontLabel"
+                             data-discount-percent="@plan.DiscountPercentage">
+
+                        @if (plan.IsPopular)
+                        {
+                            <div class="pricing-flame-aura" aria-hidden="true"></div>
+                            <div class="pricing-popular-badge">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M13.5 2.2c.4 2.7-.8 4.6-2.2 6.2-1.1 1.3-1.8 2.4-1.6 3.9.1 1 .8 1.9 1.8 2.2-.6-1-.4-2.3.5-3.2.8-.8 1.5-1.6 1.7-2.8 1.9 1.5 3.1 3.7 3.1 6.1a5.8 5.8 0 0 1-11.6 0c0-3.2 2-5.7 4.2-7.8 1.6-1.5 3.2-2.9 4.1-4.6Z"/>
+                                </svg>
+                                <span>@(string.IsNullOrWhiteSpace(plan.PopularBadgeText) ? "محبوب‌ترین انتخاب" : plan.PopularBadgeText)</span>
+                            </div>
+                        }
+
+                        @if (hasDiscount)
+                        {
+                            <div class="pricing-discount-badge" aria-label="@PersianTextHelper.ToPersianDigits(plan.DiscountPercentage) درصد تخفیف">
+                                <span class="ltr-num">@PersianTextHelper.ToPersianDigits(plan.DiscountPercentage)٪</span>
+                                <span>تخفیف</span>
+                            </div>
+                        }
+
+                        <div class="pricing-card-watermark" aria-hidden="true">
+                            <svg viewBox="0 0 160 120" fill="none">
+                                <ellipse cx="80" cy="64" rx="54" ry="38" stroke="currentColor" stroke-width="1.5"/>
+                                <ellipse cx="80" cy="64" rx="34" ry="22" stroke="currentColor" stroke-width="1.2"/>
+                                <circle cx="80" cy="64" r="10" stroke="currentColor" stroke-width="1.2"/>
+                            </svg>
+                        </div>
+
+                        <header class="pricing-card-header">
+                            <h3 class="pricing-card-name">@plan.PlanName</h3>
+                            <div class="pricing-card-meta-row">
+                                <span class="pricing-duration-chip">
+                                    @PersianTextHelper.ToPersianDigits(plan.DurationMinutes) دقیقه هر جلسه
+                                </span>
+                                @if (plan.HasTeacherOverride)
+                                {
+                                    <span class="pricing-teacher-chip">تعرفه اختصاصی استاد</span>
+                                }
+                            </div>
+                        </header>
+
+                        <div class="pricing-price-block">
+                            <div class="pricing-old-price-slot @(hasDiscount ? "has-discount" : "no-discount")">
+                                @if (hasDiscount)
+                                {
+                                    <span class="pricing-old-price ltr-num">@stdFormatted</span>
+                                }
+                            </div>
+
+                            <div class="pricing-current-price ltr-num">@discFormatted</div>
+
+                            <p class="pricing-price-unit">
+                                تومان به ازای هر جلسه
+                            </p>
+                            <p class="pricing-period-note">
+                                در پرداخت @upfrontLabel
+                            </p>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(plan.Description))
+                        {
+                            <p class="pricing-card-desc">@plan.Description</p>
+                        }
+
+                        <div class="pricing-card-divider" aria-hidden="true"></div>
+
+                        @if (plan.Features is { Count: > 0 })
+                        {
+                            <ul class="pricing-features-list">
+                                @foreach (var feature in plan.Features)
+                                {
+                                    <li class="pricing-feature-item">
+                                        <span class="pricing-feature-check" aria-hidden="true">
+                                            <svg viewBox="0 0 20 20" fill="none">
+                                                <path d="M4.5 10.5L8.2 14.2L15.5 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            </svg>
+                                        </span>
+                                        <span>@feature</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+
+                        <div class="pricing-card-footer">
+                            <a href="@selectHref"
+                               class="pricing-select-btn @(plan.IsPopular ? "pricing-select-btn--popular" : "")"
+                               data-plan-id="@plan.PlanId">
+                                <span>انتخاب این پلن</span>
+                                <span class="pricing-select-arrow" aria-hidden="true">
+                                    <svg viewBox="0 0 20 20" fill="none">
+                                        <path d="M12.5 5.5L7.5 10L12.5 14.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </span>
+                            </a>
+                        </div>
+                    </article>
+                }
+            }
+        </div>
+    </div>
+</div>
+</div>
+</section>
+
+<!-- ==================================================================
 SECTION 7 — BLOG CAROUSEL (6 TEST ARTICLES READY FOR BACKEND)
 ================================================================== -->
 <section class="blog-section" id="blog" aria-labelledby="blog-title">
@@ -544,120 +739,27 @@ SECTION 7 — BLOG CAROUSEL (6 TEST ARTICLES READY FOR BACKEND)
 
         <div class="blog-viewport" id="blog-viewport">
             <div class="blog-track" id="blog-track">
-                <article class="blog-card">
-                    <svg class="blog-border-svg" aria-hidden="true">
-                        <rect class="blog-border-trace" pathLength="100"/>
-                        <rect class="blog-border-travel" pathLength="100"/>
-                    </svg>
-                    <div class="blog-card-img-wrap">
-                        <img src="/assets/media/img/blog/violin%20girlpng.png" alt="تاثیر موسیقی بر خلاقیت کودکان" loading="eager" decoding="async"/>
-                    </div>
-                    <div class="blog-card-body">
-                        <h3 class="blog-card-title">تاثیر موسیقی بر خلاقیت کودکان</h3>
-                        <p class="blog-card-desc">بررسی تاثیر یادگیری موسیقی بر رشد خلاقیت، تخیل و توانایی‌های ذهنی کودکان.</p>
-                        <span class="blog-card-arrow" aria-hidden="true">
-                            <svg viewBox="1082 3275 18 13">
-                                <path d="M1083.47 3281.5H1098.8M1090.18 3286.46L1083.47 3281.5L1090.18 3276.54" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </span>
-                    </div>
-                </article>
-
-                <article class="blog-card">
-                    <svg class="blog-border-svg" aria-hidden="true">
-                        <rect class="blog-border-trace" pathLength="100"/>
-                        <rect class="blog-border-travel" pathLength="100"/>
-                    </svg>
-                    <div class="blog-card-img-wrap">
-                        <img src="/assets/media/img/blog/theory%20boy.png" alt="بهترین سن برای شروع موسیقی" loading="eager" decoding="async"/>
-                    </div>
-                    <div class="blog-card-body">
-                        <h3 class="blog-card-title">بهترین سن برای شروع موسیقی</h3>
-                        <p class="blog-card-desc">راهنمای انتخاب سن مناسب برای شروع یادگیری ساز و آشنایی با دنیای موسیقی.</p>
-                        <span class="blog-card-arrow" aria-hidden="true">
-                            <svg viewBox="753 3274 18 13">
-                                <path d="M754.47 3280.5H769.803M761.178 3285.46L754.47 3280.5L761.178 3275.54" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </span>
-                    </div>
-                </article>
-
-                <article class="blog-card">
-                    <svg class="blog-border-svg" aria-hidden="true">
-                        <rect class="blog-border-trace" pathLength="100"/>
-                        <rect class="blog-border-travel" pathLength="100"/>
-                    </svg>
-                    <div class="blog-card-img-wrap">
-                        <img src="/assets/media/img/blog/note.png" alt="نت‌خوانی را ساده‌تر یاد بگیریم" loading="eager" decoding="async"/>
-                    </div>
-                    <div class="blog-card-body">
-                        <h3 class="blog-card-title">نت‌خوانی را ساده‌تر یاد بگیریم</h3>
-                        <p class="blog-card-desc">آشنایی مقدماتی با نت‌ها، ریتم و اصول خواندن نت‌های موسیقی.</p>
-                        <span class="blog-card-arrow" aria-hidden="true">
-                            <svg viewBox="426 3274 18 13">
-                                <path d="M427.47 3280.5H442.803M434.178 3285.46L427.47 3280.5L434.178 3275.54" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </span>
-                    </div>
-                </article>
-
-                <article class="blog-card">
-                    <svg class="blog-border-svg" aria-hidden="true">
-                        <rect class="blog-border-trace" pathLength="100"/>
-                        <rect class="blog-border-travel" pathLength="100"/>
-                    </svg>
-                    <div class="blog-card-img-wrap">
-                        <img src="/assets/media/img/blog/piano%20girl.png" alt="استعداد یا تمرین و تکرار؟" loading="eager" decoding="async"/>
-                    </div>
-                    <div class="blog-card-body">
-                        <h3 class="blog-card-title">استعداد یا تمرین و تکرار؟</h3>
-                        <p class="blog-card-desc">بررسی نقش استمرار، برنامه‌ریزی و تمرین اصولی در پیشرفت موسیقی.</p>
-                        <span class="blog-card-arrow" aria-hidden="true">
-                            <svg viewBox="99 3274 18 13">
-                                <path d="M100.47 3280.5H115.803M107.178 3285.46L100.47 3280.5L107.178 3275.54" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </span>
-                    </div>
-                </article>
-
-                <!-- Test blog cards (ready for backend replacement) -->
-                <article class="blog-card">
-                    <svg class="blog-border-svg" aria-hidden="true">
-                        <rect class="blog-border-trace" pathLength="100"/>
-                        <rect class="blog-border-travel" pathLength="100"/>
-                    </svg>
-                    <div class="blog-card-img-wrap">
-                        <img src="/assets/media/img/teachers/teaching-images/aef2b928-9f7c-47fc-bd1b-c4594c9f34a4.png" alt="انتخاب اولین ساز مناسب (تستی)" loading="eager" decoding="async"/>
-                    </div>
-                    <div class="blog-card-body">
-                        <h3 class="blog-card-title">انتخاب اولین ساز مناسب (تستی)</h3>
-                        <p class="blog-card-desc">مقایسه ساده پیانو، گیتار و ویولن برای هنرجویان تازه‌کار در آکادمی هم نوا.</p>
-                        <span class="blog-card-arrow" aria-hidden="true">
-                            <svg viewBox="99 3274 18 13">
-                                <path d="M100.47 3280.5H115.803M107.178 3285.46L100.47 3280.5L107.178 3275.54" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </span>
-                    </div>
-                </article>
-
-                <article class="blog-card">
-                    <svg class="blog-border-svg" aria-hidden="true">
-                        <rect class="blog-border-trace" pathLength="100"/>
-                        <rect class="blog-border-travel" pathLength="100"/>
-                    </svg>
-                    <div class="blog-card-img-wrap">
-                        <img src="/assets/media/img/teachers/teaching-images/94d79c0f-59f3-47d1-85d9-e65fb803d6c7.png" alt="مزایای هم‌نوازی گروهی (تستی)" loading="eager" decoding="async"/>
-                    </div>
-                    <div class="blog-card-body">
-                        <h3 class="blog-card-title">مزایای هم‌نوازی گروهی (تستی)</h3>
-                        <p class="blog-card-desc">چرا نواختن در کنار دیگر هنرجویان درک ریتم و اعتماد به نفس صحنه را دوچندان می‌کند؟</p>
-                        <span class="blog-card-arrow" aria-hidden="true">
-                            <svg viewBox="99 3274 18 13">
-                                <path d="M100.47 3280.5H115.803M107.178 3285.46L100.47 3280.5L107.178 3275.54" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </span>
-                    </div>
-                </article>
+                @foreach (var post in Model.BlogItems)
+                {
+                    <article class="blog-card">
+                        <svg class="blog-border-svg" aria-hidden="true">
+                            <rect class="blog-border-trace" pathLength="100"/>
+                            <rect class="blog-border-travel" pathLength="100"/>
+                        </svg>
+                        <div class="blog-card-img-wrap">
+                            <img src="@(post.ImagePath ?? "/assets/media/img/blog/note.png")" alt="@(post.AltText ?? post.Title)" loading="eager" decoding="async"/>
+                        </div>
+                        <div class="blog-card-body">
+                            <h3 class="blog-card-title">@post.Title</h3>
+                            <p class="blog-card-desc">@post.Description</p>
+                            <span class="blog-card-arrow" aria-hidden="true">
+                                <svg viewBox="1082 3275 18 13">
+                                    <path d="M1083.47 3281.5H1098.8M1090.18 3286.46L1083.47 3281.5L1090.18 3276.54" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </span>
+                        </div>
+                    </article>
+                }
             </div>
         </div>
 
@@ -698,6 +800,8 @@ SECTION 7 — BLOG CAROUSEL (6 TEST ARTICLES READY FOR BACKEND)
 <!-- ==================================================================
 SECTION 8 — CALL TO ACTION BANNER
 ================================================================== -->
+@if (site.ShowCtaBanner)
+{
 <section class="cta-section" aria-label="ثبت‌نام در کلاس‌های هم نوا">
     <div class="container">
         <div class="cta-banner-wrap">
@@ -717,13 +821,13 @@ SECTION 8 — CALL TO ACTION BANNER
                          decoding="async"
                          aria-hidden="true"/>
                     <div class="cta-text-group">
-                        <h2 class="cta-heading">آیا آماده شروع هستی؟</h2>
-                        <p class="cta-subtext">همین حالا می‌توانید برای جلسه مشاوره و تعیین سطح رایگان خود اقدام کنید.</p>
+                        <h2 class="cta-heading">@site.CtaHeading</h2>
+                        <p class="cta-subtext">@site.CtaSubtext</p>
                     </div>
                 </div>
 
-                <a href="#cta-classes" class="cta-pill-btn" data-decorative="true">
-                    <span>ثبت‌نام در کلاس‌ها</span>
+                <a href="@site.CtaButtonUrl" class="cta-pill-btn">
+                    <span>@site.CtaButtonText</span>
                     <svg viewBox="240 3479 14 22" aria-hidden="true">
                         <path d="M251 3482L243 3490L251 3498"
                               stroke-width="2.5"
@@ -735,6 +839,7 @@ SECTION 8 — CALL TO ACTION BANNER
         </div>
     </div>
 </section>
+}
 
 <!-- ==================================================================
 SECTION 9 — CONTACT AND LOCATION
@@ -825,11 +930,9 @@ SECTION 10 — FOOTER
                     </div>
                     <h2 class="footer-brand-title">آکادمی موسیقی هم نوا</h2>
                 </div>
-                <p class="footer-brand-subtitle">آموزش حرفه‌ای موسیقی برای علاقه‌مندان</p>
+                <p class="footer-brand-subtitle">@site.FooterSubtitle</p>
                 <br/>
-                <p class="footer-address-text">
-                    خیابان چهارباغ پایین، بعد از بانک ملی، نرسیده به دروازه دولت، طبقه بالا پاساژ عبداللهی، واحد ۴
-                </p>
+                <p class="footer-address-text">@site.AddressText</p>
             </div>
 
             <div class="footer-divider-line" aria-hidden="true"></div>
@@ -837,21 +940,21 @@ SECTION 10 — FOOTER
             <div class="footer-col">
                 <h3 class="footer-col-title">ارتباط با ما</h3>
                 <div class="footer-contact-list">
-                    <a href="tel:+989134569176" class="footer-contact-row">
-                        <span class="ltr-num">0913 456 9176</span>
+                    <a href="tel:@site.PrimaryPhone.Replace(" ", "")" class="footer-contact-row">
+                        <span class="ltr-num">@site.PrimaryPhone</span>
                         <svg viewBox="1344 3797 34 33" aria-hidden="true">
                             <path d="M1373.33 3812.33H1376.67C1376.67 3803.78 1370.21 3797.33 1361.65 3797.33V3800.67C1368.42 3800.67 1373.33 3805.57 1373.33 3812.33Z"/>
                             <path d="M1361.67 3807.33C1365.17 3807.33 1366.67 3808.83 1366.67 3812.33H1370C1370 3806.96 1367.04 3804 1361.67 3804V3807.33ZM1367.37 3816.4C1367.05 3816.11 1366.63 3815.96 1366.2 3815.97C1365.76 3815.98 1365.35 3816.17 1365.05 3816.48L1361.06 3820.58C1360.1 3820.39 1358.17 3819.79 1356.19 3817.81C1354.2 3815.82 1353.6 3813.89 1353.42 3812.93L1357.52 3808.94C1357.83 3808.64 1358.01 3808.23 1358.02 3807.8C1358.04 3807.37 1357.88 3806.95 1357.59 3806.63L1351.43 3799.85C1351.14 3799.53 1350.73 3799.34 1350.3 3799.31C1349.87 3799.29 1349.44 3799.43 1349.11 3799.71L1345.5 3802.81C1345.21 3803.1 1345.04 3803.49 1345.01 3803.89C1344.99 3804.31 1344.51 3814.18 1352.16 3821.84C1358.84 3828.51 1367.2 3829 1369.51 3829C1369.84 3829 1370.05 3828.99 1370.11 3828.99C1370.51 3828.96 1370.9 3828.79 1371.19 3828.5L1374.29 3824.88C1374.57 3824.55 1374.71 3824.13 1374.69 3823.7C1374.66 3823.26 1374.46 3822.86 1374.14 3822.56L1367.37 3816.4Z"/>
                         </svg>
                     </a>
-                    <a href="tel:+989013348988" class="footer-contact-row">
-                        <span class="ltr-num">0901 334 8988</span>
+                    <a href="tel:@site.SecondaryPhone.Replace(" ", "")" class="footer-contact-row">
+                        <span class="ltr-num">@site.SecondaryPhone</span>
                         <svg viewBox="1344 3797 34 33" aria-hidden="true">
                             <path d="M1373.33 3812.33H1376.67C1376.67 3803.78 1370.21 3797.33 1361.65 3797.33V3800.67C1368.42 3800.67 1373.33 3805.57 1373.33 3812.33Z"/>
                             <path d="M1361.67 3807.33C1365.17 3807.33 1366.67 3808.83 1366.67 3812.33H1370C1370 3806.96 1367.04 3804 1361.67 3804V3807.33ZM1367.37 3816.4C1367.05 3816.11 1366.63 3815.96 1366.2 3815.97C1365.76 3815.98 1365.35 3816.17 1365.05 3816.48L1361.06 3820.58C1360.1 3820.39 1358.17 3819.79 1356.19 3817.81C1354.2 3815.82 1353.6 3813.89 1353.42 3812.93L1357.52 3808.94C1357.83 3808.64 1358.01 3808.23 1358.02 3807.8C1358.04 3807.37 1357.88 3806.95 1357.59 3806.63L1351.43 3799.85C1351.14 3799.53 1350.73 3799.34 1350.3 3799.31C1349.87 3799.29 1349.44 3799.43 1349.11 3799.71L1345.5 3802.81C1345.21 3803.1 1345.04 3803.49 1345.01 3803.89C1344.99 3804.31 1344.51 3814.18 1352.16 3821.84C1358.84 3828.51 1367.2 3829 1369.51 3829C1369.84 3829 1370.05 3828.99 1370.11 3828.99C1370.51 3828.96 1370.9 3828.79 1371.19 3828.5L1374.29 3824.88C1374.57 3824.55 1374.71 3824.13 1374.69 3823.7C1374.66 3823.26 1374.46 3822.86 1374.14 3822.56L1367.37 3816.4Z"/>
                         </svg>
                     </a>
-                    <a href="https://nshn.ir/2bZ3fpyxnbVZ"
+                    <a href="@site.MapNeshanUrl"
                        target="_blank"
                        rel="noopener noreferrer"
                        class="footer-contact-row">
@@ -920,6 +1023,12 @@ SECTION 10 — FOOTER
                     <li>
                         <a href="#students" class="footer-link-item" data-decorative="true">هنرجویان</a>
                     </li>
+                    <li>
+                        <a href="/Gallery" class="footer-link-item">گالری</a>
+                    </li>
+                    <li>
+                        <a href="/Certificates/Verify" class="footer-link-item">استعلام گواهینامه</a>
+                    </li>
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         var footerFullName = string.IsNullOrWhiteSpace(User.Identity?.Name) ? "کاربر هم نوا" : User.Identity!.Name!.Trim();
@@ -927,13 +1036,15 @@ SECTION 10 — FOOTER
                             ? Url.Action("Index", "Dashboard", new { area = "Admin" })
                             : User.IsInRole("Teacher")
                                 ? Url.Action("Index", "Dashboard", new { area = "Teacher" })
-                                : Url.Action("Index", "Dashboard", new { area = "Student" });
+                                : User.IsInRole("Referrer")
+                                    ? Url.Action("Index", "Dashboard", new { area = "Referrer" })
+                                    : Url.Action("Index", "Dashboard", new { area = "Student" });
                         <li>
                             <a href="@footerDashboardUrl" class="footer-link-item footer-link-item--user" title="ورود به داشبورد">
                                 <span class="footer-user-name">@footerFullName</span>
                                 <span class="footer-user-badge">
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M4 13h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zm0 8h6c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1zm10 0h6c.55 0 1-.45 1-1v-8c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zM13 4v4c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1z" />
+                                        <path d="M4 13h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zm0 8h6c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1zm10 0h6c.55 0 1-.45 1-1v-8c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zM13 4v4c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1z"/>
                                     </svg>
                                     <span>داشبورد</span>
                                 </span>

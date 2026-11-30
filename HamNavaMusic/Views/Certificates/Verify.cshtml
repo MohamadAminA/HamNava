@@ -1,0 +1,46 @@
+@model HamNavaMusic.Application.Interfaces.CertificateVerificationDto?
+@using HamNavaMusic.Application.Common
+@{
+    ViewData["Title"] = "استعلام اصالت گواهینامه | آکادمی موسیقی هم نوا";
+    var queryCode = ViewBag.QueryCode as string ?? "";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+}
+
+<div class="auth-page">
+    <main class="onboarding-card" style="max-width:640px;">
+        <h1 class="auth-heading">استعلام اصالت گواهینامه پایان دوره</h1>
+        <p class="auth-subtext">شماره گواهینامه یا کد استعلام درج‌شده روی مدرک را وارد کنید تا اعتبار آن بررسی شود.</p>
+
+        <form method="get" asp-action="Verify" style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+            <input type="text" name="code" class="auth-input auth-input--ltr" style="flex:1; min-width:220px;"
+                   value="@queryCode" placeholder="مثلاً: HN12AB34CD56 یا HNC-1405-00001" required />
+            <button type="submit" class="auth-btn-primary" style="width:auto; padding:0 22px;">استعلام اصالت</button>
+        </form>
+
+        @if (Model is not null)
+        {
+            <div style="margin-top:20px; padding:18px; border-radius:14px; border:1.5px solid @(Model.IsValid ? "#1F5758" : "#991B1B"); background:@(Model.IsValid ? "#F1F9F8" : "#FEF2F2");">
+                <strong style="color:@(Model.IsValid ? "#1F5758" : "#991B1B"); font-size:1rem;">@Model.StatusMessage</strong>
+                @if (Model.Certificate is not null)
+                {
+                    var c = Model.Certificate;
+                    <div style="margin-top:12px; font-size:0.9rem; line-height:1.9;">
+                        <div>نام هنرجو: <strong>@c.StudentName</strong></div>
+                        <div>عنوان دوره: <strong>@c.CourseTitle</strong> (ساز @c.InstrumentName)</div>
+                        <div>استاد راهنما: <strong>@c.TeacherName</strong></div>
+                        <div>میزان آموزش: @PersianTextHelper.ToPersianDigits(c.CompletedSessionsCount) جلسه (@PersianTextHelper.ToPersianDigits(c.TotalHours.ToString("0.#")) ساعت)</div>
+                        <div>تاریخ اتمام دوره: @c.CompletionDateJalali</div>
+                        <div>شماره گواهینامه: <strong class="hn-ltr">@c.CertificateNumber</strong></div>
+                    </div>
+                }
+            </div>
+        }
+
+        <div style="margin-top:18px; text-align:center;">
+            <a href="/" style="color:#1F5758; font-weight:600;">بازگشت به صفحه اصلی آکادمی هم‌نوا</a>
+        </div>
+    </main>
+</div>

@@ -2174,9 +2174,783 @@ ol {
     color: var(--text-ivory);
 }
 
+/* ==========================================================================
+   SECTION 6.5 — FREE TRIAL ANNOUNCEMENT & DYNAMIC PRICING SECTION
+   ========================================================================== */
+.pricing-showcase-section {
+    position: relative;
+    padding: clamp(32px, 4.5vw, 56px) 0 clamp(44px, 6vw, 72px);
+    overflow-x: clip;
+}
+
+/* --- Free Trial Announcement Banner --- */
+.free-trial-banner-wrap {
+    position: relative;
+    max-width: 1180px;
+    margin: 0 auto clamp(26px, 3.6vw, 42px);
+}
+
+.free-trial-leaf {
+    position: absolute;
+    pointer-events: none;
+    z-index: 4;
+    opacity: 0.92;
+}
+
+.free-trial-leaf--right {
+    top: -34px;
+    right: -30px;
+    width: clamp(86px, 9.5vw, 136px);
+    transform: rotate(-18deg);
+}
+
+.free-trial-leaf--left {
+    bottom: -30px;
+    left: -26px;
+    width: clamp(92px, 10vw, 144px);
+    transform: rotate(12deg);
+}
+
+.free-trial-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(20px, 3.4vw, 44px);
+    padding: clamp(26px, 3.6vw, 42px) clamp(24px, 4.4vw, 56px);
+    border-radius: var(--radius-md);
+    background:
+        radial-gradient(circle at 16% 24%, rgba(226, 183, 110, 0.14) 0%, transparent 48%),
+        radial-gradient(circle at 88% 80%, rgba(167, 123, 89, 0.16) 0%, transparent 50%),
+        linear-gradient(135deg, #3D2212 0%, #2C170A 60%, #221107 100%);
+    border: 1.5px solid rgba(226, 183, 110, 0.34);
+    box-shadow:
+        0 18px 40px rgba(43, 22, 8, 0.22),
+        inset 0 1px 0 rgba(251, 244, 229, 0.14);
+    overflow: hidden;
+    color: var(--text-ivory);
+}
+
+.free-trial-clef-bg {
+    position: absolute;
+    left: clamp(18px, 5vw, 72px);
+    top: 50%;
+    transform: translateY(-50%) rotate(-8deg);
+    width: clamp(84px, 9vw, 126px);
+    opacity: 0.11;
+    pointer-events: none;
+}
+
+.free-trial-content {
+    position: relative;
+    z-index: 2;
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.free-trial-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    padding: 5px 14px;
+    border-radius: var(--radius-pill);
+    background: rgba(226, 183, 110, 0.14);
+    border: 1px solid rgba(226, 183, 110, 0.35);
+    color: #ECCB8B;
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.free-trial-badge svg {
+    width: 15px;
+    height: 15px;
+    fill: currentColor;
+    flex-shrink: 0;
+}
+
+.free-trial-heading {
+    font-size: clamp(1.32rem, 2.3vw, 1.95rem);
+    font-weight: 700;
+    line-height: 1.45;
+    color: var(--text-ivory);
+}
+
+.free-trial-gold {
+    color: #E8BE74;
+    text-shadow: 0 2px 14px rgba(232, 190, 116, 0.25);
+}
+
+.free-trial-desc {
+    font-size: clamp(0.92rem, 1.15vw, 1.04rem);
+    font-weight: 400;
+    line-height: 1.8;
+    color: rgba(244, 234, 211, 0.86);
+}
+
+.free-trial-action {
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+}
+
+.free-trial-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 214px;
+    height: 54px;
+    padding: 0 26px;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(135deg, #E8BE74 0%, #D29E52 100%);
+    color: #241107;
+    font-size: 1.02rem;
+    font-weight: 700;
+    border: 1px solid rgba(255, 243, 214, 0.45);
+    box-shadow:
+        0 10px 24px rgba(15, 7, 2, 0.34),
+        inset 0 1px 0 rgba(255, 250, 238, 0.55);
+    transition: transform 0.52s var(--ease-smooth), box-shadow 0.52s ease, filter 0.45s ease;
+}
+
+.free-trial-cta-btn:hover {
+    transform: translateY(-3px);
+    box-shadow:
+        0 14px 30px rgba(15, 7, 2, 0.42),
+        0 0 18px rgba(232, 190, 116, 0.32);
+    filter: brightness(1.04);
+}
+
+.free-trial-cta-btn:active {
+    transform: translateY(-1px);
+}
+
+.free-trial-cta-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    transition: transform 0.5s var(--ease-smooth);
+}
+
+.free-trial-cta-btn:hover svg {
+    transform: translateX(-4px);
+}
+
+/* --- Fine Botanical & Musical Divider --- */
+.pricing-ornament-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(14px, 2.4vw, 28px);
+    margin: 0 auto clamp(20px, 3vw, 34px);
+    opacity: 0.78;
+}
+
+.pricing-ornament-img {
+    width: clamp(64px, 12vw, 150px);
+    height: auto;
+    pointer-events: none;
+}
+
+.pricing-ornament-img--mirrored {
+    transform: scaleX(-1);
+}
+
+.pricing-ornament-note {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(61, 31, 13, 0.08);
+    border: 1px solid rgba(61, 31, 13, 0.2);
+    color: var(--text-primary);
+}
+
+.pricing-ornament-note svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+}
+
+/* --- Pricing Header & Payment Tabs --- */
+.pricing-main-block {
+    position: relative;
+}
+
+.pricing-subtitle {
+    margin-bottom: clamp(20px, 2.8vw, 30px);
+    font-weight: 500;
+    max-width: 680px;
+    margin-inline: auto;
+}
+
+.pricing-controls-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: clamp(32px, 4.2vw, 48px);
+}
+
+.pricing-tabs-capsule {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px;
+    border-radius: var(--radius-pill);
+    background: rgba(251, 243, 237, 0.78);
+    border: 1.5px solid rgba(61, 31, 13, 0.22);
+    box-shadow:
+        0 8px 22px rgba(43, 22, 8, 0.09),
+        inset 0 1px 3px rgba(61, 31, 13, 0.08);
+    max-width: 100%;
+}
+
+.pricing-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 9px clamp(16px, 2.4vw, 28px);
+    border-radius: var(--radius-pill);
+    font-size: clamp(0.88rem, 1.15vw, 1rem);
+    font-weight: 700;
+    color: var(--text-primary);
+    transition:
+        background-color 0.42s var(--ease-smooth),
+        color 0.36s ease,
+        box-shadow 0.42s ease,
+        transform 0.42s var(--ease-smooth);
+    white-space: nowrap;
+}
+
+.pricing-tab-btn:hover:not(.pricing-tab-btn--active) {
+    background: rgba(167, 123, 89, 0.14);
+    color: var(--hover-cocoa);
+}
+
+.pricing-tab-btn--active {
+    background: linear-gradient(135deg, #4B2A14 0%, #331B0B 100%);
+    color: var(--text-ivory);
+    box-shadow:
+        0 6px 16px rgba(43, 22, 8, 0.28),
+        inset 0 1px 0 rgba(251, 244, 229, 0.18);
+}
+
+.pricing-tab-icon {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+    opacity: 0.75;
+    flex-shrink: 0;
+    transition: color 0.36s ease, opacity 0.36s ease;
+}
+
+.pricing-tab-btn--active .pricing-tab-icon {
+    color: #E6BC73;
+    opacity: 1;
+}
+
+.pricing-teacher-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    background: rgba(251, 243, 237, 0.64);
+    border: 1px solid rgba(61, 31, 13, 0.18);
+}
+
+.pricing-teacher-label {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.pricing-teacher-select {
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    background: #FFF9F3;
+    border: 1px solid rgba(61, 31, 13, 0.24);
+    border-radius: var(--radius-pill);
+    padding: 5px 14px;
+    outline: none;
+    cursor: pointer;
+}
+
+.pricing-teacher-select:focus {
+    border-color: var(--accent-caramel);
+    box-shadow: 0 0 0 3px rgba(167, 123, 89, 0.18);
+}
+
+/* --- Cards Stage & Flourishes --- */
+.pricing-cards-stage {
+    position: relative;
+}
+
+.pricing-side-flourish {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: clamp(90px, 12vw, 175px);
+    opacity: 0.22;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.pricing-side-flourish--right {
+    right: -18px;
+}
+
+.pricing-side-flourish--left {
+    left: -18px;
+}
+
+.pricing-cards-grid {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(295px, 372px));
+    justify-content: center;
+    align-items: stretch;
+    gap: clamp(22px, 2.8vw, 34px);
+    padding-top: 14px;
+}
+
+.pricing-empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 36px 24px;
+    border-radius: var(--radius-md);
+    background: var(--bg-cream-card);
+    border: 1px dashed rgba(61, 31, 13, 0.3);
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+/* --- Individual Pricing Card --- */
+.pricing-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: clamp(32px, 3.6vw, 40px) clamp(22px, 2.6vw, 30px) clamp(24px, 2.8vw, 30px);
+    border-radius: 26px;
+    background: linear-gradient(168deg, #2F1C12 0%, #23130B 56%, #1A0E08 100%);
+    border: 1.5px solid rgba(216, 178, 124, 0.26);
+    color: var(--text-ivory);
+    box-shadow:
+        0 14px 32px rgba(32, 16, 6, 0.26),
+        inset 0 1px 0 rgba(251, 244, 229, 0.08);
+    transition:
+        transform 0.52s var(--ease-smooth),
+        border-color 0.45s ease,
+        box-shadow 0.52s ease;
+}
+
+.pricing-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(226, 183, 110, 0.52);
+    box-shadow:
+        0 20px 42px rgba(32, 16, 6, 0.34),
+        inset 0 1px 0 rgba(251, 244, 229, 0.14);
+}
+
+/* --- Popular / Highlighted Plan & Subtle Flame Aura --- */
+.pricing-card--popular {
+    border-color: rgba(232, 184, 108, 0.78);
+    background:
+        radial-gradient(circle at 50% 0%, rgba(232, 174, 82, 0.12) 0%, transparent 55%),
+        linear-gradient(168deg, #352014 0%, #25150C 56%, #1B0E08 100%);
+    box-shadow:
+        0 18px 42px rgba(26, 11, 3, 0.38),
+        0 0 26px rgba(226, 164, 68, 0.18),
+        inset 0 1px 0 rgba(255, 226, 173, 0.22);
+}
+
+.pricing-card--popular:hover {
+    border-color: rgba(240, 198, 124, 0.94);
+    box-shadow:
+        0 22px 46px rgba(26, 11, 3, 0.44),
+        0 0 32px rgba(226, 164, 68, 0.26),
+        inset 0 1px 0 rgba(255, 226, 173, 0.28);
+}
+
+.pricing-flame-aura {
+    position: absolute;
+    inset: -9px;
+    border-radius: 34px;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(75% 45% at 50% 0%, rgba(242, 168, 66, 0.24) 0%, transparent 70%),
+        radial-gradient(60% 55% at 15% 40%, rgba(218, 116, 38, 0.15) 0%, transparent 72%),
+        radial-gradient(60% 55% at 85% 45%, rgba(228, 140, 48, 0.15) 0%, transparent 72%),
+        radial-gradient(80% 45% at 50% 100%, rgba(206, 104, 34, 0.16) 0%, transparent 72%);
+    filter: blur(12px);
+    opacity: 0.72;
+    animation: pricingFlameAura 6.5s ease-in-out infinite alternate;
+}
+
+@keyframes pricingFlameAura {
+    0% {
+        opacity: 0.56;
+        transform: scale(0.992) translateY(1px);
+    }
+
+    50% {
+        opacity: 0.82;
+        transform: scale(1.012) translateY(-1.5px);
+    }
+
+    100% {
+        opacity: 0.64;
+        transform: scale(1.002) translateY(0.5px);
+    }
+}
+
+.pricing-popular-badge {
+    position: absolute;
+    top: -17px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 16px;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(135deg, #F0C782 0%, #D49B4B 100%);
+    color: #241107;
+    font-size: 0.86rem;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow:
+        0 6px 16px rgba(15, 7, 2, 0.35),
+        0 0 14px rgba(232, 174, 82, 0.32);
+}
+
+.pricing-popular-badge svg {
+    width: 16px;
+    height: 16px;
+    fill: #B84718;
+    flex-shrink: 0;
+}
+
+/* --- Discount Ribbon / Pill --- */
+.pricing-discount-badge {
+    position: absolute;
+    top: 16px;
+    left: -6px;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 13px;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(135deg, #DFB374 0%, #C48F49 100%);
+    color: #241107;
+    font-size: 0.82rem;
+    font-weight: 700;
+    transform: rotate(-16deg);
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.28);
+    transition: opacity 0.32s ease, transform 0.36s var(--ease-smooth);
+}
+
+.pricing-cards-grid[data-mode="monthly"] .pricing-discount-badge {
+    opacity: 0;
+    transform: rotate(-16deg) scale(0.88);
+    pointer-events: none;
+}
+
+/* --- Faint Card Watermark --- */
+.pricing-card-watermark {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.pricing-card-watermark svg {
+    position: absolute;
+    top: 22%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 240px;
+    height: auto;
+    color: rgba(244, 234, 211, 0.045);
+}
+
+/* --- Card Content --- */
+.pricing-card-header,
+.pricing-price-block,
+.pricing-card-desc,
+.pricing-card-divider,
+.pricing-features-list,
+.pricing-card-footer {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+}
+
+.pricing-card-header {
+    margin-bottom: 12px;
+}
+
+.pricing-card-name {
+    font-size: clamp(1.32rem, 1.8vw, 1.56rem);
+    font-weight: 700;
+    color: var(--text-ivory);
+    line-height: 1.35;
+    margin-bottom: 8px;
+}
+
+.pricing-card-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pricing-duration-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 11px;
+    border-radius: var(--radius-pill);
+    background: rgba(244, 234, 211, 0.08);
+    border: 1px solid rgba(244, 234, 211, 0.16);
+    color: rgba(244, 234, 211, 0.85);
+    font-size: 0.78rem;
+    font-weight: 500;
+}
+
+.pricing-teacher-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    background: rgba(226, 183, 110, 0.16);
+    border: 1px solid rgba(226, 183, 110, 0.34);
+    color: #ECCB8B;
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+/* --- Price Hierarchy --- */
+.pricing-price-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.pricing-old-price-slot {
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.28s ease, transform 0.32s var(--ease-smooth);
+}
+
+.pricing-old-price {
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: rgba(216, 192, 172, 0.65);
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+}
+
+.pricing-cards-grid[data-mode="monthly"] .pricing-old-price-slot {
+    opacity: 0;
+    transform: translateY(4px);
+    pointer-events: none;
+}
+
+.pricing-current-price {
+    font-size: clamp(2.15rem, 3.2vw, 2.75rem);
+    font-weight: 700;
+    line-height: 1.18;
+    color: #FFFFFF;
+    letter-spacing: 0.01em;
+    margin-top: 2px;
+    transition: opacity 0.26s ease, transform 0.32s var(--ease-smooth);
+}
+
+.pricing-card--popular .pricing-current-price {
+    color: #FFF7E8;
+}
+
+.pricing-current-price.is-price-updating {
+    opacity: 0.25;
+    transform: translateY(4px);
+}
+
+.pricing-price-unit {
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: rgba(244, 234, 211, 0.82);
+    margin-top: 4px;
+}
+
+.pricing-period-note {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #E2B76E;
+    min-height: 20px;
+    margin-top: 2px;
+    transition: opacity 0.28s ease;
+}
+
+.pricing-cards-grid[data-mode="monthly"] .pricing-period-note {
+    opacity: 0;
+}
+
+.pricing-card-desc {
+    font-size: 0.88rem;
+    font-weight: 400;
+    line-height: 1.68;
+    color: rgba(244, 234, 211, 0.78);
+    margin-bottom: 14px;
+}
+
+.pricing-card-divider {
+    height: 1px;
+    background: linear-gradient(90deg,
+            rgba(216, 178, 124, 0) 0%,
+            rgba(216, 178, 124, 0.34) 50%,
+            rgba(216, 178, 124, 0) 100%);
+    margin-bottom: 16px;
+}
+
+/* --- Ticked Features List --- */
+.pricing-features-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: right;
+    margin-bottom: 24px;
+    padding-inline: 6px;
+}
+
+.pricing-feature-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.9rem;
+    font-weight: 400;
+    line-height: 1.6;
+    color: rgba(251, 244, 229, 0.92);
+}
+
+.pricing-feature-check {
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #E2B76E;
+}
+
+.pricing-feature-check svg {
+    width: 17px;
+    height: 17px;
+}
+
+/* --- Selection Action Button --- */
+.pricing-card-footer {
+    margin-top: auto;
+    padding-top: 4px;
+}
+
+.pricing-select-btn {
+    width: 100%;
+    height: 50px;
+    padding: 0 20px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: linear-gradient(135deg, #DFB374 0%, #C7934F 100%);
+    color: #241107;
+    font-size: 0.98rem;
+    font-weight: 700;
+    border: 1px solid rgba(255, 241, 212, 0.35);
+    box-shadow:
+        0 8px 18px rgba(10, 4, 1, 0.28),
+        inset 0 1px 0 rgba(255, 248, 232, 0.45);
+    transition:
+        transform 0.48s var(--ease-smooth),
+        box-shadow 0.48s ease,
+        filter 0.42s ease;
+}
+
+.pricing-select-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.05);
+    box-shadow:
+        0 12px 24px rgba(10, 4, 1, 0.36),
+        inset 0 1px 0 rgba(255, 248, 232, 0.6);
+}
+
+.pricing-select-btn:active {
+    transform: translateY(0);
+}
+
+.pricing-select-btn--popular {
+    background: linear-gradient(135deg, #EBC37E 0%, #D29846 100%);
+    box-shadow:
+        0 10px 24px rgba(10, 4, 1, 0.36),
+        0 0 18px rgba(232, 174, 82, 0.25),
+        inset 0 1px 0 rgba(255, 250, 238, 0.6);
+}
+
+.pricing-select-arrow {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(36, 17, 7, 0.88);
+    color: #F2D29B;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.45s var(--ease-smooth);
+}
+
+.pricing-select-arrow svg {
+    width: 14px;
+    height: 14px;
+}
+
+.pricing-select-btn:hover .pricing-select-arrow {
+    transform: translateX(-3px);
+}
+
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
+    }
+
+    .pricing-flame-aura {
+        animation: none;
     }
 }
 
@@ -2369,6 +3143,36 @@ ol {
         grid-template-columns: 1fr;
     }
 
+    .free-trial-card {
+        flex-direction: column;
+        text-align: center;
+        padding: 28px 22px;
+    }
+
+    .free-trial-badge {
+        margin-inline: auto;
+    }
+
+    .free-trial-leaf--right {
+        top: -22px;
+        right: -14px;
+        width: 82px;
+    }
+
+    .free-trial-leaf--left {
+        bottom: -20px;
+        left: -14px;
+        width: 86px;
+    }
+
+    .pricing-side-flourish {
+        display: none;
+    }
+
+    .pricing-cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .contact-floating-call-badge {
         left: 16px;
         bottom: 16px;
@@ -2469,6 +3273,33 @@ ol {
 
     .contact-form-row {
         grid-template-columns: 1fr;
+    }
+
+    .pricing-tabs-capsule {
+        width: 100%;
+        justify-content: stretch;
+    }
+
+    .pricing-tab-btn {
+        flex: 1;
+        padding-inline: 10px;
+        font-size: 0.84rem;
+    }
+
+    .pricing-cards-grid {
+        grid-template-columns: 1fr;
+        max-width: 420px;
+        margin-inline: auto;
+    }
+
+    .pricing-discount-badge {
+        left: 10px;
+        top: 14px;
+        transform: rotate(-10deg);
+    }
+
+    .pricing-cards-grid[data-mode="monthly"] .pricing-discount-badge {
+        transform: rotate(-10deg) scale(0.88);
     }
 
     .footer-grid {

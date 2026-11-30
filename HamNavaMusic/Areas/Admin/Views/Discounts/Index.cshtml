@@ -1,0 +1,459 @@
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@using HamNavaMusic.Domain.Entities
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "مدیریت کدهای تخفیف و کمپین تولد";
+    ViewData["SectionTitle"] = "تخفیف‌ها و جشنواره‌ها";
+    ViewData["ActiveMenu"] = "discounts";
+
+    var activeTab = (ViewBag.ActiveTab as string) ?? "codes";
+    var isBirthdayTab = string.Equals(activeTab, "birthday", StringComparison.OrdinalIgnoreCase);
+    var isRedemptionsTab = string.Equals(activeTab, "redemptions", StringComparison.OrdinalIgnoreCase);
+
+    var codes = ViewBag.Codes as List<DiscountCodeItemDto> ?? [];
+    var redemptions = ViewBag.Redemptions as List<DiscountRedemptionItemDto> ?? [];
+    var bday = ViewBag.BirthdayOverview as BirthdayDiscountOverviewDto ?? new BirthdayDiscountOverviewDto(0, 0, 0, 0, 0m, []);
+    var plans = ViewBag.Plans as List<EnrollmentPlanDto> ?? [];
+    var instruments = ViewBag.Instruments as List<Instrument> ?? [];
+    var students = ViewBag.Students as List<User> ?? [];
+    var settings = ViewBag.Settings as AcademySetting ?? new AcademySetting();
+    var todayJalali = ViewBag.TodayJalali as string ?? "";
+
+    var totalImpact = codes.Sum(c => c.TotalDiscountImpact) + bday.TotalBirthdayDiscountImpact;
+    var activeCodesCount = codes.Count(c => c.IsActive && c.IsApproved);
+    var pendingApprovalCount = codes.Count(c => !c.IsApproved);
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>مدیریت</span><span>/</span><span>تخفیف‌ها و کمپین تولد</span></div>
+        <h1 class="hn-page-title">مدیریت کدهای تخفیف و تخفیف خودکار تولد</h1>
+        <p class="hn-page-subtitle">تعریف کمپین‌های درصدی و مبلغ ثابت، محدودیت بر اساس پلن/ساز/هنرجو، پیگیری سوابق استفاده و مدیریت جوایز تولد</p>
+    </div>
+
+    <div class="hn-segmented" role="tablist">
+        <a asp-action="Index" asp-route-tab="codes" class="@(!isBirthdayTab && !isRedemptionsTab ? "is-active" : null)">کدهای تخفیف</a>
+        <a asp-action="Index" asp-route-tab="birthday" class="@(isBirthdayTab ? "is-active" : null)">تخفیف‌های تولد</a>
+        <a asp-action="Index" asp-route-tab="redemptions" class="@(isRedemptionsTab ? "is-active" : null)">تاریخچه استفاده</a>
+    </div>
+</div>
+
+<div class="hn-grid-kpi">
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">کدهای تخفیف فعال</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(activeCodesCount)</span>
+        <span class="hn-kpi-hint">در انتظار تأیید اساتید: @PersianTextHelper.ToPersianDigits(pendingApprovalCount)</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">تعداد کل استفاده‌ها</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(redemptions.Count)</span>
+        <span class="hn-kpi-hint">ثبت‌نام‌های بهره‌مندشده</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">تأثیر مالی کل تخفیف‌ها</span>
+        <span class="hn-kpi-value" style="color:var(--hn-caramel);">@PersianTextHelper.ToPersianDigits(totalImpact.ToString("N0"))</span>
+        <span class="hn-kpi-hint">تومان تخفیف اعمال‌شده</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">تخفیف‌های تولد صادرشده</span>
+        <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(bday.TotalGeneratedCount)</span>
+        <span class="hn-kpi-hint">استفاده‌شده: @PersianTextHelper.ToPersianDigits(bday.RedeemedCount) | فعال: @PersianTextHelper.ToPersianDigits(bday.UnusedActiveCount)</span>
+    </div>
+</div>
+
+@if (!isBirthdayTab && !isRedemptionsTab)
+{
+    <div class="hn-grid-2">
+        <section class="hn-card">
+            <div class="hn-card-head">
+                <h2 class="hn-card-title" id="dc-form-title">ایجاد / ویرایش کد تخفیف</h2>
+                <button type="button" class="hn-btn hn-btn-outline hn-btn-sm" id="dc-reset-btn">کد جدید</button>
+            </div>
+            <form id="dc-form">
+                <input type="hidden" id="dc-id" value="" />
+                <div class="hn-form-grid">
+                    <div class="hn-field">
+                        <label class="hn-label">کد تخفیف (لاتین)</label>
+                        <input type="text" id="dc-code" class="hn-input hn-ltr" placeholder="مثلاً: SPRING20" required maxlength="32" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">عنوان کمپین</label>
+                        <input type="text" id="dc-title" class="hn-input" placeholder="جشنواره بهاره هم‌نوا" required maxlength="150" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">نوع تخفیف</label>
+                        <select id="dc-type" class="hn-select">
+                            <option value="1">درصدی (٪)</option>
+                            <option value="2">مبلغ ثابت (تومان)</option>
+                        </select>
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">مقدار تخفیف</label>
+                        <input type="number" id="dc-value" class="hn-input hn-ltr" min="1" step="0.5" required placeholder="مثلاً 15 یا 200000" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">سقف مبلغ تخفیف (اختیاری - تومان)</label>
+                        <input type="number" id="dc-max-discount" class="hn-input hn-ltr" min="0" step="1000" placeholder="مثلاً 500000" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">حداقل مبلغ خرید (تومان)</label>
+                        <input type="number" id="dc-min-purchase" class="hn-input hn-ltr" min="0" step="1000" value="0" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">شروع اعتبار (جلالی - اختیاری)</label>
+                        <input type="text" id="dc-valid-from" class="hn-input hn-ltr" placeholder="@todayJalali" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">پایان اعتبار (جلالی - اختیاری)</label>
+                        <input type="text" id="dc-valid-to" class="hn-input hn-ltr" placeholder="1405/12/29" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">سقف کل استفاده (خالی = نامحدود)</label>
+                        <input type="number" id="dc-usage-limit" class="hn-input hn-ltr" min="1" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">سقف استفاده برای هر کاربر</label>
+                        <input type="number" id="dc-per-user" class="hn-input hn-ltr" min="1" value="1" />
+                    </div>
+                </div>
+
+                <div class="hn-form-grid" style="margin-top:12px;">
+                    <div class="hn-field">
+                        <label class="hn-label">محدود به پلن‌ها (اختیاری - چندانتخابی)</label>
+                        <select id="dc-plans" class="hn-select" multiple size="3">
+                            @foreach (var p in plans)
+                            {
+                                <option value="@p.Id">@p.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">محدود به سازها (اختیاری - چندانتخابی)</label>
+                        <select id="dc-instruments" class="hn-select" multiple size="3">
+                            @foreach (var inst in instruments)
+                            {
+                                <option value="@inst.Id">@inst.Name</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="hn-field" style="margin-top:12px;">
+                    <label class="hn-label">محدود به هنرجویان خاص (اختیاری - در صورت انتخاب نشدن برای همه مجاز است)</label>
+                    <select id="dc-users" class="hn-select" multiple size="3">
+                        @foreach (var s in students)
+                        {
+                            <option value="@s.Id">@s.FullName (@PersianTextHelper.ToPersianDigits(s.PhoneNumber))</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="hn-field" style="margin-top:12px;">
+                    <label class="hn-label">توضیحات</label>
+                    <input type="text" id="dc-desc" class="hn-input" maxlength="500" />
+                </div>
+
+                <label style="display:flex; align-items:center; gap:8px; margin-top:12px; cursor:pointer;">
+                    <input type="checkbox" id="dc-active" checked />
+                    <span>کد تخفیف فعال باشد</span>
+                </label>
+
+                <div style="margin-top:16px;">
+                    <button type="submit" class="hn-btn hn-btn-primary">ذخیره کد تخفیف</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="hn-card">
+            <div class="hn-card-head">
+                <h2 class="hn-card-title">فهرست کدهای تخفیف</h2>
+            </div>
+            @if (!codes.Any())
+            {
+                <div class="hn-empty">هنوز کد تخفیفی ثبت نشده است.</div>
+            }
+            else
+            {
+                <div class="hn-table-wrap">
+                    <table class="hn-table">
+                        <thead>
+                            <tr>
+                                <th>کد</th>
+                                <th>عنوان و نوع</th>
+                                <th>استفاده / سقف</th>
+                                <th>تأثیر مالی</th>
+                                <th>وضعیت</th>
+                                <th>عملیات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in codes)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong class="hn-ltr">@c.Code</strong>
+                                        @if (c.OwnerTeacherId.HasValue)
+                                        {
+                                            <div style="font-size:0.74rem; color:var(--hn-text-muted);">استاد: @c.OwnerTeacherName</div>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div>@c.Title</div>
+                                        <div style="font-size:0.75rem; color:var(--hn-text-muted);">
+                                            @c.DiscountTypeLabel:
+                                            @(c.DiscountType == DiscountValueType.Percent
+                                                ? $"{PersianTextHelper.ToPersianDigits(c.DiscountValue.ToString("0.#"))}٪"
+                                                : $"{PersianTextHelper.ToPersianDigits(c.DiscountValue.ToString("N0"))} تومان")
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @PersianTextHelper.ToPersianDigits(c.UsedCount) /
+                                        @(c.UsageLimit.HasValue ? PersianTextHelper.ToPersianDigits(c.UsageLimit.Value) : "نامحدود")
+                                    </td>
+                                    <td class="hn-ltr">@PersianTextHelper.ToPersianDigits(c.TotalDiscountImpact.ToString("N0")) تومان</td>
+                                    <td>
+                                        @if (!c.IsApproved)
+                                        {
+                                            <span class="hn-badge hn-badge--pending">در انتظار تأیید</span>
+                                        }
+                                        else if (c.IsActive)
+                                        {
+                                            <span class="hn-badge hn-badge--present">فعال</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="hn-badge hn-badge--unauth-abs">غیرفعال</span>
+                                        }
+                                    </td>
+                                    <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                                        <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-dc-edit"
+                                                data-json='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(c))'>ویرایش</button>
+                                        <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-dc-toggle" data-id="@c.Id">
+                                            @(c.IsActive ? "غیرفعال" : "فعال‌سازی")
+                                        </button>
+                                        @if (!c.IsApproved)
+                                        {
+                                            <button type="button" class="hn-btn hn-btn-primary hn-btn-sm js-dc-approve" data-id="@c.Id" data-approved="true">تأیید</button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+}
+else if (isBirthdayTab)
+{
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <div>
+                <h2 class="hn-card-title">کمپین تخفیف خودکار تولد</h2>
+                <p style="font-size:0.82rem; color:var(--hn-text-muted); margin-top:4px;">
+                    وضعیت کمپین: <strong>@(settings.BirthdayDiscountEnabled ? "فعال" : "غیرفعال")</strong> —
+                    مقدار هدیه: <strong>@(settings.BirthdayDiscountType == DiscountValueType.Percent ? $"{PersianTextHelper.ToPersianDigits(settings.BirthdayDiscountValue.ToString("0.#"))}٪" : $"{PersianTextHelper.ToPersianDigits(settings.BirthdayDiscountValue.ToString("N0"))} تومان")</strong> —
+                    بازه اعتبار: از @PersianTextHelper.ToPersianDigits(settings.BirthdayDiscountValidDaysBefore) روز قبل تا @PersianTextHelper.ToPersianDigits(settings.BirthdayDiscountValidDaysAfter) روز بعد از تاریخ تولد.
+                </p>
+            </div>
+            <div class="hn-actions-row">
+                <a asp-area="Admin" asp-controller="Settings" asp-action="Index" asp-route-tab="policies" class="hn-btn hn-btn-outline hn-btn-sm">تنظیم قوانین تولد</a>
+                <button type="button" id="js-gen-birthdays" class="hn-btn hn-btn-primary hn-btn-sm">صدور کدهای تولد واجد شرایط</button>
+            </div>
+        </div>
+
+        @if (!bday.GeneratedCodes.Any())
+        {
+            <div class="hn-empty">هنوز کد تخفیف تولدی صادر نشده است. برای صدور خودکار، هنرجویان باید تاریخ تولد خود را در پروفایل ثبت کرده باشند.</div>
+        }
+        else
+        {
+            <div class="hn-table-wrap">
+                <table class="hn-table">
+                    <thead>
+                        <tr>
+                            <th>کد تخفیف</th>
+                            <th>هنرجو</th>
+                            <th>سال چرخه</th>
+                            <th>بازه اعتبار</th>
+                            <th>وضعیت</th>
+                            <th>تأثیر مالی</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var bc in bday.GeneratedCodes)
+                        {
+                            <tr>
+                                <td class="hn-ltr"><strong>@bc.Code</strong></td>
+                                <td>@(bc.TargetUserName ?? "—")</td>
+                                <td>@(bc.BirthdayCycleYear.HasValue ? PersianTextHelper.ToPersianDigits(bc.BirthdayCycleYear.Value) : "—")</td>
+                                <td>@(bc.ValidFromJalali ?? "—") تا @(bc.ValidToJalali ?? "—")</td>
+                                <td>
+                                    @if (bc.UsedCount > 0)
+                                    {
+                                        <span class="hn-badge hn-badge--present">استفاده‌شده</span>
+                                    }
+                                    else if (bc.IsActive)
+                                    {
+                                        <span class="hn-badge hn-badge--auth-abs">آماده استفاده</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="hn-badge hn-badge--unauth-abs">غیرفعال</span>
+                                    }
+                                </td>
+                                <td class="hn-ltr">@PersianTextHelper.ToPersianDigits(bc.TotalDiscountImpact.ToString("N0")) تومان</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+else
+{
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">تاریخچه استفاده و تراکنش‌های تخفیف</h2></div>
+        @if (!redemptions.Any())
+        {
+            <div class="hn-empty">هنوز هیچ کد تخفیفی در ثبت‌نام‌ها استفاده نشده است.</div>
+        }
+        else
+        {
+            <div class="hn-table-wrap">
+                <table class="hn-table">
+                    <thead>
+                        <tr>
+                            <th>کد تخفیف</th>
+                            <th>عنوان</th>
+                            <th>هنرجو</th>
+                            <th>مبلغ اولیه</th>
+                            <th>مبلغ تخفیف</th>
+                            <th>مبلغ نهایی</th>
+                            <th>تاریخ استفاده</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in redemptions)
+                        {
+                            <tr>
+                                <td class="hn-ltr"><strong>@r.Code</strong></td>
+                                <td>@r.CodeTitle</td>
+                                <td>@r.UserName (@r.UserPhone)</td>
+                                <td class="hn-ltr">@PersianTextHelper.ToPersianDigits(r.OriginalAmount.ToString("N0"))</td>
+                                <td class="hn-ltr" style="color:var(--hn-caramel); font-weight:700;">@PersianTextHelper.ToPersianDigits(r.DiscountAppliedAmount.ToString("N0"))</td>
+                                <td class="hn-ltr" style="color:#1F5758; font-weight:700;">@PersianTextHelper.ToPersianDigits(r.FinalAmount.ToString("N0"))</td>
+                                <td>@r.RedeemedAtJalali</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@section Scripts {
+<script>
+(() => {
+    const D = window.HamNavaDashboard;
+
+    function getSelectedIntArray(id) {
+        const sel = document.getElementById(id);
+        if (!sel) return [];
+        return Array.from(sel.selectedOptions).map(o => Number(o.value)).filter(v => v > 0);
+    }
+
+    function setSelectedCsv(id, csv) {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const set = new Set((csv || '').split(',').map(s => s.trim()).filter(Boolean));
+        Array.from(sel.options).forEach(o => { o.selected = set.has(o.value); });
+    }
+
+    document.getElementById('dc-reset-btn')?.addEventListener('click', () => {
+        document.getElementById('dc-form')?.reset();
+        document.getElementById('dc-id').value = '';
+        document.getElementById('dc-form-title').textContent = 'ایجاد کد تخفیف جدید';
+        setSelectedCsv('dc-plans', '');
+        setSelectedCsv('dc-instruments', '');
+        setSelectedCsv('dc-users', '');
+    });
+
+    document.querySelectorAll('.js-dc-edit').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const c = JSON.parse(btn.dataset.json);
+            document.getElementById('dc-id').value = c.Id;
+            document.getElementById('dc-code').value = c.Code;
+            document.getElementById('dc-title').value = c.Title;
+            document.getElementById('dc-type').value = String(c.DiscountType);
+            document.getElementById('dc-value').value = c.DiscountValue;
+            document.getElementById('dc-max-discount').value = c.MaxDiscountAmount ?? '';
+            document.getElementById('dc-min-purchase').value = c.MinPurchaseAmount ?? 0;
+            document.getElementById('dc-valid-from').value = D.toEnglishDigits(c.ValidFromJalali || '');
+            document.getElementById('dc-valid-to').value = D.toEnglishDigits(c.ValidToJalali || '');
+            document.getElementById('dc-usage-limit').value = c.UsageLimit ?? '';
+            document.getElementById('dc-per-user').value = c.PerUserUsageLimit ?? 1;
+            document.getElementById('dc-desc').value = c.Description || '';
+            document.getElementById('dc-active').checked = !!c.IsActive;
+            setSelectedCsv('dc-plans', c.AllowedPlanIdsCsv);
+            setSelectedCsv('dc-instruments', c.AllowedInstrumentIdsCsv);
+            setSelectedCsv('dc-users', c.AllowedUserIdsCsv);
+            document.getElementById('dc-form-title').textContent = `ویرایش کد «${c.Code}»`;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    });
+
+    document.getElementById('dc-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const idVal = Number(document.getElementById('dc-id').value || 0);
+        const payload = {
+            id: idVal > 0 ? idVal : null,
+            code: document.getElementById('dc-code').value,
+            title: document.getElementById('dc-title').value,
+            description: document.getElementById('dc-desc').value || null,
+            discountType: Number(document.getElementById('dc-type').value),
+            discountValue: Number(D.toEnglishDigits(document.getElementById('dc-value').value || 0)),
+            maxDiscountAmount: document.getElementById('dc-max-discount').value ? Number(D.toEnglishDigits(document.getElementById('dc-max-discount').value)) : null,
+            minPurchaseAmount: Number(D.toEnglishDigits(document.getElementById('dc-min-purchase').value || 0)),
+            validFromJalali: document.getElementById('dc-valid-from').value || null,
+            validToJalali: document.getElementById('dc-valid-to').value || null,
+            usageLimit: document.getElementById('dc-usage-limit').value ? Number(document.getElementById('dc-usage-limit').value) : null,
+            perUserUsageLimit: Number(document.getElementById('dc-per-user').value || 1),
+            isActive: document.getElementById('dc-active').checked,
+            allowedPlanIds: getSelectedIntArray('dc-plans'),
+            allowedInstrumentIds: getSelectedIntArray('dc-instruments'),
+            allowedUserIds: getSelectedIntArray('dc-users')
+        };
+        const res = await D.postJson('/Admin/Discounts/SaveCode', payload);
+        D.showToast(res.message, res.success ? 'success' : 'error');
+        if (res.success) setTimeout(() => location.reload(), 650);
+    });
+
+    document.querySelectorAll('.js-dc-toggle').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const res = await D.postJson('/Admin/Discounts/ToggleActive', { id: Number(btn.dataset.id) });
+            D.showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) setTimeout(() => location.reload(), 500);
+        });
+    });
+
+    document.querySelectorAll('.js-dc-approve').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const res = await D.postJson('/Admin/Discounts/ApproveCode', { id: Number(btn.dataset.id), approved: btn.dataset.approved === 'true' });
+            D.showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) setTimeout(() => location.reload(), 500);
+        });
+    });
+
+    document.getElementById('js-gen-birthdays')?.addEventListener('click', async () => {
+        const res = await D.postJson('/Admin/Discounts/GenerateBirthdays', {});
+        D.showToast(res.message, res.success ? 'success' : 'error');
+        if (res.success) setTimeout(() => location.reload(), 750);
+    });
+})();
+</script>
+}

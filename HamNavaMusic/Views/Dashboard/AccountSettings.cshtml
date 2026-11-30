@@ -32,12 +32,12 @@
             <div class="hn-form-grid">
                 <div class="hn-field">
                     <label class="hn-label">شماره موبایل (غیرقابل تغییر)</label>
-                    <input value="@Model.PhoneNumber" class="hn-input hn-ltr" readonly />
+                    <input value="@Model.PhoneNumber" class="hn-input hn-ltr" readonly disabled style="background:var(--hn-surface-muted); cursor:not-allowed;" />
                 </div>
 
                 <div class="hn-field">
-                    <label class="hn-label">کد معرف شما</label>
-                    <input value="@Model.ReferralCode" class="hn-input hn-ltr" readonly />
+                    <label class="hn-label">کد معرف شما (غیرقابل ویرایش)</label>
+                    <input value="@Model.ReferralCode" class="hn-input hn-ltr" readonly disabled style="background:var(--hn-surface-muted); cursor:not-allowed;" />
                 </div>
 
                 <div class="hn-field">
@@ -66,6 +66,27 @@
                         <option value="2">آقا</option>
                     </select>
                 </div>
+
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="BirthDateJalali">تاریخ تولد (جلالی - برای تخفیف تولد)</label>
+                    <input asp-for="BirthDateJalali" class="hn-input hn-ltr" placeholder="1380/05/14" />
+                    <span asp-validation-for="BirthDateJalali" style="color:#991B1B; font-size:0.78rem;"></span>
+                </div>
+
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="BankAccountHolderName">نام صاحب حساب (برای تسویه و برداشت)</label>
+                    <input asp-for="BankAccountHolderName" class="hn-input" placeholder="نام و نام خانوادگی صاحب حساب" />
+                </div>
+
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="BankCardNumber">شماره کارت بانکی</label>
+                    <input asp-for="BankCardNumber" class="hn-input hn-ltr" placeholder="6037-9975-..." maxlength="20" />
+                </div>
+
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="BankIban">شماره شبا (اختیاری)</label>
+                    <input asp-for="BankIban" class="hn-input hn-ltr" placeholder="IR..." maxlength="34" />
+                </div>
             </div>
 
             <div class="hn-field" style="margin-top:14px;">
@@ -81,8 +102,44 @@
 
     <div class="hn-card">
         <div class="hn-card-head">
-            <h2 class="hn-card-title">امنیت و دسترسی</h2>
+            <h2 class="hn-card-title">تصویر پروفایل و امنیت</h2>
         </div>
+
+        <!-- Profile Picture Upload / Edit / Delete -->
+        @{
+            var initials = string.IsNullOrWhiteSpace(Model.FirstName) ? "هـ" : Model.FirstName.Trim()[0].ToString();
+            var hasAvatar = !string.IsNullOrWhiteSpace(Model.ProfileImagePath);
+        }
+        <div id="avatar-dropzone" style="display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding:16px; border-radius:14px; border:1.5px dashed var(--hn-border-strong); background:var(--hn-surface-muted); margin-bottom:16px; transition:border-color .15s ease, background .15s ease;">
+            <div id="avatar-preview-wrap" style="width:92px; height:92px; border-radius:50%; overflow:hidden; border:2px solid var(--hn-teal-deep); background:var(--hn-surface-solid); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                @if (hasAvatar)
+                {
+                    <img id="avatar-preview-img" src="@Model.ProfileImagePath" alt="تصویر پروفایل" style="width:100%; height:100%; object-fit:cover;" />
+                }
+                else
+                {
+                    <span id="avatar-preview-initials" style="font-size:1.8rem; font-weight:700; color:var(--hn-teal-deep);">@initials</span>
+                }
+            </div>
+
+            <div style="flex:1 1 200px;">
+                <div style="font-weight:700; font-size:0.90rem; color:var(--hn-espresso); margin-bottom:4px;">تصویر پروفایل کاربری</div>
+                <div style="font-size:0.77rem; color:var(--hn-text-muted); margin-bottom:10px;">
+                    تصویر را بکشید و رها کنید یا انتخاب نمایید (تبدیل خودکار به WebP و بهینه‌سازی حجم).
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <input type="file" id="avatar-file-input" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" style="display:none;" />
+                    <button type="button" id="avatar-select-btn" class="hn-btn hn-btn-primary hn-btn-sm">
+                        @(hasAvatar ? "تغییر تصویر" : "افزودن تصویر")
+                    </button>
+                    <button type="button" id="avatar-delete-btn" class="hn-btn hn-btn-danger hn-btn-sm" style="@(hasAvatar ? "" : "display:none;")">
+                        حذف تصویر
+                    </button>
+                    <span id="avatar-status-text" style="font-size:0.76rem; color:var(--hn-text-muted);"></span>
+                </div>
+            </div>
+        </div>
+
         <p style="font-size:0.88rem; color:var(--hn-text-muted); line-height:1.8;">
             ورود به حساب کاربری شما از طریق کد یک‌بارمصرف پیامکی (OTP) بر روی شماره موبایل ثبت‌شده انجام می‌شود.
             تمامی عملیات حساس زمان‌بندی و حضور و غیاب به همراه نشانی نقش شما در تاریخچه سیستم ثبت می‌گردد.
@@ -90,7 +147,139 @@
         <div style="margin-top:16px; padding:14px; border-radius:12px; background:var(--hn-surface-muted); border:1px solid var(--hn-border);">
             <div style="font-weight:700; font-size:0.86rem; color:var(--hn-espresso);">کد دعوت اختصاصی هم‌نوا</div>
             <div style="font-size:1.1rem; font-weight:700; color:var(--hn-teal-deep); margin-top:4px; direction:ltr; text-align:right;">@Model.ReferralCode</div>
-            <div style="font-size:0.78rem; color:var(--hn-text-muted); margin-top:4px;">این کد را می‌توانید با هنرجویان جدید به اشتراک بگذارید.</div>
+            <div style="font-size:0.78rem; color:var(--hn-text-muted); margin-top:4px;">این کد یکتا و غیرقابل ویرایش است و می‌توانید آن را با هنرجویان جدید به اشتراک بگذارید.</div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const D = window.HamNavaDashboard;
+            const dropzone = document.getElementById('avatar-dropzone');
+            const fileInput = document.getElementById('avatar-file-input');
+            const selectBtn = document.getElementById('avatar-select-btn');
+            const deleteBtn = document.getElementById('avatar-delete-btn');
+            const previewWrap = document.getElementById('avatar-preview-wrap');
+            const statusText = document.getElementById('avatar-status-text');
+            const initials = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(initials));
+            let isUploading = false;
+
+            function getToken() {
+                return document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+            }
+
+            function syncHeaderAvatar(imagePath) {
+                const headerAvatar = document.querySelector('.hn-user-trigger .hn-avatar');
+                if (!headerAvatar) return;
+                if (imagePath) {
+                    if (headerAvatar.tagName === 'IMG') {
+                        headerAvatar.src = imagePath + '?v=' + Date.now();
+                    } else {
+                        const img = document.createElement('img');
+                        img.src = imagePath + '?v=' + Date.now();
+                        img.alt = '';
+                        img.className = 'hn-avatar';
+                        headerAvatar.replaceWith(img);
+                    }
+                } else {
+                    const span = document.createElement('span');
+                    span.className = 'hn-avatar';
+                    span.setAttribute('aria-hidden', 'true');
+                    span.textContent = initials;
+                    headerAvatar.replaceWith(span);
+                }
+            }
+
+            function renderPreview(imagePath) {
+                if (imagePath) {
+                    previewWrap.innerHTML = `<img id="avatar-preview-img" src="${imagePath}?v=${Date.now()}" alt="تصویر پروفایل" style="width:100%; height:100%; object-fit:cover;" />`;
+                    selectBtn.textContent = 'تغییر تصویر';
+                    deleteBtn.style.display = '';
+                } else {
+                    previewWrap.innerHTML = `<span id="avatar-preview-initials" style="font-size:1.8rem; font-weight:700; color:var(--hn-teal-deep);">${initials}</span>`;
+                    selectBtn.textContent = 'افزودن تصویر';
+                    deleteBtn.style.display = 'none';
+                }
+                syncHeaderAvatar(imagePath);
+            }
+
+            async function uploadFile(file) {
+                if (!file || isUploading) return;
+                isUploading = true;
+                selectBtn.disabled = true;
+                deleteBtn.disabled = true;
+                statusText.textContent = 'در حال تبدیل به WebP و ذخیره...';
+
+                try {
+                    const fd = new FormData();
+                    fd.append('avatarFile', file);
+                    const res = await fetch('/Dashboard/UploadProfileImage', {
+                        method: 'POST',
+                        headers: { 'RequestVerificationToken': getToken() },
+                        body: fd
+                    });
+                    const data = await res.json().catch(() => null);
+                    if (!res.ok || !data?.success) {
+                        D?.showToast?.(data?.message || 'خطا در آپلود تصویر پروفایل.', 'error');
+                        statusText.textContent = '';
+                        return;
+                    }
+                    renderPreview(data.imagePath);
+                    D?.showToast?.(data.message, 'success');
+                    statusText.textContent = '';
+                } catch {
+                    D?.showToast?.('خطای شبکه در ارتباط با سرور.', 'error');
+                    statusText.textContent = '';
+                } finally {
+                    isUploading = false;
+                    selectBtn.disabled = false;
+                    deleteBtn.disabled = false;
+                    fileInput.value = '';
+                }
+            }
+
+            selectBtn?.addEventListener('click', () => fileInput?.click());
+            fileInput?.addEventListener('change', () => {
+                if (fileInput.files?.[0]) uploadFile(fileInput.files[0]);
+            });
+
+            dropzone?.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropzone.style.borderColor = 'var(--hn-teal-deep)';
+            });
+            dropzone?.addEventListener('dragleave', () => {
+                dropzone.style.borderColor = 'var(--hn-border-strong)';
+            });
+            dropzone?.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzone.style.borderColor = 'var(--hn-border-strong)';
+                if (e.dataTransfer?.files?.[0]) uploadFile(e.dataTransfer.files[0]);
+            });
+
+            deleteBtn?.addEventListener('click', async () => {
+                if (isUploading) return;
+                isUploading = true;
+                deleteBtn.disabled = true;
+                statusText.textContent = 'در حال حذف...';
+                try {
+                    const res = await fetch('/Dashboard/DeleteProfileImage', {
+                        method: 'POST',
+                        headers: { 'RequestVerificationToken': getToken() }
+                    });
+                    const data = await res.json().catch(() => null);
+                    if (!res.ok || !data?.success) {
+                        D?.showToast?.(data?.message || 'خطا در حذف تصویر.', 'error');
+                        return;
+                    }
+                    renderPreview(null);
+                    D?.showToast?.(data.message, 'success');
+                } finally {
+                    isUploading = false;
+                    deleteBtn.disabled = false;
+                    statusText.textContent = '';
+                }
+            });
+        })();
+    </script>
+}

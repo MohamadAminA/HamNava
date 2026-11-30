@@ -298,6 +298,15 @@ public class AuthService(
                 return new OperationResult(false, "ساز انتخاب‌شده معتبر نیست.");
         }
 
+        DateOnly? birthDate = null;
+        if (!string.IsNullOrWhiteSpace(model.BirthDateJalali))
+        {
+            var jalaliHelper = new JalaliDateService();
+            if (!jalaliHelper.TryParseJalali(model.BirthDateJalali, out var parsedBirthDate))
+                return new OperationResult(false, "فرمت تاریخ تولد جلالی معتبر نیست (مثال: 1380/05/14).");
+            birthDate = parsedBirthDate;
+        }
+
         var now = DateTimeOffset.UtcNow;
         var user = new User
         {
@@ -306,6 +315,7 @@ public class AuthService(
             LastName = model.LastName.Trim(),
             Email = string.IsNullOrWhiteSpace(model.Email) ? null : model.Email.Trim(),
             Gender = model.Gender,
+            BirthDate = birthDate,
             Role = UserRole.Student,
             IsActive = true,
             ReferralCode = await GenerateUniqueReferralCodeAsync(ct),
@@ -531,5 +541,39 @@ public class AuthService(
                 return candidate;
         }
         return $"HN{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
+    }
+
+    public async Task<bool> RecordReferralLinkVisitAsync(
+        string referralCode,
+        string visitorKey,
+        string? ipAddress,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(referralCode))
+            return false;
+
+        var normalized = referralCode.Trim().ToUpperInvariant();
+        var referrer = await _db.Users.AsNoTracking()
+            .FirstOrDefaultAsync(u => u.ReferralCode == normalized && u.IsActive, ct);
+        if (referrer is null)
+            return false;
+
+        var safeKey = string.IsNullOrWhiteSpace(visitorKey) ? Guid.NewGuid().ToString("N") : visitorKey.Trim();
+        var alreadyCounted = await _db.ReferralLinkVisits.AnyAsync(
+            v => v.ReferrerUserId == referrer.Id && v.VisitorSessionKey == safeKey, ct);
+
+        if (!alreadyCounted)
+        {
+            _db.ReferralLinkVisits.Add(new ReferralLinkVisit
+            {
+                ReferrerUserId = referrer.Id,
+                VisitorSessionKey = safeKey,
+                IpAddress = ipAddress,
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+            await _db.SaveChangesAsync(ct);
+        }
+
+        return true;
     }
 }

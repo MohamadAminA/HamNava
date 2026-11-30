@@ -228,6 +228,228 @@
         featuredVideo.addEventListener('ended', stopStudentVideo);
     }
 
+    // Section 6.5 — Dynamic Pricing Section (Payment Tabs, Teacher Overrides & Enrollment Preservation)
+    const pricingRoot = document.getElementById('pricing');
+    const pricingGrid = document.getElementById('pricing-cards-grid');
+    const pricingTabBtns = Array.from(document.querySelectorAll('[data-payment-tab]'));
+    const teacherFilterEl = document.getElementById('pricing-teacher-select');
+    const upfrontTabLabelEl = document.getElementById('pricing-upfront-tab-label');
+
+    if (pricingRoot && pricingGrid) {
+        const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+        const toPersianDigits = (val) => String(val ?? '').replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]);
+        const formatToman = (num) => toPersianDigits(Math.round(Number(num) || 0).toLocaleString('en-US'));
+        const escapeHtml = (str) => String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
+        const isStudent = pricingRoot.dataset.isStudent === 'true';
+        const enrollBaseUrl = pricingRoot.dataset.enrollUrl || '/Student/Dashboard/Enroll';
+        const loginBaseUrl = pricingRoot.dataset.loginUrl || '/Account/Login';
+        let activePaymentType = Number(pricingRoot.dataset.activePaymentType || 2) === 1 ? 1 : 2;
+        let selectedTeacherId = pricingRoot.dataset.selectedTeacherId ? Number(pricingRoot.dataset.selectedTeacherId) : null;
+
+        const buildSelectHref = (planId, paymentType) => {
+            const params = new URLSearchParams();
+            params.set('planId', String(planId));
+            params.set('paymentType', String(paymentType));
+            if (selectedTeacherId && selectedTeacherId > 0) {
+                params.set('teacherId', String(selectedTeacherId));
+            }
+            const targetEnroll = `${enrollBaseUrl}?${params.toString()}`;
+            return isStudent
+                ? targetEnroll
+                : `${loginBaseUrl}?returnUrl=${encodeURIComponent(targetEnroll)}`;
+        };
+
+        const syncCardSelectLinks = () => {
+            pricingGrid.querySelectorAll('.pricing-select-btn').forEach((btn) => {
+                const planId = Number(btn.dataset.planId || 0);
+                if (planId > 0) {
+                    btn.setAttribute('href', buildSelectHref(planId, activePaymentType));
+                }
+            });
+        };
+
+        const bindSelectionPersistence = () => {
+            pricingGrid.querySelectorAll('.pricing-select-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const planId = Number(btn.dataset.planId || 0);
+                    try {
+                        sessionStorage.setItem('hamnava_selected_plan', JSON.stringify({
+                            planId,
+                            paymentType: activePaymentType,
+                            teacherId: selectedTeacherId
+                        }));
+                    } catch { /* ignore storage errors */ }
+                });
+            });
+        };
+
+        const applyPaymentMode = (paymentType, animate = true) => {
+            activePaymentType = paymentType === 1 ? 1 : 2;
+            const isUpfront = activePaymentType === 2;
+
+            pricingRoot.dataset.activePaymentType = String(activePaymentType);
+            pricingGrid.dataset.mode = isUpfront ? 'upfront' : 'monthly';
+
+            pricingTabBtns.forEach((btn) => {
+                const isThis = Number(btn.dataset.paymentTab) === activePaymentType;
+                btn.classList.toggle('pricing-tab-btn--active', isThis);
+                btn.setAttribute('aria-selected', isThis ? 'true' : 'false');
+            });
+
+            pricingGrid.querySelectorAll('.pricing-card').forEach((card) => {
+                const priceEl = card.querySelector('.pricing-current-price');
+                if (!priceEl) return;
+
+                const nextText = isUpfront
+                    ? (card.dataset.discFormatted || formatToman(card.dataset.discPrice))
+                    : (card.dataset.stdFormatted || formatToman(card.dataset.stdPrice));
+
+                if (!animate) {
+                    priceEl.textContent = nextText;
+                    return;
+                }
+
+                priceEl.classList.add('is-price-updating');
+                setTimeout(() => {
+                    priceEl.textContent = nextText;
+                    priceEl.classList.remove('is-price-updating');
+                }, 130);
+            });
+
+            syncCardSelectLinks();
+        };
+
+        pricingTabBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const nextType = Number(btn.dataset.paymentTab || 2);
+                if (nextType !== activePaymentType) {
+                    applyPaymentMode(nextType, true);
+                }
+            });
+        });
+
+        const renderPlansFromApi = (plans) => {
+            if (!plans || !plans.length) {
+                pricingGrid.innerHTML = '<div class="pricing-empty-state">در حال حاضر پلن فعالی برای نمایش وجود ندارد.</div>';
+                return;
+            }
+
+            pricingGrid.innerHTML = plans.map((plan) => {
+                const stdFormatted = formatToman(plan.standardPricePerSession);
+                const discFormatted = formatToman(plan.discountedPricePerSession);
+                const hasDiscount = Number(plan.discountPercentage) > 0
+                    && Number(plan.discountedPricePerSession) < Number(plan.standardPricePerSession);
+                const currentFormatted = activePaymentType === 2 ? discFormatted : stdFormatted;
+                const badgeText = plan.popularBadgeText || 'محبوب‌ترین انتخاب';
+                const featuresHtml = Array.isArray(plan.features) && plan.features.length
+                    ? `<ul class="pricing-features-list">${plan.features.map((f) => `
+                        <li class="pricing-feature-item">
+                            <span class="pricing-feature-check" aria-hidden="true">
+                                <svg viewBox="0 0 20 20" fill="none">
+                                    <path d="M4.5 10.5L8.2 14.2L15.5 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </span>
+                            <span>${escapeHtml(f)}</span>
+                        </li>`).join('')}</ul>`
+                    : '';
+
+                return `
+                    <article class="pricing-card ${plan.isPopular ? 'pricing-card--popular' : ''}"
+                             data-plan-id="${Number(plan.planId)}"
+                             data-duration-minutes="${Number(plan.durationMinutes)}"
+                             data-std-price="${Number(plan.standardPricePerSession)}"
+                             data-disc-price="${Number(plan.discountedPricePerSession)}"
+                             data-std-formatted="${escapeHtml(stdFormatted)}"
+                             data-disc-formatted="${escapeHtml(discFormatted)}"
+                             data-upfront-months="${Number(plan.upfrontPaymentPeriodMonths)}"
+                             data-upfront-label="${escapeHtml(plan.upfrontPeriodLabel)}"
+                             data-discount-percent="${Number(plan.discountPercentage)}">
+                        ${plan.isPopular ? `
+                            <div class="pricing-flame-aura" aria-hidden="true"></div>
+                            <div class="pricing-popular-badge">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M13.5 2.2c.4 2.7-.8 4.6-2.2 6.2-1.1 1.3-1.8 2.4-1.6 3.9.1 1 .8 1.9 1.8 2.2-.6-1-.4-2.3.5-3.2.8-.8 1.5-1.6 1.7-2.8 1.9 1.5 3.1 3.7 3.1 6.1a5.8 5.8 0 0 1-11.6 0c0-3.2 2-5.7 4.2-7.8 1.6-1.5 3.2-2.9 4.1-4.6Z" />
+                                </svg>
+                                <span>${escapeHtml(badgeText)}</span>
+                            </div>` : ''}
+                        ${hasDiscount ? `
+                            <div class="pricing-discount-badge" aria-label="${toPersianDigits(plan.discountPercentage)} درصد تخفیف">
+                                <span class="ltr-num">${toPersianDigits(plan.discountPercentage)}٪</span>
+                                <span>تخفیف</span>
+                            </div>` : ''}
+                        <div class="pricing-card-watermark" aria-hidden="true">
+                            <svg viewBox="0 0 160 120" fill="none">
+                                <ellipse cx="80" cy="64" rx="54" ry="38" stroke="currentColor" stroke-width="1.5" />
+                                <ellipse cx="80" cy="64" rx="34" ry="22" stroke="currentColor" stroke-width="1.2" />
+                                <circle cx="80" cy="64" r="10" stroke="currentColor" stroke-width="1.2" />
+                            </svg>
+                        </div>
+                        <header class="pricing-card-header">
+                            <h3 class="pricing-card-name">${escapeHtml(plan.planName)}</h3>
+                            <div class="pricing-card-meta-row">
+                                <span class="pricing-duration-chip">${toPersianDigits(plan.durationMinutes)} دقیقه هر جلسه</span>
+                                ${plan.hasTeacherOverride ? '<span class="pricing-teacher-chip">تعرفه اختصاصی استاد</span>' : ''}
+                            </div>
+                        </header>
+                        <div class="pricing-price-block">
+                            <div class="pricing-old-price-slot ${hasDiscount ? 'has-discount' : 'no-discount'}">
+                                ${hasDiscount ? `<span class="pricing-old-price ltr-num">${escapeHtml(stdFormatted)}</span>` : ''}
+                            </div>
+                            <div class="pricing-current-price ltr-num">${escapeHtml(currentFormatted)}</div>
+                            <p class="pricing-price-unit">تومان به ازای هر جلسه</p>
+                            <p class="pricing-period-note">در پرداخت ${escapeHtml(plan.upfrontPeriodLabel)}</p>
+                        </div>
+                        ${plan.description ? `<p class="pricing-card-desc">${escapeHtml(plan.description)}</p>` : ''}
+                        <div class="pricing-card-divider" aria-hidden="true"></div>
+                        ${featuresHtml}
+                        <div class="pricing-card-footer">
+                            <a href="${escapeHtml(buildSelectHref(plan.planId, activePaymentType))}"
+                               class="pricing-select-btn ${plan.isPopular ? 'pricing-select-btn--popular' : ''}"
+                               data-plan-id="${Number(plan.planId)}">
+                                <span>انتخاب این پلن</span>
+                                <span class="pricing-select-arrow" aria-hidden="true">
+                                    <svg viewBox="0 0 20 20" fill="none">
+                                        <path d="M12.5 5.5L7.5 10L12.5 14.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                </span>
+                            </a>
+                        </div>
+                    </article>`;
+            }).join('');
+
+            bindSelectionPersistence();
+        };
+
+        if (teacherFilterEl) {
+            teacherFilterEl.addEventListener('change', async () => {
+                selectedTeacherId = teacherFilterEl.value ? Number(teacherFilterEl.value) : null;
+                pricingRoot.dataset.selectedTeacherId = selectedTeacherId ? String(selectedTeacherId) : '';
+                const url = selectedTeacherId
+                    ? `/home/pricing-plans?teacherId=${selectedTeacherId}`
+                    : '/home/pricing-plans';
+                try {
+                    const res = await fetch(url);
+                    const data = await res.json().catch(() => null);
+                    if (res.ok && data?.success) {
+                        if (upfrontTabLabelEl && data.upfrontTabLabel) {
+                            upfrontTabLabelEl.textContent = data.upfrontTabLabel;
+                        }
+                        renderPlansFromApi(data.plans || []);
+                    }
+                } catch { /* retain current rendered plans on transient failure */ }
+            });
+        }
+
+        bindSelectionPersistence();
+        syncCardSelectLinks();
+    }
+
     // Section 7 — Blog Carousel
     initTrackCarousel({
         viewportSelector: '#blog-viewport',
@@ -238,11 +460,11 @@
         activeDotClass: 'blog-dot--active'
     });
 
-    // Section 9 — Quick Contact Form (client-side validation & reCAPTCHA check; ready for backend hookup)
+    // Section 9 — Quick Contact Form (submits to backend /home/contact)
     const contactForm = document.getElementById('contact-quick-form');
     const contactStatus = document.getElementById('contact-form-status');
     if (contactForm && contactStatus) {
-        contactForm.addEventListener('submit', (event) => {
+        contactForm.addEventListener('submit', async (event) => {
             event.preventDefault();
             const nameVal = document.getElementById('contact-name')?.value.trim() || '';
             const phoneVal = document.getElementById('contact-phone')?.value.trim() || '';
@@ -258,10 +480,23 @@
                 return;
             }
 
-            contactStatus.textContent = 'پیام شما آماده ارسال است (پس از اتصال به سرور ثبت می‌شود).';
-            contactForm.reset();
-            if (typeof window.grecaptcha !== 'undefined') {
-                window.grecaptcha.reset();
+            contactStatus.textContent = 'در حال ارسال پیام...';
+            try {
+                const res = await fetch('/home/contact', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: nameVal, phone: phoneVal, message: msgVal })
+                });
+                const data = await res.json().catch(() => null);
+                if (res.ok && data?.success) {
+                    contactStatus.textContent = data.message || 'پیام شما با موفقیت ثبت شد.';
+                    contactForm.reset();
+                    if (typeof window.grecaptcha !== 'undefined') window.grecaptcha.reset();
+                } else {
+                    contactStatus.textContent = data?.message || 'خطا در ارسال پیام. لطفاً دوباره تلاش کنید.';
+                }
+            } catch {
+                contactStatus.textContent = 'خطا در ارتباط با سرور.';
             }
         });
     }
@@ -274,6 +509,8 @@
         '.teacher-card',
         '.student-showcase-grid',
         '.student-thumb-card',
+        '.free-trial-card',
+        '.pricing-card',
         '.blog-card',
         '.contact-info-card',
         '.contact-map-wrapper',

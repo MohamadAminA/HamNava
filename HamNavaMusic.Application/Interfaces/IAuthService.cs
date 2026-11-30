@@ -1,4 +1,4 @@
-﻿using HamNavaMusic.Domain.Entities;
+using HamNavaMusic.Domain.Entities;
 using HamNavaMusic.Application.ViewModels;
 
 namespace HamNavaMusic.Application.Interfaces;
@@ -48,4 +48,5 @@ public interface IAuthService
     Task<OperationResult> SaveStudentClassTimeAsync(int studentId, int? classTimeId, bool skip, CancellationToken ct = default);
     string CreateRegistrationToken(string normalizedPhone);
     bool ValidateRegistrationToken(string token, out string normalizedPhone);
+    Task<bool> RecordReferralLinkVisitAsync(string referralCode, string visitorKey, string? ipAddress, CancellationToken ct = default);
 }

@@ -10,19 +10,16 @@
 
 <div class="hn-page-head">
     <div>
-        <div class="hn-breadcrumbs"><span>هم‌نوا</span><span>/</span><span>تقویم جلالی</span></div>
-        <h1 class="hn-page-title">تقویم جلالی کلاس‌ها و زمان‌بندی</h1>
-        <p class="hn-page-subtitle">
-            @(canManage
-                ? "نمایش روزانه، هفتگی، ماهانه و فهرست کلاس‌ها — برای جابه‌جایی سریع، کارت جلسه را به روز دیگر بکشید و رها کنید (Drag & Drop)."
-                : "مشاهده برنامه کلاسی شما در تقویم جلالی به همراه جزئیات جلسات")
-        </p>
+        <div class="hn-breadcrumbs">
+            <span>هم‌نوا</span><span>/</span><span>فهرست کلاس ها</span>
+        </div>
+        <h1 class="hn-page-title">تقویم هفتگی اساتید و زمان‌بندی هنرجویان</h1>
     </div>
 
     @if (canManage)
     {
         <div class="hn-actions-row">
-            <button type="button" class="hn-btn hn-btn-primary" id="cal-create-open-btn">+ ایجاد کلاس خالی</button>
+            <button type="button" class="hn-btn hn-btn-primary" id="cal-create-open-btn">+ تعریف بازه حضور هفتگی</button>
         </div>
     }
 </div>
@@ -30,28 +27,21 @@
 <section class="hn-card">
     <div class="hn-cal-toolbar">
         <div class="hn-actions-row">
-            <button type="button" class="hn-btn hn-btn-outline hn-btn-sm" id="cal-prev-btn">◀ قبلی</button>
-            <button type="button" class="hn-btn hn-btn-warm hn-btn-sm" id="cal-today-btn">امروز</button>
-            <button type="button" class="hn-btn hn-btn-outline hn-btn-sm" id="cal-next-btn">بعدی ▶</button>
-            <strong id="cal-period-title" style="margin-right:8px; color:var(--hn-espresso);">در حال بارگذاری...</strong>
+            <strong id="cal-period-title" style="color:var(--hn-espresso);">برنامه هفتگی آموزشگاه</strong>
+            <select id="cal-day-selector" class="hn-select" style="width:150px; min-height:36px; display:none;" aria-label="انتخاب روز هفته">
+                <option value="6">شنبه</option>
+                <option value="0">یکشنبه</option>
+                <option value="1">دوشنبه</option>
+                <option value="2">سه‌شنبه</option>
+                <option value="3">چهارشنبه</option>
+                <option value="4">پنج‌شنبه</option>
+            </select>
         </div>
 
         <div class="hn-actions-row">
-            <div style="display:flex; align-items:center; gap:6px;">
-                <input type="text"
-                       id="cal-jump-date"
-                       class="hn-input hn-ltr"
-                       style="width:130px; min-height:36px;"
-                       value="@Model.SelectedJalaliDate"
-                       placeholder="1405/09/08"
-                       aria-label="پرش به تاریخ جلالی" />
-                <button type="button" class="hn-btn hn-btn-outline hn-btn-sm" id="cal-jump-btn">برو</button>
-            </div>
-
             <div class="hn-segmented" role="tablist" aria-label="حالت نمایش تقویم">
-                <button type="button" data-cal-view="day" class="@(Model.InitialView == "day" ? "is-active" : "")">روز</button>
-                <button type="button" data-cal-view="week" class="@(Model.InitialView == "week" ? "is-active" : "")">هفته</button>
-                <button type="button" data-cal-view="month" class="@(Model.InitialView == "month" ? "is-active" : "")">ماه</button>
+                <button type="button" data-cal-view="day" class="@(Model.InitialView == "day" ? "is-active" : "")">تک‌روز</button>
+                <button type="button" data-cal-view="week" class="@(Model.InitialView is not "day" and not "list" ? "is-active" : "")">هفته</button>
                 <button type="button" data-cal-view="list" class="@(Model.InitialView == "list" ? "is-active" : "")">فهرست</button>
             </div>
         </div>
@@ -114,17 +104,13 @@
 
     <!-- Legend -->
     <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; font-size:0.75rem;">
-        <span class="hn-badge hn-badge--pending">در انتظار ثبت</span>
+        <span class="hn-badge hn-badge--open">بازه حضور استاد (ظرفیت آزاد)</span>
+        <span class="hn-badge hn-badge--pending">کلاس رزروشده (در انتظار ثبت)</span>
         <span class="hn-badge hn-badge--present">حاضر</span>
         <span class="hn-badge hn-badge--auth-abs">غیبت موجه</span>
         <span class="hn-badge hn-badge--unauth-abs">غیبت غیرموجه</span>
         <span class="hn-badge hn-badge--holiday">تعطیلی کلاس</span>
         <span class="hn-badge hn-badge--cancelled">لغو جلسه</span>
-        @if (canManage)
-        {
-            <span class="hn-badge hn-badge--open">کلاس خالی</span>
-        }
-        <span class="hn-badge hn-badge--makeup">جلسه جبرانی</span>
     </div>
 
     <div id="cal-canvas"

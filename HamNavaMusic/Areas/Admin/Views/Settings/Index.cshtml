@@ -1,80 +1,868 @@
-@model HamNavaMusic.Domain.Entities.AcademySetting
+@model HamNavaMusic.Application.ViewModels.AdminSettingsPageViewModel
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
 @{
     Layout = "_DashboardLayout";
     ViewData["Title"] = "تنظیمات سیستم";
     ViewData["SectionTitle"] = "تنظیمات آموزشگاه";
     ViewData["ActiveMenu"] = "settings";
+    var isPricingTab = string.Equals(Model.ActiveTab, "pricing", StringComparison.OrdinalIgnoreCase);
+    var isPoliciesTab = string.Equals(Model.ActiveTab, "policies", StringComparison.OrdinalIgnoreCase);
+    var isGeneralTab = !isPricingTab && !isPoliciesTab;
 }
 
 <div class="hn-page-head">
     <div>
         <div class="hn-breadcrumbs"><span>مدیریت</span><span>/</span><span>تنظیمات سیستم</span></div>
-        <h1 class="hn-page-title">پیکربندی قوانین آموزشی و مالی هم‌نوا</h1>
-        <p class="hn-page-subtitle">تمامی سهمیه‌های غیبت، مهلت اعلام غیبت و درصد سهم مالی از این بخش خوانده می‌شوند.</p>
+        <h1 class="hn-page-title">پیکربندی قوانین آموزشی، پلن‌ها و قیمت‌گذاری هم‌نوا</h1>
+        <p class="hn-page-subtitle">مدیریت قوانین عمومی سیستم، پلن‌های پویا، تعرفه‌های هر جلسه، تخفیف پرداخت یکجا و قیمت‌گذاری اختصاصی اساتید.</p>
+    </div>
+
+    <div class="hn-segmented" role="tablist" aria-label="بخش‌های تنظیمات سیستم">
+        <button type="button"
+                id="tab-btn-general"
+                role="tab"
+                aria-selected="@(isGeneralTab ? "true" : "false")"
+                class="@(isGeneralTab ? "is-active" : null)"
+                data-settings-tab="general">
+            تنظیمات عمومی سیستم
+        </button>
+        <button type="button"
+                id="tab-btn-pricing"
+                role="tab"
+                aria-selected="@(isPricingTab ? "true" : "false")"
+                class="@(isPricingTab ? "is-active" : null)"
+                data-settings-tab="pricing">
+            پلن‌ها و قیمت‌گذاری
+        </button>
+        <button type="button"
+                id="tab-btn-policies"
+                role="tab"
+                aria-selected="@(isPoliciesTab ? "true" : "false")"
+                class="@(isPoliciesTab ? "is-active" : null)"
+                data-settings-tab="policies">
+            قوانین تولد، تخفیف اساتید، پیامک و برداشت
+        </button>
     </div>
 </div>
 
-<section class="hn-card" style="max-width:860px;">
-    <div class="hn-card-head"><h2 class="hn-card-title">پارامترهای مرکزی سیستم</h2></div>
-    <form asp-action="Settings" method="post">
-        @Html.AntiForgeryToken()
-        <input type="hidden" asp-for="Id" />
+<!-- Tab 1: General Settings -->
+<div id="tab-panel-general" style="display:@(isGeneralTab ? "block" : "none");">
+    <section class="hn-card" style="max-width:920px;">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">پارامترهای مرکزی سیستم</h2>
+            <button type="button" class="hn-btn hn-btn-outline hn-btn-sm" onclick="document.getElementById('tab-btn-pricing')?.click()">
+                مدیریت پلن‌ها و تعرفه هر جلسه ←
+            </button>
+        </div>
+        <form asp-action="Index" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Settings.Id" />
 
-        <div class="hn-form-grid">
-            <div class="hn-field">
-                <label class="hn-label" asp-for="AbsenceNoticeDeadlineHours">حداقل مهلت اعلام غیبت موجه (ساعت پیش از کلاس)</label>
-                <input asp-for="AbsenceNoticeDeadlineHours" type="number" class="hn-input hn-ltr" min="0" required />
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.AbsenceNoticeDeadlineHours">حداقل مهلت اعلام غیبت موجه (ساعت پیش از کلاس)</label>
+                    <input asp-for="Settings.AbsenceNoticeDeadlineHours" type="number" class="hn-input hn-ltr" min="0" required />
+                </div>
+
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.DefaultAuthorizedAbsenceQuota">سهمیه پیش‌فرض غیبت موجه در هر دوره</label>
+                    <input asp-for="Settings.DefaultAuthorizedAbsenceQuota" type="number" class="hn-input hn-ltr" min="0" required />
+                </div>
+
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.DefaultRescheduleQuota">سهمیه پیش‌فرض جابه‌جایی جلسه</label>
+                    <input asp-for="Settings.DefaultRescheduleQuota" type="number" class="hn-input hn-ltr" min="0" required />
+                </div>
+
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.DefaultSessionDurationMinutes">مدت پیش‌فرض پشتیبان جلسه (دقیقه)</label>
+                    <input asp-for="Settings.DefaultSessionDurationMinutes" type="number" class="hn-input hn-ltr" min="15" max="180" required />
+                </div>
+
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.DefaultSessionFee">شهریه پشتیبان هر جلسه (تومان)</label>
+                    <input asp-for="Settings.DefaultSessionFee" type="number" class="hn-input hn-ltr" min="0" step="1000" required />
+                    <span style="font-size:0.74rem; color:var(--hn-text-muted);">تعرفه اصلی و مدت کلاس هر پلن از تب «پلن‌ها و قیمت‌گذاری» خوانده می‌شود.</span>
+                </div>
+
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.TeacherSharePercent">درصد سهم استاد</label>
+                    <input asp-for="Settings.TeacherSharePercent" type="number" class="hn-input hn-ltr" min="0" max="100" step="0.5" required />
+                </div>
+
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.AcademySharePercent">درصد سهم آموزشگاه (مجموع با استاد = ۱۰۰)</label>
+                    <input asp-for="Settings.AcademySharePercent" type="number" class="hn-input hn-ltr" min="0" max="100" step="0.5" required />
+                </div>
+
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.ReferrerShareType">نحوه محاسبه سهم معرف</label>
+                    <select asp-for="Settings.ReferrerShareType" class="hn-input" id="referrerShareTypeSelect">
+                        <option value="1">درصد از شهریه (از سهم آموزشگاه)</option>
+                        <option value="2">مبلغ ثابت (تومان)</option>
+                    </select>
+                </div>
+
+                <div class="hn-field" id="referrerPercentField">
+                    <label class="hn-label" asp-for="Settings.ReferrerSharePercent">درصد سهم معرف (از سهم آموزشگاه)</label>
+                    <input asp-for="Settings.ReferrerSharePercent" type="number" class="hn-input hn-ltr" min="0" max="100" step="0.5" required />
+                </div>
+
+                <div class="hn-field" id="referrerFixedField">
+                    <label class="hn-label" asp-for="Settings.ReferrerShareFixedAmount">مبلغ ثابت سهم معرف (تومان)</label>
+                    <input asp-for="Settings.ReferrerShareFixedAmount" type="number" class="hn-input hn-ltr" min="0" step="1000" required />
+                </div>
             </div>
 
-            <div class="hn-field">
-                <label class="hn-label" asp-for="DefaultAuthorizedAbsenceQuota">سهمیه پیش‌فرض غیبت موجه در هر دوره</label>
-                <input asp-for="DefaultAuthorizedAbsenceQuota" type="number" class="hn-input hn-ltr" min="0" required />
+            <div style="display:flex; flex-direction:column; gap:10px; margin-top:18px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.88rem;">
+                    <input asp-for="Settings.ChargeTeacherOnUnauthorizedAbsence" type="checkbox" />
+                    <span>محاسبه سهم استاد و کسر جلسه در وضعیت «غیبت غیرموجه»</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.88rem;">
+                    <input asp-for="Settings.PayTeacherOnAuthorizedAbsence" type="checkbox" />
+                    <span>پرداخت سهم استاد در وضعیت «غیبت موجه» (به صورت پیش‌فرض غیرفعال)</span>
+                </label>
             </div>
 
-            <div class="hn-field">
-                <label class="hn-label" asp-for="DefaultRescheduleQuota">سهمیه پیش‌فرض جابه‌جایی جلسه</label>
-                <input asp-for="DefaultRescheduleQuota" type="number" class="hn-input hn-ltr" min="0" required />
+            <div style="margin-top:20px;">
+                <button type="submit" class="hn-btn hn-btn-primary">ذخیره تنظیمات سیستم</button>
             </div>
+        </form>
+    </section>
 
-            <div class="hn-field">
-                <label class="hn-label" asp-for="DefaultSessionDurationMinutes">مدت پیش‌فرض جلسه (دقیقه)</label>
-                <input asp-for="DefaultSessionDurationMinutes" type="number" class="hn-input hn-ltr" min="15" max="180" required />
-            </div>
-
-            <div class="hn-field">
-                <label class="hn-label" asp-for="DefaultSessionFee">شهریه پیش‌فرض هر جلسه (تومان)</label>
-                <input asp-for="DefaultSessionFee" type="number" class="hn-input hn-ltr" min="0" step="1000" required />
-            </div>
-
-            <div class="hn-field">
-                <label class="hn-label" asp-for="TeacherSharePercent">درصد سهم استاد</label>
-                <input asp-for="TeacherSharePercent" type="number" class="hn-input hn-ltr" min="0" max="100" step="0.5" required />
-            </div>
-
-            <div class="hn-field">
-                <label class="hn-label" asp-for="AcademySharePercent">درصد سهم آموزشگاه (مجموع با استاد = ۱۰۰)</label>
-                <input asp-for="AcademySharePercent" type="number" class="hn-input hn-ltr" min="0" max="100" step="0.5" required />
-            </div>
-
-            <div class="hn-field">
-                <label class="hn-label" asp-for="ReferrerSharePercent">درصد سهم معرف (از سهم آموزشگاه)</label>
-                <input asp-for="ReferrerSharePercent" type="number" class="hn-input hn-ltr" min="0" max="100" step="0.5" required />
+    <!-- Per-user custom fixed referral amount override -->
+    <section class="hn-card" style="margin-top:18px;">
+        <div class="hn-card-head">
+            <div>
+                <h2 class="hn-card-title">تنظیم مبلغ ثابت اختصاصی کد معرف برای کاربران</h2>
+                <p style="font-size:0.80rem; color:var(--hn-text-muted); margin-top:4px;">
+                    در حالت عادی، پس از اولین حضور هنرجوی معرفی‌شده، مبلغ پیش‌فرض سیستم برای معرف محاسبه می‌شود. در این بخش می‌توانید برای یک کاربر خاص مبلغ ثابت اختصاصی تعیین کنید.
+                </p>
             </div>
         </div>
 
-        <div style="display:flex; flex-direction:column; gap:10px; margin-top:18px;">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.88rem;">
-                <input asp-for="ChargeTeacherOnUnauthorizedAbsence" type="checkbox" />
-                <span>محاسبه سهم استاد و کسر جلسه در وضعیت «غیبت غیرموجه»</span>
-            </label>
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.88rem;">
-                <input asp-for="PayTeacherOnAuthorizedAbsence" type="checkbox" />
-                <span>پرداخت سهم استاد در وضعیت «غیبت موجه» (به صورت پیش‌فرض غیرفعال)</span>
-            </label>
+        <form asp-action="SaveUserReferrerAmount" method="post" class="hn-form-grid" style="align-items:end;">
+            @Html.AntiForgeryToken()
+            <div class="hn-field">
+                <label class="hn-label">انتخاب کاربر (معرف)</label>
+                <select name="targetUserId" class="hn-select" required>
+                    @foreach (var u in Model.ReferrerUsers)
+                    {
+                        <option value="@u.Id">@u.FullName — کد معرف: @u.ReferralCode</option>
+                    }
+                </select>
+            </div>
+            <div class="hn-field">
+                <label class="hn-label">مبلغ ثابت اختصاصی (تومان — خالی = پیش‌فرض سیستم)</label>
+                <input type="number" name="fixedAmount" class="hn-input hn-ltr" min="0" step="1000" placeholder="مثلاً 300000" />
+            </div>
+            <div class="hn-field">
+                <button type="submit" class="hn-btn hn-btn-primary">ثبت مبلغ اختصاصی معرف</button>
+            </div>
+        </form>
+
+        @{
+            var customReferrers = Model.ReferrerUsers.Where(u => u.CustomReferrerFixedAmount.HasValue).ToList();
+        }
+        @if (customReferrers.Any())
+        {
+            <div class="hn-table-wrap" style="margin-top:16px;">
+                <table class="hn-table">
+                    <thead>
+                        <tr>
+                            <th>نام کاربر</th>
+                            <th>کد معرف</th>
+                            <th>مبلغ ثابت اختصاصی</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var u in customReferrers)
+                        {
+                            <tr>
+                                <td><strong>@u.FullName</strong></td>
+                                <td class="hn-ltr">@u.ReferralCode</td>
+                                <td class="hn-ltr">@PersianTextHelper.ToPersianDigits(u.CustomReferrerFixedAmount!.Value.ToString("N0")) تومان</td>
+                                <td>
+                                    <form asp-action="SaveUserReferrerAmount" method="post" style="display:inline;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="targetUserId" value="@u.Id" />
+                                        <input type="hidden" name="fixedAmount" value="" />
+                                        <button type="submit" class="hn-btn hn-btn-danger hn-btn-sm">بازگشت به پیش‌فرض</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+<!-- Tab 2: Pricing & Plans Management -->
+<div id="tab-panel-pricing" style="display:@(isPricingTab ? "block" : "none");">
+    <!-- Level 1: System Default Plans -->
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <div>
+                <h2 class="hn-card-title">سطح ۱: مدیریت پلن‌های ثبت‌نام و تعرفه‌های پیش‌فرض سیستم</h2>
+                <p style="font-size:0.80rem; color:var(--hn-text-muted); margin-top:4px;">
+                    تمامی قیمت‌ها به ازای <strong>هر جلسه</strong> است (نه شهریه ثابت ماهانه). تعداد پلن‌ها کاملاً نامحدود است و تغییرات بر ثبت‌نام‌های قبلی اثر نمی‌گذارد.
+                </p>
+            </div>
+            <button type="button" id="btn-new-plan" class="hn-btn hn-btn-primary hn-btn-sm">+ افزودن پلن جدید</button>
         </div>
 
-        <div style="margin-top:20px;">
-            <button type="submit" class="hn-btn hn-btn-primary">ذخیره تنظیمات سیستم</button>
+        <form id="plan-editor-form" style="padding:16px; border-radius:12px; background:var(--hn-surface-muted); border:1px solid var(--hn-border); margin-bottom:18px; display:none;">
+            <input type="hidden" id="plan-id" value="" />
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <strong id="plan-form-title" style="color:var(--hn-espresso);">تعریف پلن جدید</strong>
+                <button type="button" id="plan-form-cancel" class="hn-btn hn-btn-outline hn-btn-sm">بستن فرم</button>
+            </div>
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label">نام پلن</label>
+                    <input type="text" id="plan-name" class="hn-input" maxlength="120" placeholder="مثلاً: جلسه ۳۰ دقیقه‌ای" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">مدت هر جلسه (دقیقه)</label>
+                    <input type="number" id="plan-duration" class="hn-input hn-ltr" min="5" max="300" value="30" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">قیمت عادی هر جلسه (تومان)</label>
+                    <input type="number" id="plan-standard-price" class="hn-input hn-ltr" min="0" step="1" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">قیمت تخفیف‌خورده پرداخت یکجا (تومان / هر جلسه)</label>
+                    <input type="number" id="plan-discounted-price" class="hn-input hn-ltr" min="0" step="1" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">دوره پرداخت یکجا (ماه)</label>
+                    <input type="number" id="plan-upfront-months" class="hn-input hn-ltr" min="1" max="36" value="3" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">ترتیب نمایش</label>
+                    <input type="number" id="plan-order" class="hn-input hn-ltr" min="0" value="1" required />
+                </div>
+                <div class="hn-field" style="grid-column:1/-1;">
+                    <label class="hn-label">توضیح کوتاه زیر عنوان پلن (نمایش در صفحه اصلی)</label>
+                    <input type="text" id="plan-description" class="hn-input" maxlength="400" placeholder="مثلاً: شروع اصولی و منظم برای یادگیری مستمر در طول هفته" />
+                </div>
+                <div class="hn-field" style="grid-column:1/-1;">
+                    <label class="hn-label">موارد تیک‌خورده پلن (هر مورد در یک خط جدید)</label>
+                    <textarea id="plan-features" class="hn-input" rows="3" maxlength="1500" placeholder="مدت زمان هر جلسه: ۳۰ دقیقه&#10;قابل انتخاب برای ۱ تا ۳ ماه&#10;امکان انتخاب استاد دلخواه"></textarea>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">عنوان نشان پلن محبوب (اختیاری)</label>
+                    <input type="text" id="plan-popular-badge" class="hn-input" maxlength="60" placeholder="پیش‌فرض: محبوب‌ترین انتخاب" />
+                </div>
+                <div class="hn-field" style="justify-content:flex-end;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.86rem; margin-top:22px;">
+                        <input type="checkbox" id="plan-popular" />
+                        <span>نمایش به‌عنوان پلن محبوب / پیشنهادی (درخشش ویژه)</span>
+                    </label>
+                </div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:14px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.86rem;">
+                    <input type="checkbox" id="plan-active" checked />
+                    <span>پلن فعال و قابل انتخاب در ثبت‌نام‌های جدید باشد</span>
+                </label>
+                <button type="submit" class="hn-btn hn-btn-primary">ذخیره پلن</button>
+            </div>
+        </form>
+
+        @if (!Model.Plans.Any())
+        {
+            <div class="hn-empty">هنوز هیچ پلنی تعریف نشده است.</div>
+        }
+        else
+        {
+            <div class="hn-table-wrap">
+                <table class="hn-table">
+                    <thead>
+                        <tr>
+                            <th>ترتیب</th>
+                            <th>نام پلن</th>
+                            <th>مدت جلسه</th>
+                            <th>قیمت عادی هر جلسه</th>
+                            <th>قیمت یکجا هر جلسه</th>
+                            <th>دوره پرداخت یکجا</th>
+                            <th>ثبت‌نام‌ها</th>
+                            <th>وضعیت</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.Plans)
+                        {
+                            <tr>
+                                <td>@PersianTextHelper.ToPersianDigits(p.DisplayOrder)</td>
+                                <td><strong>@p.Name</strong>
+                                    @if (p.IsPopular)
+                                    {
+                                        <span class="hn-badge hn-badge--auth-abs" style="margin-right:6px;">@(string.IsNullOrWhiteSpace(p.PopularBadgeText) ? "محبوب‌ترین انتخاب" : p.PopularBadgeText)</span>
+                                    }
+                                </td>
+                                <td>@PersianTextHelper.ToPersianDigits(p.DurationMinutes) دقیقه</td>
+                                <td class="hn-ltr" style="font-weight:600;">@PersianTextHelper.ToPersianDigits(p.StandardPricePerSession.ToString("N0")) تومان</td>
+                                <td class="hn-ltr" style="font-weight:700; color:#1F5758;">@PersianTextHelper.ToPersianDigits(p.DiscountedPricePerSession.ToString("N0")) تومان</td>
+                                <td>@PersianTextHelper.ToPersianDigits(p.UpfrontPaymentPeriodMonths) ماه</td>
+                                <td>@PersianTextHelper.ToPersianDigits(p.UsageCount)</td>
+                                <td>
+                                    <span class="hn-badge @(p.IsActive ? "hn-badge--present" : "hn-badge--cancelled")">
+                                        @(p.IsActive ? "فعال" : "غیرفعال")
+                                    </span>
+                                </td>
+                                <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                                    <button type="button"
+                                            class="hn-btn hn-btn-outline hn-btn-sm js-edit-plan"
+                                            data-id="@p.Id"
+                                            data-name="@p.Name"
+                                            data-duration="@p.DurationMinutes"
+                                            data-std="@((long)p.StandardPricePerSession)"
+                                            data-disc="@((long)p.DiscountedPricePerSession)"
+                                            data-months="@p.UpfrontPaymentPeriodMonths"
+                                            data-order="@p.DisplayOrder"
+                                            data-active="@(p.IsActive ? "true" : "false")"
+                                            data-description="@(p.Description ?? "")"
+                                            data-features="@(p.FeaturesText ?? "")"
+                                            data-popular="@(p.IsPopular ? "true" : "false")"
+                                            data-badge="@(p.PopularBadgeText ?? "")">
+                                        ویرایش
+                                    </button>
+                                    <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-toggle-plan" data-id="@p.Id">
+                                        @(p.IsActive ? "غیرفعال‌سازی" : "فعال‌سازی")
+                                    </button>
+                                    <button type="button"
+                                            class="hn-btn hn-btn-danger hn-btn-sm js-delete-plan"
+                                            data-id="@p.Id"
+                                            data-name="@p.Name"
+                                            data-usage="@p.UsageCount">
+                                        حذف
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <!-- Level 2: Teacher-Specific Pricing Overrides -->
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <div>
+                <h2 class="hn-card-title">سطح ۲: تعرفه اختصاصی اساتید (اولویت: تعرفه استاد &gt; پیش‌فرض سیستم)</h2>
+                <p style="font-size:0.80rem; color:var(--hn-text-muted); margin-top:4px;">
+                    هر فیلدی که خالی بماند، به‌صورت خودکار از پیش‌فرض سیستم برای همان پلن استفاده می‌کند.
+                </p>
+            </div>
         </div>
-    </form>
-</section>
+
+        <form id="teacher-pricing-form" style="padding:16px; border-radius:12px; background:var(--hn-surface-muted); border:1px solid var(--hn-border); margin-bottom:18px;">
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label">استاد</label>
+                    <select id="tp-teacher-id" class="hn-select" required>
+                        @foreach (var t in Model.Teachers)
+                        {
+                            <option value="@t.Id" selected="@(Model.SelectedTeacherId == t.Id ? "selected" : null)">@t.FullName</option>
+                        }
+                    </select>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">پلن ثبت‌نام</label>
+                    <select id="tp-plan-id" class="hn-select" required>
+                        @foreach (var p in Model.Plans)
+                        {
+                            <option value="@p.Id"
+                                    data-duration="@p.DurationMinutes"
+                                    data-std="@((long)p.StandardPricePerSession)"
+                                    data-disc="@((long)p.DiscountedPricePerSession)"
+                                    data-months="@p.UpfrontPaymentPeriodMonths">
+                                @p.Name (@PersianTextHelper.ToPersianDigits(p.DurationMinutes) دقیقه)
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">مدت اختصاصی جلسه (دقیقه — اختیاری)</label>
+                    <input type="number" id="tp-duration" class="hn-input hn-ltr" min="5" max="300" placeholder="پیش‌فرض سیستم" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">قیمت عادی اختصاصی هر جلسه (تومان — اختیاری)</label>
+                    <input type="number" id="tp-std-price" class="hn-input hn-ltr" min="0" step="1" placeholder="پیش‌فرض سیستم" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">قیمت یکجا اختصاصی هر جلسه (تومان — اختیاری)</label>
+                    <input type="number" id="tp-disc-price" class="hn-input hn-ltr" min="0" step="1" placeholder="پیش‌فرض سیستم" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">دوره پرداخت یکجای اختصاصی (ماه — اختیاری)</label>
+                    <input type="number" id="tp-months" class="hn-input hn-ltr" min="1" max="36" placeholder="پیش‌فرض سیستم" />
+                </div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:14px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.86rem;">
+                    <input type="checkbox" id="tp-active" checked />
+                    <span>تعرفه اختصاصی فعال باشد</span>
+                </label>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" id="tp-reset-btn" class="hn-btn hn-btn-outline hn-btn-sm">پاک کردن فرم</button>
+                    <button type="submit" class="hn-btn hn-btn-warm">ذخیره تعرفه اختصاصی استاد</button>
+                </div>
+            </div>
+        </form>
+
+        @if (!Model.TeacherOverrides.Any())
+        {
+            <div class="hn-empty">هنوز تعرفه اختصاصی برای هیچ استادی تعریف نشده است؛ تمامی اساتید از تعرفه پیش‌فرض سیستم استفاده می‌کنند.</div>
+        }
+        else
+        {
+            <div class="hn-table-wrap">
+                <table class="hn-table">
+                    <thead>
+                        <tr>
+                            <th>استاد</th>
+                            <th>پلن</th>
+                            <th>مدت مؤثر</th>
+                            <th>قیمت عادی مؤثر</th>
+                            <th>قیمت یکجا مؤثر</th>
+                            <th>دوره یکجا</th>
+                            <th>وضعیت</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ov in Model.TeacherOverrides)
+                        {
+                            <tr>
+                                <td><strong>@ov.TeacherName</strong></td>
+                                <td>@ov.PlanName</td>
+                                <td>
+                                    @PersianTextHelper.ToPersianDigits(ov.EffectiveDurationMinutes) دقیقه
+                                    @if (ov.CustomDurationMinutes.HasValue)
+                                    {
+                                        <span class="hn-badge hn-badge--auth-abs">اختصاصی</span>
+                                    }
+                                </td>
+                                <td class="hn-ltr">
+                                    <strong>@PersianTextHelper.ToPersianDigits(ov.EffectiveStandardPricePerSession.ToString("N0"))</strong> تومان
+                                    @if (!ov.CustomStandardPricePerSession.HasValue)
+                                    {
+                                        <span style="font-size:0.72rem; color:var(--hn-text-muted);">(پیش‌فرض)</span>
+                                    }
+                                </td>
+                                <td class="hn-ltr" style="color:#1F5758;">
+                                    <strong>@PersianTextHelper.ToPersianDigits(ov.EffectiveDiscountedPricePerSession.ToString("N0"))</strong> تومان
+                                    @if (!ov.CustomDiscountedPricePerSession.HasValue)
+                                    {
+                                        <span style="font-size:0.72rem; color:var(--hn-text-muted);">(پیش‌فرض)</span>
+                                    }
+                                </td>
+                                <td>@PersianTextHelper.ToPersianDigits(ov.EffectiveUpfrontPaymentPeriodMonths) ماه</td>
+                                <td>
+                                    <span class="hn-badge @(ov.IsActive ? "hn-badge--present" : "hn-badge--cancelled")">
+                                        @(ov.IsActive ? "فعال" : "غیرفعال")
+                                    </span>
+                                </td>
+                                <td style="display:flex; gap:6px;">
+                                    <button type="button"
+                                            class="hn-btn hn-btn-outline hn-btn-sm js-edit-tp"
+                                            data-teacher="@ov.TeacherId"
+                                            data-plan="@ov.EnrollmentPlanId"
+                                            data-duration="@(ov.CustomDurationMinutes?.ToString() ?? "")"
+                                            data-std="@(ov.CustomStandardPricePerSession.HasValue ? ((long)ov.CustomStandardPricePerSession.Value).ToString() : "")"
+                                            data-disc="@(ov.CustomDiscountedPricePerSession.HasValue ? ((long)ov.CustomDiscountedPricePerSession.Value).ToString() : "")"
+                                            data-months="@(ov.CustomUpfrontPaymentPeriodMonths?.ToString() ?? "")"
+                                            data-active="@(ov.IsActive ? "true" : "false")">
+                                        ویرایش
+                                    </button>
+                                    <button type="button"
+                                            class="hn-btn hn-btn-danger hn-btn-sm js-delete-tp"
+                                            data-teacher="@ov.TeacherId"
+                                            data-plan="@ov.EnrollmentPlanId">
+                                        بازگشت به پیش‌فرض
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+<!-- Tab 3: Policies (Birthday, Teacher Discounts, SMS, Withdrawals) -->
+<div id="tab-panel-policies" style="display:@(isPoliciesTab ? "block" : "none");">
+    <section class="hn-card" style="max-width:960px;">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">قوانین تخفیف تولد، کدهای اساتید، پیامک و برداشت وجه</h2>
+        </div>
+        <form asp-action="SavePolicies" method="post">
+            @Html.AntiForgeryToken()
+
+            <h3 style="font-size:0.95rem; margin-bottom:10px; color:var(--hn-teal-deep);">۱. کمپین خودکار تخفیف تولد</h3>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input asp-for="Settings.BirthdayDiscountEnabled" type="checkbox" />
+                    <span>کمپین تخفیف تولد فعال باشد</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input asp-for="Settings.BirthdayDiscountActiveStudentsOnly" type="checkbox" />
+                    <span>فقط برای هنرجویان دارای ثبت‌نام فعال صادر شود</span>
+                </label>
+            </div>
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.BirthdayDiscountType">نوع تخفیف تولد</label>
+                    <select asp-for="Settings.BirthdayDiscountType" class="hn-select">
+                        <option value="1">درصدی (٪)</option>
+                        <option value="2">مبلغ ثابت (تومان)</option>
+                    </select>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.BirthdayDiscountValue">مقدار تخفیف تولد</label>
+                    <input asp-for="Settings.BirthdayDiscountValue" type="number" class="hn-input hn-ltr" min="0" step="0.5" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.BirthdayDiscountMaxAmount">سقف مبلغ تخفیف تولد (تومان)</label>
+                    <input asp-for="Settings.BirthdayDiscountMaxAmount" type="number" class="hn-input hn-ltr" min="0" step="1000" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.BirthdayDiscountMinPurchaseAmount">حداقل خرید (تومان)</label>
+                    <input asp-for="Settings.BirthdayDiscountMinPurchaseAmount" type="number" class="hn-input hn-ltr" min="0" step="1000" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.BirthdayDiscountValidDaysBefore">اعتبار از چند روز قبل از تولد</label>
+                    <input asp-for="Settings.BirthdayDiscountValidDaysBefore" type="number" class="hn-input hn-ltr" min="0" max="60" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.BirthdayDiscountValidDaysAfter">اعتبار تا چند روز بعد از تولد</label>
+                    <input asp-for="Settings.BirthdayDiscountValidDaysAfter" type="number" class="hn-input hn-ltr" min="0" max="60" />
+                </div>
+            </div>
+
+            <hr style="margin:18px 0; border-color:var(--hn-border);" />
+            <h3 style="font-size:0.95rem; margin-bottom:10px; color:var(--hn-teal-deep);">۲. قوانین کدهای تخفیف اساتید</h3>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input asp-for="Settings.AllowTeacherDiscountCodes" type="checkbox" />
+                    <span>اجازه ایجاد کد تخفیف به اساتید داده شود</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input asp-for="Settings.TeacherDiscountRequireApproval" type="checkbox" />
+                    <span>کدهای تخفیف اساتید نیازمند تأیید مدیر باشند</span>
+                </label>
+            </div>
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.TeacherDiscountMaxPercent">حداکثر درصد مجاز کد استاد (٪)</label>
+                    <input asp-for="Settings.TeacherDiscountMaxPercent" type="number" class="hn-input hn-ltr" min="0" max="100" step="0.5" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.TeacherDiscountMaxFixedAmount">حداکثر مبلغ ثابت مجاز (تومان)</label>
+                    <input asp-for="Settings.TeacherDiscountMaxFixedAmount" type="number" class="hn-input hn-ltr" min="0" step="1000" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.TeacherDiscountMaxUsageLimit">سقف تعداد استفاده هر کد</label>
+                    <input asp-for="Settings.TeacherDiscountMaxUsageLimit" type="number" class="hn-input hn-ltr" min="1" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.TeacherDiscountCommissionPercent">درصد کمیسیون استاد از کد تخفیف (٪)</label>
+                    <input asp-for="Settings.TeacherDiscountCommissionPercent" type="number" class="hn-input hn-ltr" min="0" max="100" step="0.5" />
+                </div>
+            </div>
+
+            <hr style="margin:18px 0; border-color:var(--hn-border);" />
+            <h3 style="font-size:0.95rem; margin-bottom:10px; color:var(--hn-teal-deep);">۳. محدودیت‌های پیامک اساتید و برداشت وجه</h3>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input asp-for="Settings.TeacherSmsEnabled" type="checkbox" />
+                    <span>ارسال پیامک به هنرجویان برای اساتید فعال باشد</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input asp-for="Settings.AllowTeacherWithdrawalRequests" type="checkbox" />
+                    <span>امکان ثبت درخواست برداشت وجه برای اساتید فعال باشد</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input asp-for="Settings.AllowReferrerWithdrawalRequests" type="checkbox" />
+                    <span>امکان ثبت درخواست برداشت وجه برای معرف‌ها فعال باشد</span>
+                </label>
+            </div>
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.TeacherSmsMaxRecipientsPerBatch">حداکثر گیرنده در ارسال گروهی</label>
+                    <input asp-for="Settings.TeacherSmsMaxRecipientsPerBatch" type="number" class="hn-input hn-ltr" min="1" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.TeacherSmsDailyLimit">سقف پیامک روزانه هر استاد</label>
+                    <input asp-for="Settings.TeacherSmsDailyLimit" type="number" class="hn-input hn-ltr" min="1" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.MinTeacherWithdrawalAmount">حداقل برداشت استاد (تومان)</label>
+                    <input asp-for="Settings.MinTeacherWithdrawalAmount" type="number" class="hn-input hn-ltr" min="0" step="10000" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label" asp-for="Settings.MinReferrerWithdrawalAmount">حداقل برداشت معرف (تومان)</label>
+                    <input asp-for="Settings.MinReferrerWithdrawalAmount" type="number" class="hn-input hn-ltr" min="0" step="10000" />
+                </div>
+            </div>
+
+            <div style="margin-top:18px;">
+                <button type="submit" class="hn-btn hn-btn-primary">ذخیره قوانین و سیاست‌ها</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const getD = () => window.HamNavaDashboard;
+
+            // General Settings: referrer field toggle
+            const typeSelect = document.getElementById('referrerShareTypeSelect');
+            const percentField = document.getElementById('referrerPercentField');
+            const fixedField = document.getElementById('referrerFixedField');
+            if (typeSelect && percentField && fixedField) {
+                function toggleReferrerFields() {
+                    const isPercent = typeSelect.value === '1';
+                    percentField.style.display = isPercent ? '' : 'none';
+                    fixedField.style.display = isPercent ? 'none' : '';
+                }
+                typeSelect.addEventListener('change', toggleReferrerFields);
+                toggleReferrerFields();
+            }
+
+            // Tab switching
+            const tabButtons = document.querySelectorAll('[data-settings-tab]');
+            const panelGeneral = document.getElementById('tab-panel-general');
+            const panelPricing = document.getElementById('tab-panel-pricing');
+            const panelPolicies = document.getElementById('tab-panel-policies');
+
+            function activateTab(tabName) {
+                if (panelGeneral) panelGeneral.style.display = tabName === 'general' ? 'block' : 'none';
+                if (panelPricing) panelPricing.style.display = tabName === 'pricing' ? 'block' : 'none';
+                if (panelPolicies) panelPolicies.style.display = tabName === 'policies' ? 'block' : 'none';
+                tabButtons.forEach((btn) => {
+                    const active = btn.dataset.settingsTab === tabName;
+                    btn.classList.toggle('is-active', active);
+                    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                const url = new URL(window.location.href);
+                url.searchParams.set('tab', tabName);
+                window.history.replaceState({}, '', url.toString());
+            }
+
+            tabButtons.forEach((btn) => {
+                btn.addEventListener('click', () => activateTab(btn.dataset.settingsTab));
+            });
+
+            // Plan CRUD
+            const planForm = document.getElementById('plan-editor-form');
+            const planTitle = document.getElementById('plan-form-title');
+            const planIdEl = document.getElementById('plan-id');
+            const planNameEl = document.getElementById('plan-name');
+            const planDurationEl = document.getElementById('plan-duration');
+            const planStdEl = document.getElementById('plan-standard-price');
+            const planDiscEl = document.getElementById('plan-discounted-price');
+            const planMonthsEl = document.getElementById('plan-upfront-months');
+            const planOrderEl = document.getElementById('plan-order');
+            const planActiveEl = document.getElementById('plan-active');
+            const planDescEl = document.getElementById('plan-description');
+            const planFeaturesEl = document.getElementById('plan-features');
+            const planPopularEl = document.getElementById('plan-popular');
+            const planBadgeEl = document.getElementById('plan-popular-badge');
+
+            function openPlanForm(data) {
+                if (!planForm) return;
+                planForm.style.display = 'block';
+                if (data) {
+                    planTitle.textContent = `ویرایش پلن: ${data.name}`;
+                    planIdEl.value = data.id;
+                    planNameEl.value = data.name;
+                    planDurationEl.value = data.duration;
+                    planStdEl.value = data.std;
+                    planDiscEl.value = data.disc;
+                    planMonthsEl.value = data.months;
+                    planOrderEl.value = data.order;
+                    planActiveEl.checked = data.active === 'true';
+                    planDescEl.value = data.description || '';
+                    planFeaturesEl.value = data.features || '';
+                    planPopularEl.checked = data.popular === 'true';
+                    planBadgeEl.value = data.badge || '';
+                } else {
+                    planTitle.textContent = 'افزودن پلن جدید';
+                    planIdEl.value = '';
+                    planNameEl.value = '';
+                    planDurationEl.value = '30';
+                    planStdEl.value = '';
+                    planDiscEl.value = '';
+                    planMonthsEl.value = '3';
+                    planOrderEl.value = String(@(Model.Plans.Count + 1));
+                    planActiveEl.checked = true;
+                    planDescEl.value = '';
+                    planFeaturesEl.value = '';
+                    planPopularEl.checked = false;
+                    planBadgeEl.value = '';
+                }
+                planForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            document.getElementById('btn-new-plan')?.addEventListener('click', () => openPlanForm(null));
+            document.getElementById('plan-form-cancel')?.addEventListener('click', () => {
+                if (planForm) planForm.style.display = 'none';
+            });
+
+            document.querySelectorAll('.js-edit-plan').forEach((btn) => {
+                btn.addEventListener('click', () => openPlanForm(btn.dataset));
+            });
+
+            planForm?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const D = getD();
+                if (!D) {
+                    window.alert('ابزار داشبورد هنوز بارگذاری نشده است. لطفاً صفحه را رفرش کنید.');
+                    return;
+                }
+                const submitBtn = planForm.querySelector('button[type="submit"]');
+                if (submitBtn) submitBtn.disabled = true;
+                try {
+                    const payload = {
+                        id: planIdEl.value ? Number(planIdEl.value) : null,
+                        name: planNameEl.value,
+                        durationMinutes: Number(planDurationEl.value),
+                        standardPricePerSession: Number(planStdEl.value),
+                        discountedPricePerSession: Number(planDiscEl.value),
+                        upfrontPaymentPeriodMonths: Number(planMonthsEl.value),
+                        displayOrder: Number(planOrderEl.value || 1),
+                        isActive: planActiveEl.checked,
+                        description: planDescEl.value,
+                        featuresText: planFeaturesEl.value,
+                        isPopular: planPopularEl.checked,
+                        popularBadgeText: planBadgeEl.value
+                    };
+                    const res = await D.postJson('/Admin/Settings/SavePlan', payload);
+                    D.showToast(res.message, res.success ? 'success' : 'error');
+                    if (res.success) {
+                        setTimeout(() => { window.location.href = '/Admin/Settings?tab=pricing'; }, 550);
+                    } else if (submitBtn) {
+                        submitBtn.disabled = false;
+                    }
+                } catch {
+                    D.showToast('خطا در ذخیره پلن. لطفاً دوباره تلاش کنید.', 'error');
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+            });
+
+            document.querySelectorAll('.js-toggle-plan').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const D = getD();
+                    if (!D) return;
+                    const res = await D.postJson('/Admin/Settings/TogglePlanActive', { planId: Number(btn.dataset.id) });
+                    D.showToast(res.message, res.success ? 'success' : 'error');
+                    if (res.success) setTimeout(() => { window.location.href = '/Admin/Settings?tab=pricing'; }, 500);
+                });
+            });
+
+            document.querySelectorAll('.js-delete-plan').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const D = getD();
+                    if (!D) return;
+                    const usage = Number(btn.dataset.usage || 0);
+                    const confirmMsg = usage > 0
+                        ? `پلن «${btn.dataset.name}» در ${D.toPersianDigits(usage)} ثبت‌نام استفاده شده است و در صورت حذف، به‌صورت غیرفعال بایگانی می‌شود تا سوابق مالی حفظ شوند. ادامه می‌دهید؟`
+                        : `آیا از حذف کامل پلن «${btn.dataset.name}» اطمینان دارید؟`;
+                    if (!window.confirm(confirmMsg)) return;
+                    const res = await D.postJson('/Admin/Settings/DeletePlan', { planId: Number(btn.dataset.id) });
+                    D.showToast(res.message, res.success ? 'success' : 'error');
+                    if (res.success) setTimeout(() => { window.location.href = '/Admin/Settings?tab=pricing'; }, 650);
+                });
+            });
+
+            // Teacher-Specific Pricing Overrides
+            const tpForm = document.getElementById('teacher-pricing-form');
+            const tpTeacherEl = document.getElementById('tp-teacher-id');
+            const tpPlanEl = document.getElementById('tp-plan-id');
+            const tpDurEl = document.getElementById('tp-duration');
+            const tpStdEl = document.getElementById('tp-std-price');
+            const tpDiscEl = document.getElementById('tp-disc-price');
+            const tpMonthsEl = document.getElementById('tp-months');
+            const tpActiveEl = document.getElementById('tp-active');
+
+            function updateTpPlaceholders() {
+                const D = getD();
+                const opt = tpPlanEl?.selectedOptions?.[0];
+                if (!opt) return;
+                tpDurEl.placeholder = `پیش‌فرض سیستم: ${D ? D.toPersianDigits(opt.dataset.duration) : opt.dataset.duration} دقیقه`;
+                tpStdEl.placeholder = `پیش‌فرض: ${Number(opt.dataset.std || 0).toLocaleString('fa-IR')} تومان`;
+                tpDiscEl.placeholder = `پیش‌فرض: ${Number(opt.dataset.disc || 0).toLocaleString('fa-IR')} تومان`;
+                tpMonthsEl.placeholder = `پیش‌فرض سیستم: ${D ? D.toPersianDigits(opt.dataset.months) : opt.dataset.months} ماه`;
+            }
+
+            tpPlanEl?.addEventListener('change', updateTpPlaceholders);
+            updateTpPlaceholders();
+
+            document.getElementById('tp-reset-btn')?.addEventListener('click', () => {
+                tpDurEl.value = '';
+                tpStdEl.value = '';
+                tpDiscEl.value = '';
+                tpMonthsEl.value = '';
+                tpActiveEl.checked = true;
+            });
+
+            document.querySelectorAll('.js-edit-tp').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    tpTeacherEl.value = btn.dataset.teacher;
+                    tpPlanEl.value = btn.dataset.plan;
+                    updateTpPlaceholders();
+                    tpDurEl.value = btn.dataset.duration || '';
+                    tpStdEl.value = btn.dataset.std || '';
+                    tpDiscEl.value = btn.dataset.disc || '';
+                    tpMonthsEl.value = btn.dataset.months || '';
+                    tpActiveEl.checked = btn.dataset.active === 'true';
+                    tpForm?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                });
+            });
+
+            tpForm?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const D = getD();
+                if (!D) return;
+                const payload = {
+                    teacherId: Number(tpTeacherEl.value),
+                    enrollmentPlanId: Number(tpPlanEl.value),
+                    customDurationMinutes: tpDurEl.value ? Number(tpDurEl.value) : null,
+                    customStandardPricePerSession: tpStdEl.value ? Number(tpStdEl.value) : null,
+                    customDiscountedPricePerSession: tpDiscEl.value ? Number(tpDiscEl.value) : null,
+                    customUpfrontPaymentPeriodMonths: tpMonthsEl.value ? Number(tpMonthsEl.value) : null,
+                    isActive: tpActiveEl.checked
+                };
+                const res = await D.postJson('/Admin/Settings/SaveTeacherPricing', payload);
+                D.showToast(res.message, res.success ? 'success' : 'error');
+                if (res.success) setTimeout(() => { window.location.href = '/Admin/Settings?tab=pricing'; }, 550);
+            });
+
+            document.querySelectorAll('.js-delete-tp').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const D = getD();
+                    if (!D) return;
+                    const res = await D.postJson('/Admin/Settings/DeleteTeacherPricing', {
+                        teacherId: Number(btn.dataset.teacher),
+                        planId: Number(btn.dataset.plan)
+                    });
+                    D.showToast(res.message, res.success ? 'success' : 'error');
+                    if (res.success) setTimeout(() => { window.location.href = '/Admin/Settings?tab=pricing'; }, 550);
+                });
+            });
+        })();
+    </script>
+}

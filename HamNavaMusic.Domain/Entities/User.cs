@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace HamNavaMusic.Domain.Entities;
 
@@ -33,8 +33,21 @@ public class User
     [MaxLength(300)]
     public string? ProfileImagePath { get; set; }
 
+    public decimal? CustomReferrerFixedAmount { get; set; }
+
     [MaxLength(300)]
     public string? Bio { get; set; }
+
+    public DateOnly? BirthDate { get; set; }
+
+    [MaxLength(20)]
+    public string? BankCardNumber { get; set; }
+
+    [MaxLength(34)]
+    public string? BankIban { get; set; }
+
+    [MaxLength(150)]
+    public string? BankAccountHolderName { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }

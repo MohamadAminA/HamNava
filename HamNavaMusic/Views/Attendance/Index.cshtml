@@ -1,7 +1,6 @@
 @model HamNavaMusic.Application.ViewModels.AttendancePageViewModel
 @using HamNavaMusic.Domain.Entities
 @using HamNavaMusic.Application.Common
-@using HamNavaMusic.Application.Interfaces
 @{
     Layout = "_DashboardLayout";
     ViewData["Title"] = "مدیریت حضور و غیاب";
@@ -11,9 +10,10 @@
 
 <div class="hn-page-head">
     <div>
-        <div class="hn-breadcrumbs"><span>هم‌نوا</span><span>/</span><span>حضور و غیاب</span></div>
-        <h1 class="hn-page-title">ثبت و مدیریت حضور و غیاب کلاس‌های تک‌نفره</h1>
-        <p class="hn-page-subtitle">هر تغییر در وضعیت حضور و غیاب با حفظ سوابق قبلی در تاریخچه ثبت می‌شود و محاسبات مالی به‌صورت یکتا و بدون تکرار اعمال می‌گردند.</p>
+        <div class="hn-breadcrumbs">
+            <span>هم‌نوا</span><span>/</span><span>حضور و غیاب</span>
+        </div>
+        <h1 class="hn-page-title">ثبت و مدیریت حضور و غیاب</h1>
     </div>
 </div>
 
@@ -69,7 +69,7 @@
 
         <div class="hn-field" style="flex-direction:row; align-items:center; gap:10px;">
             <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem;">
-                <input type="checkbox" name="onlyUnrecorded" value="true" checked="@(Model.OnlyUnrecorded ? "checked" : null)" />
+                <input type="checkbox" name="onlyUnrecorded" value="true" checked="@(Model.OnlyUnrecorded ? "checked" : null)"/>
                 <span>فقط ثبت‌نشده‌ها</span>
             </label>
             <button type="submit" class="hn-btn hn-btn-primary hn-btn-sm">اعمال فیلتر</button>
@@ -87,49 +87,53 @@
         <div class="hn-table-wrap">
             <table class="hn-table">
                 <thead>
-                    <tr>
-                        <th>هنرجو</th>
-                        <th>استاد</th>
-                        <th>ساز</th>
-                        <th>تاریخ جلالی</th>
-                        <th>ساعت</th>
-                        <th>مدت</th>
-                        <th>نوع جلسه</th>
-                        <th>وضعیت حضور</th>
-                        <th>وضعیت ثبت</th>
-                        <th>آخرین تغییر</th>
-                        <th>عملیات</th>
-                    </tr>
+                <tr>
+                    <th>هنرجو</th>
+                    <th>استاد</th>
+                    <th>ساز</th>
+                    <th>تاریخ جلالی</th>
+                    <th>ساعت</th>
+                    @* <th>مدت</th> *@
+                    @* <th>نوع جلسه</th> *@
+                    <th>وضعیت حضور</th>
+                    @* <th>وضعیت ثبت</th> *@
+                    <th>آخرین تغییر</th>
+                    <th>عملیات</th>
+                </tr>
                 </thead>
                 <tbody>
-                    @foreach (var s in Model.Sessions)
-                    {
-                        <tr>
-                            <td><strong>@s.StudentName</strong></td>
-                            <td>@s.TeacherName</td>
-                            <td>@s.InstrumentName</td>
-                            <td>@s.JalaliDate (@s.DayOfWeekName)</td>
-                            <td>@PersianTextHelper.ToPersianDigits($"{s.StartTime:HH:mm} - {s.EndTime:HH:mm}")</td>
-                            <td>@PersianTextHelper.ToPersianDigits(s.DurationMinutes) دقیقه</td>
-                            <td><span class="hn-badge @(s.SessionType == SessionType.MakeUp ? "hn-badge--makeup" : "hn-badge--pending")">@s.SessionTypeLabel</span></td>
-                            <td><span class="hn-badge @Badge(s.AttendanceStatus)">@s.AttendanceStatusLabel</span></td>
-                            <td>@(s.IsRecorded ? "ثبت‌شده" : "در انتظار ثبت")</td>
-                            <td>@(s.LastModifiedJalali ?? "—")</td>
-                            <td style="display:flex; gap:6px;">
-                                <button type="button"
-                                        class="hn-btn hn-btn-primary hn-btn-sm js-att-edit"
-                                        data-session-id="@s.SessionId"
-                                        data-student="@s.StudentName"
-                                        data-date="@s.JalaliDate"
-                                        data-status="@((int)s.AttendanceStatus)"
-                                        data-recorded="@(s.IsRecorded ? "true" : "false")"
-                                        data-notes="@(s.Notes ?? "")">
-                                    @(s.IsRecorded ? "اصلاح" : "ثبت حضور")
-                                </button>
-                                <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-att-history" data-session-id="@s.SessionId">تاریخچه</button>
-                            </td>
-                        </tr>
-                    }
+                @foreach (var s in Model.Sessions)
+                {
+                    <tr>
+                        <td>
+                            <strong>@s.StudentName</strong>
+                        </td>
+                        <td>@s.TeacherName</td>
+                        <td>@s.InstrumentName</td>
+                        <td>@s.JalaliDate (@s.DayOfWeekName)</td>
+                        <td>@PersianTextHelper.ToPersianDigits($"{s.StartTime:HH:mm}-{s.EndTime:HH:mm}")</td>
+                        @* <td>@PersianTextHelper.ToPersianDigits(s.DurationMinutes) دقیقه</td> *@
+                        @* <td><span class="hn-badge @(s.SessionType == SessionType.MakeUp ? "hn-badge--makeup" : "hn-badge--pending")">@s.SessionTypeLabel</span></td> *@
+                        <td>
+                            <span class="hn-badge @Badge(s.AttendanceStatus)">@s.AttendanceStatusLabel</span>
+                        </td>
+                        @* <td>@(s.IsRecorded ? "ثبت‌شده" : "در انتظار ثبت")</td> *@
+                        <td>@(s.LastModifiedJalali ?? "—")</td>
+                        <td style="display:flex; gap:6px;">
+                            <button type="button"
+                                    class="hn-btn hn-btn-primary hn-btn-sm js-att-edit"
+                                    data-session-id="@s.SessionId"
+                                    data-student="@s.StudentName"
+                                    data-date="@s.JalaliDate"
+                                    data-status="@((int)s.AttendanceStatus)"
+                                    data-recorded="@(s.IsRecorded ? "true" : "false")"
+                                    data-notes="@(s.Notes ?? "")">
+                                @(s.IsRecorded ? "اصلاح" : "ثبت حضور")
+                            </button>
+                            <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-att-history" data-session-id="@s.SessionId">تاریخچه</button>
+                        </td>
+                    </tr>
+                }
                 </tbody>
             </table>
         </div>
@@ -141,6 +145,7 @@
 }
 
 @functions {
+
     static string Badge(AttendanceStatus st) => st switch
     {
         AttendanceStatus.Present => "hn-badge--present",
@@ -150,4 +155,5 @@
         AttendanceStatus.ClassCancelled => "hn-badge--cancelled",
         _ => "hn-badge--pending"
     };
+
 }

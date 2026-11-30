@@ -1,0 +1,423 @@
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@using HamNavaMusic.Domain.Entities
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "مدیریت انبار و اجاره ساز";
+    ViewData["SectionTitle"] = "انبار و اجاره ساز";
+    ViewData["ActiveMenu"] = "rentals";
+
+    var activeTab = (ViewBag.ActiveTab as string) ?? "inventory";
+    var catalog = ViewBag.Catalog as List<RentalInstrumentItemDto> ?? [];
+    var rentals = ViewBag.Rentals as List<InstrumentRentalItemDto> ?? [];
+    var instruments = ViewBag.Instruments as List<Instrument> ?? [];
+
+    var totalUnits = catalog.Sum(c => c.TotalUnits);
+    var availUnits = catalog.Sum(c => c.AvailableUnits);
+    var rentedUnits = catalog.Sum(c => c.RentedUnits);
+    var reservedUnits = catalog.Sum(c => c.ReservedUnits);
+    var unavailUnits = catalog.Sum(c => c.UnavailableUnits);
+}
+
+<div class="hn-page-head">
+    <div>
+        <div class="hn-breadcrumbs"><span>مدیریت</span><span>/</span><span>اجاره ساز</span></div>
+        <h1 class="hn-page-title">مدیریت انبار سازهای اجاره‌ای و قراردادهای هنرجویان</h1>
+        <p class="hn-page-subtitle">تعریف سازهای قابل اجاره، ثبت نسخه‌های فیزیکی با شماره سریال، کنترل موجودی واقعی و مدیریت تحویل/بازگشت</p>
+    </div>
+    <div class="hn-segmented">
+        <a asp-action="Index" asp-route-tab="inventory" class="@(activeTab == "inventory" ? "is-active" : null)">انبار و سازها</a>
+        <a asp-action="Index" asp-route-tab="requests" class="@(activeTab == "requests" ? "is-active" : null)">
+            درخواست‌ها و اجاره‌ها (@PersianTextHelper.ToPersianDigits(rentals.Count(r => r.Status is RentalRequestStatus.PendingTeacherReview or RentalRequestStatus.ForwardedToAdmin || r.RenewalPending)))
+        </a>
+    </div>
+</div>
+
+<div class="hn-grid-kpi">
+    <div class="hn-kpi-card"><span class="hn-kpi-label">کل نسخه‌های فیزیکی</span><span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(totalUnits)</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">آماده اجاره</span><span class="hn-kpi-value" style="color:#1F5758;">@PersianTextHelper.ToPersianDigits(availUnits)</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">رزروشده / در دست هنرجو</span><span class="hn-kpi-value" style="color:var(--hn-caramel);">@PersianTextHelper.ToPersianDigits(rentedUnits + reservedUnits)</span><span class="hn-kpi-hint">اجاره: @PersianTextHelper.ToPersianDigits(rentedUnits) | رزرو: @PersianTextHelper.ToPersianDigits(reservedUnits)</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">آسیب‌دیده / غیرقابل دسترس</span><span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(unavailUnits)</span></div>
+</div>
+
+@if (activeTab == "inventory")
+{
+    <div class="hn-grid-2">
+        <section class="hn-card">
+            <div class="hn-card-head">
+                <h2 class="hn-card-title" id="ri-form-title">افزودن / ویرایش ساز اجاره‌ای</h2>
+                <button type="button" id="ri-reset-btn" class="hn-btn hn-btn-outline hn-btn-sm">ساز جدید</button>
+            </div>
+            <form asp-action="SaveInstrument" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="ri-id" value="" />
+                <input type="hidden" name="imagePath" id="ri-image-path" value="" />
+
+                <div class="hn-form-grid">
+                    <div class="hn-field">
+                        <label class="hn-label">عنوان ساز</label>
+                        <input name="title" id="ri-title" class="hn-input" required placeholder="مثلاً: ویولن آموزشی ۴/۴" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">دسته ساز در آموزشگاه</label>
+                        <select name="instrumentId" id="ri-inst-id" class="hn-select">
+                            <option value="">سایر / عمومی</option>
+                            @foreach (var inst in instruments)
+                            {
+                                <option value="@inst.Id">@inst.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">برند / مدل</label>
+                        <input name="brandModel" id="ri-brand" class="hn-input" placeholder="Yamaha / Valencia" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">تصویر ساز</label>
+                        <input type="file" name="imageFile" accept="image/*" class="hn-input" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">نرخ اجاره روزانه (تومان)</label>
+                        <input type="number" name="dailyRate" id="ri-daily" class="hn-input hn-ltr" min="0" step="1000" required value="30000" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">نرخ اجاره ماهانه (تومان)</label>
+                        <input type="number" name="monthlyRate" id="ri-monthly" class="hn-input hn-ltr" min="0" step="10000" required value="750000" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">مبلغ ودیعه / ضمانت (تومان)</label>
+                        <input type="number" name="depositAmount" id="ri-deposit" class="hn-input hn-ltr" min="0" step="50000" required value="3000000" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">حداقل / حداکثر روز اجاره</label>
+                        <div style="display:flex; gap:8px;">
+                            <input type="number" name="minRentalDays" id="ri-min-days" class="hn-input hn-ltr" min="1" value="7" required />
+                            <input type="number" name="maxRentalDays" id="ri-max-days" class="hn-input hn-ltr" min="1" value="90" required />
+                        </div>
+                    </div>
+                </div>
+                <div class="hn-field" style="margin-top:10px;">
+                    <label class="hn-label">توضیحات و شرایط اجاره</label>
+                    <textarea name="conditionsText" id="ri-conditions" class="hn-textarea" rows="2" placeholder="شرایط نگهداری و بازگشت ساز..."></textarea>
+                </div>
+                <input type="hidden" name="description" id="ri-desc" value="" />
+                <label style="display:flex; align-items:center; gap:8px; margin-top:10px; cursor:pointer;">
+                    <input type="checkbox" name="isActive" id="ri-active" value="true" checked />
+                    <input type="hidden" name="isActive" value="false" />
+                    <span>ساز در لیست اجاره نمایش داده شود</span>
+                </label>
+                <div style="margin-top:14px;">
+                    <button type="submit" class="hn-btn hn-btn-primary">ذخیره ساز اجاره‌ای</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="hn-card">
+            <div class="hn-card-head"><h2 class="hn-card-title">ثبت یا ویرایش نسخه فیزیکی (شماره سریال)</h2></div>
+            <form id="ru-form">
+                <input type="hidden" id="ru-id" value="" />
+                <div class="hn-form-grid">
+                    <div class="hn-field">
+                        <label class="hn-label">ساز</label>
+                        <select id="ru-ri-id" class="hn-select" required>
+                            @foreach (var item in catalog)
+                            {
+                                <option value="@item.Id">@item.Title</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">شماره سریال</label>
+                        <input type="text" id="ru-serial" class="hn-input hn-ltr" required placeholder="SN-2026-01" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">کد اموال (اختیاری)</label>
+                        <input type="text" id="ru-asset" class="hn-input hn-ltr" />
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">وضعیت سلامت</label>
+                        <select id="ru-cond" class="hn-select">
+                            <option value="1">سالم و آماده</option>
+                            <option value="2">سالم (استهلاک جزئی)</option>
+                            <option value="3">آسیب‌دیده</option>
+                            <option value="4">در حال تعمیر</option>
+                        </select>
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">وضعیت موجودی</label>
+                        <select id="ru-avail" class="hn-select">
+                            <option value="1">آزاد / قابل اجاره</option>
+                            <option value="4">غیرقابل دسترس</option>
+                        </select>
+                    </div>
+                    <div class="hn-field">
+                        <label class="hn-label">توضیحات</label>
+                        <input type="text" id="ru-notes" class="hn-input" />
+                    </div>
+                </div>
+                <div style="margin-top:14px;">
+                    <button type="submit" class="hn-btn hn-btn-warm">ذخیره نسخه فیزیکی</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <section class="hn-card" style="margin-top:18px;">
+        <div class="hn-card-head"><h2 class="hn-card-title">وضعیت موجودی و نسخه‌های هر ساز</h2></div>
+        @if (!catalog.Any())
+        {
+            <div class="hn-empty">هنوز ساز اجاره‌ای ثبت نشده است.</div>
+        }
+        else
+        {
+            @foreach (var item in catalog)
+            {
+                <div style="border:1px solid var(--hn-border); border-radius:14px; padding:14px; margin-bottom:14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+                            {
+                                <img src="@item.ImagePath" alt="@item.Title" style="width:56px; height:56px; object-fit:cover; border-radius:10px;" />
+                            }
+                            <div>
+                                <strong style="font-size:1rem;">@item.Title</strong> @(string.IsNullOrWhiteSpace(item.BrandModel) ? "" : $"({item.BrandModel})")
+                                <div style="font-size:0.8rem; color:var(--hn-text-muted);">
+                                    ماهانه: @PersianTextHelper.ToPersianDigits(item.MonthlyRate.ToString("N0")) تومان |
+                                    روزانه: @PersianTextHelper.ToPersianDigits(item.DailyRate.ToString("N0")) تومان |
+                                    ودیعه: @PersianTextHelper.ToPersianDigits(item.DepositAmount.ToString("N0")) تومان
+                                </div>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <span class="hn-badge hn-badge--present">آزاد: @PersianTextHelper.ToPersianDigits(item.AvailableUnits)</span>
+                            <span class="hn-badge hn-badge--pending">اجاره/رزرو: @PersianTextHelper.ToPersianDigits(item.RentedUnits + item.ReservedUnits)</span>
+                            <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-ri-edit" data-json='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(item))'>ویرایش ساز</button>
+                        </div>
+                    </div>
+
+                    @if (item.Units.Any())
+                    {
+                        <div class="hn-table-wrap">
+                            <table class="hn-table">
+                                <thead><tr><th>سریال</th><th>کد اموال</th><th>سلامت</th><th>وضعیت</th><th>هنرجوی فعلی / سررسید</th><th>عملیات</th></tr></thead>
+                                <tbody>
+                                    @foreach (var u in item.Units)
+                                    {
+                                        <tr>
+                                            <td class="hn-ltr"><strong>@u.SerialNumber</strong></td>
+                                            <td class="hn-ltr">@(u.AssetCode ?? "—")</td>
+                                            <td>@u.ConditionLabel</td>
+                                            <td>
+                                                <span class="hn-badge @(u.AvailabilityStatus == RentalUnitAvailability.Available ? "hn-badge--present" : u.AvailabilityStatus == RentalUnitAvailability.Unavailable ? "hn-badge--unauth-abs" : "hn-badge--pending")">
+                                                    @u.AvailabilityLabel
+                                                </span>
+                                            </td>
+                                            <td>@(u.CurrentStudentName is null ? "—" : $"{u.CurrentStudentName} (تا {u.ActiveDueDateJalali})")</td>
+                                            <td>
+                                                <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-ru-edit" data-json='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(u))'>ویرایش وضعیت</button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="hn-empty" style="padding:10px;">هنوز نسخه فیزیکی برای این ساز ثبت نشده است.</div>
+                    }
+                </div>
+            }
+        }
+    </section>
+}
+else
+{
+    <section class="hn-card">
+        <div class="hn-card-head"><h2 class="hn-card-title">مدیریت درخواست‌ها، قراردادهای فعال و تاریخچه اجاره</h2></div>
+        @if (!rentals.Any())
+        {
+            <div class="hn-empty">درخواست اجاره‌ای ثبت نشده است.</div>
+        }
+        else
+        {
+            <div class="hn-table-wrap">
+                <table class="hn-table">
+                    <thead>
+                        <tr>
+                            <th>هنرجو</th>
+                            <th>ساز / سریال</th>
+                            <th>بازه و مبلغ</th>
+                            <th>وضعیت</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in rentals)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@r.StudentName</strong>
+                                    <div style="font-size:0.74rem; color:var(--hn-text-muted);">@r.StudentPhone</div>
+                                    @if (!string.IsNullOrWhiteSpace(r.TeacherName))
+                                    {
+                                        <div style="font-size:0.74rem; color:var(--hn-text-muted);">استاد: @r.TeacherName</div>
+                                    }
+                                </td>
+                                <td>
+                                    <strong>@r.InstrumentTitle</strong>
+                                    <div class="hn-ltr" style="font-size:0.75rem;">سریال: @(r.UnitSerialNumber ?? "تخصیص‌نیافته")</div>
+                                </td>
+                                <td>
+                                    <div>@r.RequestedStartJalali تا @(r.DueDateJalali ?? r.RequestedEndJalali) (@PersianTextHelper.ToPersianDigits(r.DurationDays) روز)</div>
+                                    <div style="font-size:0.75rem; color:#1F5758;">اجاره: @PersianTextHelper.ToPersianDigits(r.RentalFee.ToString("N0")) تومان</div>
+                                    @if (r.RenewalPending)
+                                    {
+                                        <div class="hn-badge hn-badge--pending" style="margin-top:4px;">درخواست تمدید @PersianTextHelper.ToPersianDigits(r.RenewalRequestedDays ?? 0) روزه</div>
+                                    }
+                                </td>
+                                <td><span class="hn-badge hn-badge--auth-abs">@r.StatusLabel</span></td>
+                                <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                                    @if (r.Status is RentalRequestStatus.PendingTeacherReview or RentalRequestStatus.ForwardedToAdmin)
+                                    {
+                                        <button type="button" class="hn-btn hn-btn-primary hn-btn-sm js-rental-action" data-id="@r.Id" data-action="approve">تأیید و رزرو</button>
+                                        <button type="button" class="hn-btn hn-btn-warm hn-btn-sm js-rental-action" data-id="@r.Id" data-action="handover">تحویل فوری</button>
+                                        <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-rental-action" data-id="@r.Id" data-action="reject">رد</button>
+                                    }
+                                    else if (r.Status == RentalRequestStatus.Approved)
+                                    {
+                                        <button type="button" class="hn-btn hn-btn-primary hn-btn-sm js-rental-action" data-id="@r.Id" data-action="handover">ثبت تحویل به هنرجو</button>
+                                        <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-rental-action" data-id="@r.Id" data-action="reject">لغو</button>
+                                    }
+                                    else if (r.Status == RentalRequestStatus.Active)
+                                    {
+                                        <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-rental-return" data-id="@r.Id">ثبت بازگشت ساز</button>
+                                        @if (r.RenewalPending)
+                                        {
+                                            <button type="button" class="hn-btn hn-btn-primary hn-btn-sm js-rental-action" data-id="@r.Id" data-action="approve_renewal">تأیید تمدید</button>
+                                            <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-rental-action" data-id="@r.Id" data-action="reject_renewal">رد تمدید</button>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@section Scripts {
+<script>
+(() => {
+    const D = window.HamNavaDashboard;
+
+    document.getElementById('ri-reset-btn')?.addEventListener('click', () => {
+        document.getElementById('ri-id').value = '';
+        document.getElementById('ri-image-path').value = '';
+        document.getElementById('ri-title').value = '';
+        document.getElementById('ri-brand').value = '';
+        document.getElementById('ri-conditions').value = '';
+        document.getElementById('ri-form-title').textContent = 'افزودن ساز اجاره‌ای جدید';
+    });
+
+    document.querySelectorAll('.js-ri-edit').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const x = JSON.parse(btn.dataset.json);
+            document.getElementById('ri-id').value = x.Id;
+            document.getElementById('ri-inst-id').value = x.InstrumentId || '';
+            document.getElementById('ri-title').value = x.Title;
+            document.getElementById('ri-brand').value = x.BrandModel || '';
+            document.getElementById('ri-image-path').value = x.ImagePath || '';
+            document.getElementById('ri-daily').value = x.DailyRate;
+            document.getElementById('ri-monthly').value = x.MonthlyRate;
+            document.getElementById('ri-deposit').value = x.DepositAmount;
+            document.getElementById('ri-min-days').value = x.MinRentalDays;
+            document.getElementById('ri-max-days').value = x.MaxRentalDays;
+            document.getElementById('ri-conditions').value = x.ConditionsText || '';
+            document.getElementById('ri-active').checked = !!x.IsActive;
+            document.getElementById('ri-form-title').textContent = `ویرایش «${x.Title}»`;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    });
+
+    document.querySelectorAll('.js-ru-edit').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const u = JSON.parse(btn.dataset.json);
+            document.getElementById('ru-id').value = u.Id;
+            document.getElementById('ru-ri-id').value = u.RentalInstrumentId;
+            document.getElementById('ru-serial').value = u.SerialNumber;
+            document.getElementById('ru-asset').value = u.AssetCode || '';
+            document.getElementById('ru-cond').value = String(u.ConditionStatus);
+            document.getElementById('ru-avail').value = u.AvailabilityStatus === 4 ? '4' : '1';
+            document.getElementById('ru-notes').value = u.Notes || '';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    });
+
+    document.getElementById('ru-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const idVal = Number(document.getElementById('ru-id').value || 0);
+        const res = await D.postJson('/Admin/Rentals/SaveUnit', {
+            id: idVal > 0 ? idVal : null,
+            rentalInstrumentId: Number(document.getElementById('ru-ri-id').value),
+            serialNumber: document.getElementById('ru-serial').value,
+            assetCode: document.getElementById('ru-asset').value || null,
+            conditionStatus: Number(document.getElementById('ru-cond').value),
+            availabilityStatus: Number(document.getElementById('ru-avail').value),
+            notes: document.getElementById('ru-notes').value || null
+        });
+        D.showToast(res.message, res.success ? 'success' : 'error');
+        if (res.success) setTimeout(() => location.reload(), 550);
+    });
+
+    document.querySelectorAll('.js-rental-action').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const notes = btn.dataset.action === 'reject' ? (prompt('دلیل رد درخواست (اختیاری):') || '') : null;
+            const res = await D.postJson('/Admin/Rentals/ProcessRental', {
+                rentalId: Number(btn.dataset.id),
+                action: btn.dataset.action,
+                notes
+            });
+            D.showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) setTimeout(() => location.reload(), 550);
+        });
+    });
+
+    document.querySelectorAll('.js-rental-return').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const id = Number(btn.dataset.id);
+            D.openModal('ثبت بازگشت ساز اجاره‌ای', `
+                <div class="hn-field">
+                    <label class="hn-label">وضعیت سلامت ساز هنگام بازگشت</label>
+                    <select id="ret-cond" class="hn-select">
+                        <option value="1">سالم و آماده (بازگشت به انبار)</option>
+                        <option value="2">سالم با استهلاک جزئی</option>
+                        <option value="3">آسیب‌دیده (انتقال به غیرقابل دسترس)</option>
+                        <option value="4">نیازمند تعمیر (غیرقابل دسترس)</option>
+                    </select>
+                </div>
+                <div class="hn-field" style="margin-top:10px;">
+                    <label class="hn-label">توضیحات بازگشت</label>
+                    <textarea id="ret-notes" class="hn-textarea" rows="2"></textarea>
+                </div>
+                <div style="margin-top:14px;">
+                    <button type="button" id="ret-submit" class="hn-btn hn-btn-primary">ثبت نهایی بازگشت</button>
+                </div>
+            `);
+            document.getElementById('ret-submit')?.addEventListener('click', async () => {
+                const res = await D.postJson('/Admin/Rentals/ProcessRental', {
+                    rentalId: id,
+                    action: 'return',
+                    returnCondition: Number(document.getElementById('ret-cond').value),
+                    notes: document.getElementById('ret-notes').value || null
+                });
+                D.showToast(res.message, res.success ? 'success' : 'error');
+                if (res.success) { D.closeModal(); setTimeout(() => location.reload(), 550); }
+            });
+        });
+    });
+})();
+</script>
+}

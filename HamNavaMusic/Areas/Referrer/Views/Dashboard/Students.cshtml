@@ -11,30 +11,39 @@
 <div class="hn-page-head">
     <div>
         <div class="hn-breadcrumbs"><span>همکار معرف</span><span>/</span><span>هنرجویان معرفی‌شده</span></div>
-        <h1 class="hn-page-title">فهرست هنرجویان معرفی‌شده</h1>
+        <h1 class="hn-page-title">فهرست و وضعیت تبدیل هنرجویان معرفی‌شده</h1>
+        <p class="hn-page-subtitle">ردیابی مراحل عضویت، ثبت‌نام دوره، پرداخت شهریه و وضعیت پاداش با رعایت حریم خصوصی هنرجویان</p>
     </div>
+</div>
+
+<div class="hn-grid-kpi">
+    <div class="hn-kpi-card"><span class="hn-kpi-label">بازدیدکنندگان لینک</span><span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.InvitedClicksCount)</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">ثبت‌نام‌شده</span><span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.ReferredStudentsCount)</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">دارای ثبت‌نام دوره</span><span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.EnrolledStudentsCount)</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">دارای پرداخت موفق</span><span class="hn-kpi-value" style="color:#1F5758;">@PersianTextHelper.ToPersianDigits(Model.PaidStudentsCount)</span></div>
+    <div class="hn-kpi-card"><span class="hn-kpi-label">مشمول پاداش</span><span class="hn-kpi-value" style="color:var(--hn-caramel);">@PersianTextHelper.ToPersianDigits(Model.RewardEligibleCount)</span></div>
 </div>
 
 <section class="hn-card">
     @if (!Model.ReferredStudents.Any())
     {
-        <div class="hn-empty">هنرجویی با کد معرف شما یافت نشد.</div>
+        <div class="hn-empty">هنوز هنرجویی با کد یا لینک معرف شما ثبت‌نام نکرده است.</div>
     }
     else
     {
         <div class="hn-table-wrap">
             <table class="hn-table">
-                <thead><tr><th>نام</th><th>موبایل</th><th>ساز</th><th>استاد</th><th>تاریخ عضویت</th><th>وضعیت</th></tr></thead>
+                <thead><tr><th>نام هنرجو</th><th>شماره (محافظت‌شده)</th><th>ساز / استاد</th><th>تاریخ عضویت</th><th>مرحله تبدیل</th><th>وضعیت پاداش</th></tr></thead>
                 <tbody>
                     @foreach (var s in Model.ReferredStudents)
                     {
                         <tr>
                             <td><strong>@s.FullName</strong></td>
                             <td class="hn-ltr">@s.PhoneNumber</td>
-                            <td>@(s.CurrentInstrument ?? "—")</td>
-                            <td>@(s.CurrentTeacher ?? "—")</td>
+                            <td>@(s.CurrentInstrument ?? "—") @(s.CurrentTeacher is null ? "" : $"({s.CurrentTeacher})")</td>
                             <td>@s.JoinedJalali</td>
-                            <td><span class="hn-badge @(s.IsActive ? "hn-badge--present" : "hn-badge--cancelled")">@(s.IsActive ? "فعال" : "غیرفعال")</span></td>
+                            <td><span class="hn-badge @(s.HasPaidTuition ? "hn-badge--present" : s.HasEnrollment ? "hn-badge--auth-abs" : "hn-badge--pending")">@s.ReferralStageLabel</span></td>
+                            <td>@s.RewardStatusLabel</td>
                         </tr>
                     }
                 </tbody>

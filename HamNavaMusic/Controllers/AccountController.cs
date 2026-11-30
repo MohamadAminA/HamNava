@@ -24,13 +24,76 @@ public class AccountController(
     private readonly IJalaliDateService _jalali = jalali;
     private readonly SmsSettings _smsSettings = smsSettings.Value;
 
-    [HttpGet]
-    public IActionResult Login()
+    private const string ReferralCookieName = "hn_ref_code";
+
+    [HttpGet("/ref/{code}")]
+    public async Task<IActionResult> ReferralLanding(string code, CancellationToken ct)
     {
+        if (!string.IsNullOrWhiteSpace(code))
+        {
+            var normalized = code.Trim().ToUpperInvariant();
+            var visitorKey = Request.Cookies["hn_visitor_id"] ?? Guid.NewGuid().ToString("N");
+            Response.Cookies.Append("hn_visitor_id", visitorKey, new CookieOptions
+            {
+                HttpOnly = true,
+                SameSite = SameSiteMode.Lax,
+                Expires = DateTimeOffset.UtcNow.AddDays(30)
+            });
+
+            var valid = await _authService.RecordReferralLinkVisitAsync(
+                normalized,
+                visitorKey,
+                HttpContext.Connection.RemoteIpAddress?.ToString(),
+                ct);
+
+            if (valid)
+            {
+                Response.Cookies.Append(ReferralCookieName, normalized, new CookieOptions
+                {
+                    HttpOnly = true,
+                    SameSite = SameSiteMode.Lax,
+                    Expires = DateTimeOffset.UtcNow.AddDays(30)
+                });
+            }
+        }
+
+        return RedirectToAction(nameof(Login), new { @ref = code });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Login(string? returnUrl = null, [FromQuery(Name = "ref")] string? refCode = null, CancellationToken ct = default)
+    {
+        if (!string.IsNullOrWhiteSpace(refCode))
+        {
+            var normalized = refCode.Trim().ToUpperInvariant();
+            var visitorKey = Request.Cookies["hn_visitor_id"] ?? Guid.NewGuid().ToString("N");
+            Response.Cookies.Append("hn_visitor_id", visitorKey, new CookieOptions
+            {
+                HttpOnly = true,
+                SameSite = SameSiteMode.Lax,
+                Expires = DateTimeOffset.UtcNow.AddDays(30)
+            });
+
+            if (await _authService.RecordReferralLinkVisitAsync(normalized, visitorKey, HttpContext.Connection.RemoteIpAddress?.ToString(), ct))
+            {
+                Response.Cookies.Append(ReferralCookieName, normalized, new CookieOptions
+                {
+                    HttpOnly = true,
+                    SameSite = SameSiteMode.Lax,
+                    Expires = DateTimeOffset.UtcNow.AddDays(30)
+                });
+            }
+        }
+
         if (User.Identity?.IsAuthenticated == true)
+        {
+            if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl) && User.IsInRole(nameof(UserRole.Student)))
+                return LocalRedirect(returnUrl);
             return Redirect(GetPanelUrlForCurrentUser());
+        }
 
         ViewData["SmsEnabled"] = _smsSettings.Enabled;
+        ViewData["ReturnUrl"] = !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         return View();
     }
 
@@ -64,7 +127,7 @@ public class AccountController(
         }
 
         if (!result.RequiresOtp)
-            return await CompletePhoneAuthenticationAsync(result.NormalizedPhone, result.NeedsRegistration, result.User, result.Message, requiresOtp: false);
+            return await CompletePhoneAuthenticationAsync(result.NormalizedPhone, result.NeedsRegistration, result.User, result.Message, requiresOtp: false, model.ReturnUrl);
 
         return Ok(new
         {
@@ -102,7 +165,7 @@ public class AccountController(
             });
         }
 
-        return await CompletePhoneAuthenticationAsync(result.NormalizedPhone, result.NeedsRegistration, result.User, result.Message, requiresOtp: true);
+        return await CompletePhoneAuthenticationAsync(result.NormalizedPhone, result.NeedsRegistration, result.User, result.Message, requiresOtp: true, model.ReturnUrl);
     }
 
     private async Task<IActionResult> CompletePhoneAuthenticationAsync(
@@ -110,11 +173,17 @@ public class AccountController(
         bool needsRegistration,
         User? user,
         string message,
-        bool requiresOtp)
+        bool requiresOtp,
+        string? returnUrl = null)
     {
+        var safeReturnUrl = !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? returnUrl
+            : null;
+
         if (needsRegistration)
         {
             var token = _authService.CreateRegistrationToken(normalizedPhone);
+            var cookieRef = Request.Cookies[ReferralCookieName];
             return Ok(new
             {
                 success = true,
@@ -122,25 +191,29 @@ public class AccountController(
                 needsRegistration = true,
                 phoneNumber = normalizedPhone,
                 registrationToken = token,
-                redirectUrl = Url.Action(nameof(Register), new { token }),
+                redirectUrl = Url.Action(nameof(Register), new { token, refCode = cookieRef }),
                 message
             });
         }
 
         await SignInUserAsync(user!);
+        var targetUrl = user!.Role == UserRole.Student && safeReturnUrl is not null
+            ? safeReturnUrl
+            : GetPanelUrlForRole(user.Role);
+
         return Ok(new
         {
             success = true,
             requiresOtp,
             needsRegistration = false,
             phoneNumber = normalizedPhone,
-            redirectUrl = GetPanelUrlForRole(user!.Role),
+            redirectUrl = targetUrl,
             message
         });
     }
 
     [HttpGet]
-    public async Task<IActionResult> Register(string? token, CancellationToken ct)
+    public async Task<IActionResult> Register(string? token, string? refCode = null, CancellationToken ct = default)
     {
         if (User.Identity?.IsAuthenticated == true)
             return Redirect(GetPanelUrlForCurrentUser());
@@ -148,10 +221,16 @@ public class AccountController(
         if (string.IsNullOrWhiteSpace(token) || !_authService.ValidateRegistrationToken(token, out var phone))
             return RedirectToAction(nameof(Login));
 
+        var effectiveRef = !string.IsNullOrWhiteSpace(refCode)
+            ? refCode.Trim().ToUpperInvariant()
+            : Request.Cookies[ReferralCookieName];
+
         ViewBag.RegistrationToken = token;
+        ViewBag.ReferralFromLink = !string.IsNullOrWhiteSpace(effectiveRef);
         var model = new RegisterViewModel
         {
             PhoneNumber = phone,
+            ReferralCode = effectiveRef,
             Instruments = await _authService.GetActiveInstrumentsAsync(null, ct)
         };
         return View(model);
@@ -176,6 +255,9 @@ public class AccountController(
             return View(model);
         }
 
+        if (string.IsNullOrWhiteSpace(model.ReferralCode) && Request.Cookies.TryGetValue(ReferralCookieName, out var cookieRefCode))
+            model.ReferralCode = cookieRefCode;
+
         var result = await _authService.RegisterStudentAsync(model, verifiedPhone, ct);
         if (!result.Success || result.User is null)
         {
@@ -184,6 +266,7 @@ public class AccountController(
             return View(model);
         }
 
+        Response.Cookies.Delete(ReferralCookieName);
         await SignInUserAsync(result.User);
 
         if (model.PreferredInstrumentId.HasValue)

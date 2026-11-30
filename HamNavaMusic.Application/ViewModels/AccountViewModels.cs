@@ -8,6 +8,8 @@ public class PhoneStepViewModel
     [Required(ErrorMessage = "لطفاً شماره موبایل خود را وارد کنید.")]
     [Display(Name = "شماره موبایل")]
     public string PhoneNumber { get; set; } = string.Empty;
+
+    public string? ReturnUrl { get; set; }
 }
 
 public class VerifyOtpViewModel
@@ -17,6 +19,8 @@ public class VerifyOtpViewModel
 
     [Required(ErrorMessage = "لطفاً کد تأیید ۴ رقمی را وارد کنید.")]
     public string Code { get; set; } = string.Empty;
+
+    public string? ReturnUrl { get; set; }
 }
 
 public class RegisterViewModel
@@ -47,6 +51,10 @@ public class RegisterViewModel
 
     [Display(Name = "ساز مورد علاقه (اختیاری)")]
     public int? PreferredInstrumentId { get; set; }
+
+    [MaxLength(16)]
+    [Display(Name = "تاریخ تولد جلالی (اختیاری)")]
+    public string? BirthDateJalali { get; set; }
 
     public List<InstrumentCardViewModel> Instruments { get; set; } = new();
 }

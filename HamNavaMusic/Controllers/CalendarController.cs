@@ -156,6 +156,88 @@ public class CalendarController(
     }
 
     [HttpGet]
+    public async Task<IActionResult> GetWeeklyBoard(
+        int? teacherId = null,
+        int? studentId = null,
+        int? instrumentId = null,
+        CancellationToken ct = default)
+    {
+        var board = await _scheduling.GetWeeklyCalendarBoardAsync(
+            GetUserId(), GetUserRole(), teacherId, studentId, instrumentId, ct);
+
+        return Ok(new
+        {
+            success = board.Success,
+            days = board.Days.Select(d => new
+            {
+                dayOfWeek = (int)d.DayOfWeek,
+                d.DayOfWeekName,
+                availabilityBlocks = d.AvailabilityBlocks.Select(b => new
+                {
+                    b.Id,
+                    b.TeacherId,
+                    b.TeacherName,
+                    dayOfWeek = (int)b.DayOfWeek,
+                    b.DayOfWeekName,
+                    startTime = b.StartTime.ToString("HH:mm"),
+                    endTime = b.EndTime.ToString("HH:mm"),
+                    b.StartTimeFa,
+                    b.EndTimeFa,
+                    b.DurationMinutes,
+                    b.DurationMinutesFa,
+                    b.RoomId,
+                    b.RoomName,
+                    b.IsActive,
+                    lessons = b.Lessons.Select(MapLessonJson)
+                }),
+                unmatchedLessons = d.UnmatchedLessons.Select(MapLessonJson)
+            })
+        });
+
+        static object MapLessonJson(CalendarWeeklyLessonDto l) => new
+        {
+            l.WeeklyScheduleId,
+            l.SessionId,
+            l.TeacherAvailabilityId,
+            l.TeacherId,
+            l.TeacherName,
+            l.StudentId,
+            l.StudentName,
+            l.InstrumentId,
+            l.InstrumentName,
+            l.RoomId,
+            l.RoomName,
+            dayOfWeek = (int)l.DayOfWeek,
+            l.DayOfWeekName,
+            startTime = l.StartTime.ToString("HH:mm"),
+            endTime = l.EndTime.ToString("HH:mm"),
+            l.StartTimeFa,
+            l.EndTimeFa,
+            l.DurationMinutes,
+            l.DurationMinutesFa,
+            l.LatestAttendanceStatus,
+            l.LatestAttendanceStatusLabel,
+            l.CanManage
+        };
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Teacher")]
+    public async Task<IActionResult> MoveWeeklySchedule([FromBody] MoveWeeklyScheduleRequestDto req, CancellationToken ct)
+    {
+        if (!TimeOnly.TryParseExact(PhoneNumberNormalizer.ToEnglishDigits(req.TargetStartTime), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var targetTime))
+            return BadRequest(new { success = false, message = "ساعت شروع مقصد نامعتبر است." });
+
+        var res = await _scheduling.MoveWeeklyScheduleAsync(
+            GetUserId(), GetUserRole(), req.WeeklyScheduleId, req.TargetDayOfWeek, targetTime, req.TargetRoomId, req.Reason, ct, req.SessionId);
+
+        return res.Success
+            ? Ok(new { success = true, message = res.Message })
+            : BadRequest(new { success = false, message = res.Message });
+    }
+
+    [HttpGet]
     public async Task<IActionResult> GetSessionDetails(int id, CancellationToken ct)
     {
         var details = await _scheduling.GetSessionDetailsAsync(id, GetUserId(), GetUserRole(), ct);
@@ -266,3 +348,11 @@ public class CalendarController(
     private UserRole GetUserRole()
         => Enum.TryParse<UserRole>(User.FindFirstValue(ClaimTypes.Role), out var r) ? r : UserRole.Student;
 }
+
+public record MoveWeeklyScheduleRequestDto(
+    int WeeklyScheduleId,
+    DayOfWeek TargetDayOfWeek,
+    string TargetStartTime,
+    int? TargetRoomId = null,
+    string? Reason = null,
+    int? SessionId = null);
