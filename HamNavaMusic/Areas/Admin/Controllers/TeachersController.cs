@@ -56,4 +56,13 @@ public class TeachersController(IAcademyManagementService management) : BaseDash
         TempData[res.Success ? "SuccessMessage" : "ErrorMessage"] = res.Message;
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteRoom(int roomId, CancellationToken ct)
+    {
+        var res = await _management.DeleteRoomAsync(CurrentUserId, roomId, ct);
+        TempData[res.Success ? "SuccessMessage" : "ErrorMessage"] = res.Message;
+        return RedirectToAction(nameof(Index));
+    }
 }

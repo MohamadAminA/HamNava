@@ -33,6 +33,34 @@ public partial class SchedulingService
         return true;
     }
 
+    internal static async Task<HashSet<(int WeeklyScheduleId, DateOnly Date)>> GetRescheduledWeeklyOccurrenceKeysAsync(
+        Persistence.HamNavaDbContext db,
+        IReadOnlyCollection<int> weeklyScheduleIds,
+        DateOnly rangeStart,
+        DateOnly rangeEnd,
+        CancellationToken ct = default)
+    {
+        if (weeklyScheduleIds.Count == 0)
+            return [];
+
+        var movedPairs = await db.SchedulingHistories
+            .AsNoTracking()
+            .Where(h => h.PreviousDate.HasValue
+                        && h.PreviousDate.Value >= rangeStart
+                        && h.PreviousDate.Value <= rangeEnd
+                        && h.ClassSession.WeeklyScheduleId.HasValue
+                        && weeklyScheduleIds.Contains(h.ClassSession.WeeklyScheduleId.Value)
+                        && h.ClassSession.SessionDate != h.PreviousDate.Value)
+            .Select(h => new
+            {
+                WeeklyScheduleId = h.ClassSession.WeeklyScheduleId!.Value,
+                Date = h.PreviousDate!.Value
+            })
+            .ToListAsync(ct);
+
+        return movedPairs.Select(x => (x.WeeklyScheduleId, x.Date)).ToHashSet();
+    }
+
     public async Task<WeeklySelectTimeWeekResponseDto> GetStudentWeeklySelectTimeAsync(
         int studentId,
         string? jalaliDate = null,
@@ -879,10 +907,13 @@ public partial class SchedulingService
         ws.UpdatedAt = nowUtc;
 
         // Propagate to future Pending materialized sessions linked to this weekly schedule
+        // (excluding sessions that were individually rescheduled or have active requests)
         var futurePendingSessions = await _db.ClassSessions
             .Where(s => s.WeeklyScheduleId == ws.Id
                         && s.SessionDate >= today
-                        && s.AttendanceStatus == AttendanceStatus.Pending)
+                        && s.AttendanceStatus == AttendanceStatus.Pending
+                        && !s.SchedulingHistories.Any(h => h.ActionType == "Rescheduled")
+                        && !s.StudentRequests.Any(r => r.Status == StudentRequestStatus.PendingReview))
             .ToListAsync(ct);
 
         foreach (var sess in futurePendingSessions)

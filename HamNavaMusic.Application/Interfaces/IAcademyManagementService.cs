@@ -186,6 +186,8 @@ public interface IAcademyManagementService
     Task<ServiceResult> SaveRoomAsync(int adminUserId, int? roomId, string name, string code, int capacity,
         bool isActive, int[] instrumentIds, string? notes, CancellationToken ct = default);
 
+    Task<ServiceResult> DeleteRoomAsync(int adminUserId, int roomId, CancellationToken ct = default);
+
     Task<Dictionary<int, List<int>>> GetTeacherInstrumentIdsMapAsync(CancellationToken ct = default);
 
     Task<ServiceResult> SaveTeacherInstrumentsAsync(int adminUserId, int teacherId, int[] instrumentIds,

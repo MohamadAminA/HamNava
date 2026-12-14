@@ -1,6 +1,8 @@
 @model HamNavaMusic.Application.Interfaces.DashboardShellViewModel
 @{
-    var initials = string.IsNullOrWhiteSpace(Model.FullName) ? "هـ" : Model.FullName.Trim()[0].ToString();
+    var avatarSrc = string.IsNullOrWhiteSpace(Model.AvatarPath)
+        ? "/assets/media/img/default-user-avatar.webp"
+        : Model.AvatarPath;
 }
 <header class="hn-header">
     <div class="hn-header-start">
@@ -17,15 +19,13 @@
             </svg>
         </button>
 
-        <a href="/" class="hn-brand-link" title="مشاهده صفحه اصلی هم‌نوا">
+        <a href="/Account/Login" class="hn-brand-link" title="مشاهده صفحه اصلی هم‌نوا">
             <img src="/assets/media/logo/logo%20header.png" alt="هم‌نوا" class="hn-brand-logo"/>
             <div class="hn-brand-text">
                 <span class="hn-brand-name">آموزشگاه هم‌نوا</span>
             </div>
         </a>
 
-        <span class="hn-header-divider" aria-hidden="true"></span>
-        <span class="hn-section-title">@Model.SectionTitle</span>
     </div>
 
     <div class="hn-header-end">
@@ -80,14 +80,7 @@
                     class="hn-user-trigger"
                     data-hn-dropdown="hn-user-dropdown"
                     aria-label="منوی کاربری">
-                @if (!string.IsNullOrWhiteSpace(Model.AvatarPath))
-                {
-                    <img src="@Model.AvatarPath" alt="@Model.FullName" class="hn-avatar"/>
-                }
-                else
-                {
-                    <span class="hn-avatar" aria-hidden="true">@initials</span>
-                }
+                <img src="@avatarSrc" alt="@Model.FullName" class="hn-avatar"/>
                 <div class="hn-user-meta">
                     <span class="hn-user-name">@Model.FullName</span>
                     <span class="hn-user-role">@Model.RoleDisplayName</span>

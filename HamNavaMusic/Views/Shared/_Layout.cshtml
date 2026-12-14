@@ -14,9 +14,12 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
     <script src="https://www.google.com/recaptcha/api.js?hl=fa" async defer></script>
+    <script src="~/js/header-menu.js" asp-append-version="true" defer></script>
     <script src="~/js/site.js" asp-append-version="true" defer></script>
 </head>
 <body>
+    @await Html.PartialAsync("_Header")
+
     @RenderBody()
     @await RenderSectionAsync("Scripts", required: false)
 </body>

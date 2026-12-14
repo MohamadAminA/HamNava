@@ -4,245 +4,387 @@
     // ---------------------------------------------------------
     // 1. Excused Absence Requests (/Requests/Absence)
     // ---------------------------------------------------------
-    const absForm = document.getElementById('req-absence-multi-form');
+    const absForm = document.getElementById('req-absence-form');
     if (absForm) {
-        const checkboxes = Array.from(document.querySelectorAll('.js-abs-session-cb'));
-        const countBadge = document.getElementById('abs-selected-count');
-        const summaryBox = document.getElementById('abs-summary-box');
+        const radios = Array.from(document.querySelectorAll('.js-abs-session-radio'));
+        const selectedBadge = document.getElementById('abs-selected-badge');
         const submitBtn = document.getElementById('abs-submit-btn');
-        const confirmPanel = document.getElementById('abs-confirm-panel');
-        const confirmList = document.getElementById('abs-confirm-list');
-        const confirmSubmitBtn = document.getElementById('abs-confirm-submit');
-        const confirmCancelBtn = document.getElementById('abs-confirm-cancel');
 
-        function getSelectedSessions() {
-            return checkboxes
-                .filter((cb) => cb.checked)
-                .map((cb) => {
-                    const card = cb.closest('.hn-req-session-card');
-                    return {
-                        id: Number(cb.value),
-                        date: card?.dataset.date || '',
-                        weekday: card?.dataset.weekday || '',
-                        time: card?.dataset.time || '',
-                        instrument: card?.dataset.instrument || '',
-                        teacher: card?.dataset.teacher || ''
-                    };
-                });
+        function getSelectedRadio() {
+            return radios.find((rb) => rb.checked) || null;
         }
 
-        function refreshAbsenceSummary() {
-            checkboxes.forEach((cb) => {
-                cb.closest('.hn-req-session-card')?.classList.toggle('is-selected', cb.checked);
+        function refreshAbsenceSelection() {
+            radios.forEach((rb) => {
+                rb.closest('.hn-req-session-card')?.classList.toggle('is-selected', rb.checked);
             });
 
-            const selected = getSelectedSessions();
-            if (countBadge) {
-                countBadge.textContent = `${D.toPersianDigits(selected.length)} جلسه انتخاب‌شده`;
+            const selected = getSelectedRadio();
+            if (submitBtn) submitBtn.disabled = !selected;
+
+            if (selectedBadge) {
+                if (selected) {
+                    const card = selected.closest('.hn-req-session-card');
+                    const weekday = card?.dataset.weekday || '';
+                    const date = card?.dataset.date || '';
+                    selectedBadge.textContent = `${weekday} ${date}`.trim() || '۱ جلسه انتخاب‌شده';
+                    selectedBadge.className = 'hn-badge hn-badge--present';
+                } else {
+                    selectedBadge.textContent = 'جلسه‌ای انتخاب نشده';
+                    selectedBadge.className = 'hn-badge hn-badge--pending';
+                }
             }
-
-            if (confirmPanel) confirmPanel.style.display = 'none';
-            if (submitBtn) submitBtn.disabled = selected.length === 0;
-
-            if (!summaryBox) return;
-            if (selected.length === 0) {
-                summaryBox.innerHTML = '<div class="hn-empty" style="padding:14px;">هنوز جلسه‌ای انتخاب نشده است. از فهرست سمت راست یک یا چند جلسه واجد شرایط را انتخاب کنید.</div>';
-                return;
-            }
-
-            summaryBox.innerHTML = `
-                <div class="hn-req-summary-title">جلسات انتخاب‌شده برای غیبت موجه:</div>
-                <ul class="hn-req-summary-list">
-                    ${selected.map((s) => `
-                        <li>
-                            <strong>${s.weekday} ${s.date}</strong> — ${s.time}
-                            <span class="hn-req-summary-sub">(${s.instrument} | استاد ${s.teacher})</span>
-                        </li>
-                    `).join('')}
-                </ul>
-            `;
         }
 
-        checkboxes.forEach((cb) => cb.addEventListener('change', refreshAbsenceSummary));
+        function showAbsenceSuccessModal() {
+            D.openModal('ثبت موفق درخواست غیبت', `
+                <div style="display:flex; flex-direction:column; gap:14px;">
+                    <p style="margin:0; font-weight:600; color:var(--hn-espresso);">
+                        ثبت درخواست غیبت موجه شما با موفقیت انجام شد.
+                    </p>
+                    <p style="margin:0; font-size:0.92rem; line-height:1.8; color:var(--hn-text-muted);">
+                        به ازای هر جلسه غیبت موجه، می‌توانید در روز دیگری در کلاس جبرانی شرکت کنید.
+                    </p>
+                    <div class="hn-actions-row" style="margin-top:6px;">
+                        <a href="/Requests/Reschedule" class="hn-btn hn-btn-primary">انتخاب کلاس جبرانی</a>
+                        <button type="button" id="abs-modal-close-btn" class="hn-btn hn-btn-outline">بستن</button>
+                    </div>
+                </div>
+            `);
 
-        absForm.addEventListener('submit', (e) => {
+            const backdrop = document.getElementById('hn-modal-backdrop');
+            let reloaded = false;
+            const reloadPage = () => {
+                if (reloaded) return;
+                reloaded = true;
+                location.reload();
+            };
+
+            document.getElementById('abs-modal-close-btn')?.addEventListener('click', () => {
+                D.closeModal();
+                reloadPage();
+            });
+
+            if (backdrop) {
+                const observer = new MutationObserver(() => {
+                    if (!backdrop.classList.contains('is-open')) {
+                        observer.disconnect();
+                        reloadPage();
+                    }
+                });
+                observer.observe(backdrop, { attributes: true, attributeFilter: ['class'] });
+            }
+        }
+
+        radios.forEach((rb) => rb.addEventListener('change', refreshAbsenceSelection));
+
+        absForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const selected = getSelectedSessions();
-            if (selected.length === 0) {
-                D.showToast('لطفاً حداقل یک جلسه را انتخاب کنید.', 'error');
+            const selected = getSelectedRadio();
+            if (!selected) {
+                D.showToast('لطفاً یک جلسه را انتخاب کنید.', 'error');
                 return;
             }
-            if (confirmList && confirmPanel) {
-                confirmList.innerHTML = selected
-                    .map((s) => `<li>${s.weekday} ${s.date} (${s.time}) — ${s.instrument}</li>`)
-                    .join('');
-                confirmPanel.style.display = 'block';
-                submitBtn.style.display = 'none';
-            }
-        });
 
-        confirmCancelBtn?.addEventListener('click', () => {
-            if (confirmPanel) confirmPanel.style.display = 'none';
-            if (submitBtn) submitBtn.style.display = '';
-        });
-
-        confirmSubmitBtn?.addEventListener('click', async () => {
-            const selected = getSelectedSessions();
-            if (selected.length === 0) return;
-
-            confirmSubmitBtn.disabled = true;
+            if (submitBtn) submitBtn.disabled = true;
             try {
-                const res = await D.postJson('/Requests/SubmitAbsenceBatch', {
-                    sessionIds: selected.map((s) => s.id),
+                const res = await D.postJson('/Requests/SubmitAbsence', {
+                    sessionId: Number(selected.value),
                     reason: document.getElementById('abs-reason')?.value || ''
                 });
-                D.showToast(res.message, res.success ? 'success' : 'error');
-                if (res.success) setTimeout(() => location.reload(), 800);
-            } finally {
-                confirmSubmitBtn.disabled = false;
+
+                if (res.success) {
+                    showAbsenceSuccessModal();
+                } else {
+                    D.showToast(res.message, 'error');
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+            } catch {
+                D.showToast('خطا در ارتباط با سرور.', 'error');
+                if (submitBtn) submitBtn.disabled = false;
             }
         });
     }
 
     // ---------------------------------------------------------
-    // 2. Class Rescheduling Requests (/Requests/Reschedule)
+    // 2. Makeup Class Selection (/Requests/Reschedule)
     // ---------------------------------------------------------
-    const workspace = document.getElementById('resched-workspace');
-    if (workspace) {
-        const classCards = Array.from(document.querySelectorAll('.js-resched-class'));
-        const weekGrid = document.getElementById('resched-week-grid');
-        const planBadge = document.getElementById('resched-plan-badge');
-        const summaryBox = document.getElementById('resched-summary-box');
-        const submitBtn = document.getElementById('resched-submit-btn');
-        const form = document.getElementById('req-resched-v2-form');
+    const reschedRoot = document.getElementById('resched-sct-root');
+    if (reschedRoot) {
+        const hasEnrollment = reschedRoot.dataset.hasEnrollment === 'true';
+        const weekUrl = reschedRoot.dataset.weekUrl || '/Requests/GetRescheduleWeek';
+        const postUrl = reschedRoot.dataset.postUrl || '/Requests/BookMakeup';
+        const cancelUrl = reschedRoot.dataset.cancelUrl || '/Requests/CancelMakeup';
+        const redirectUrl = reschedRoot.dataset.redirectUrl || '/Requests/Reschedule';
 
-        let selectedClass = null;
+        const board = document.getElementById('resched-weekly-board');
+        const form = document.getElementById('resched-sct-form');
+        const prevWeekBtn = document.getElementById('resched-prev-week');
+        const nextWeekBtn = document.getElementById('resched-next-week');
+        const weekTitleEl = document.getElementById('resched-week-title');
+
+        const previewBox = document.getElementById('sct-selection-preview');
+        const previewText = document.getElementById('sct-selection-text');
+        const confirmBtn = document.getElementById('sct-confirm-btn');
+        const confirmLabel = confirmBtn?.querySelector('.auth-btn-label');
+        const confirmSpinner = confirmBtn?.querySelector('.auth-spinner');
+
+        const alertBox = document.getElementById('sct-alert-box');
+        const alertText = document.getElementById('sct-alert-text');
+        const successBox = document.getElementById('sct-success-box');
+        const successText = document.getElementById('sct-success-text');
+
+        const tokenInput = form?.querySelector('input[name="__RequestVerificationToken"]')
+            || document.querySelector('input[name="__RequestVerificationToken"]');
+        const getAntiForgery = () => (tokenInput ? tokenInput.value : '');
+
         let selectedSlot = null;
+        let prevWeekJalali = '';
+        let nextWeekJalali = '';
+        let isSubmitting = false;
 
-        function updateRescheduleSummary() {
-            if (!summaryBox) return;
-            if (!selectedClass || !selectedSlot) {
-                summaryBox.innerHTML = '<div class="hn-empty" style="padding:14px;">پس از انتخاب یکی از ساعت‌های شروع در تقویم هفتگی، جزئیات زمان فعلی و زمان پیشنهادی جدید در اینجا نمایش داده می‌شود.</div>';
-                if (submitBtn) submitBtn.disabled = true;
-                return;
+        function showError(message) {
+            if (successBox) successBox.classList.add('is-hidden');
+            if (!alertBox || !alertText) return;
+            alertText.textContent = message || '';
+            alertBox.classList.toggle('is-hidden', !message);
+            if (message) {
+                alertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
-
-            summaryBox.innerHTML = `
-                <div class="hn-req-compare-grid">
-                    <div class="hn-req-compare-col">
-                        <span class="hn-req-compare-badge">زمان فعلی کلاس</span>
-                        <strong>${selectedClass.weekday} ${selectedClass.date}</strong>
-                        <div>ساعت: ${selectedClass.time}</div>
-                        <div>ساز: ${selectedClass.instrument}</div>
-                        <div>استاد: ${selectedClass.teacher}</div>
-                    </div>
-                    <div class="hn-req-compare-col is-proposed">
-                        <span class="hn-req-compare-badge is-proposed">زمان پیشنهادی جدید</span>
-                        <strong>${selectedSlot.dayOfWeekName} ${selectedSlot.jalaliDateFa}</strong>
-                        <div>ساعت شروع: ${selectedSlot.startTimeFa} (مدت ${selectedSlot.durationMinutesFa} دقیقه)</div>
-                        <div>استاد: ${selectedSlot.teacherName}</div>
-                        ${selectedSlot.roomName ? `<div>اتاق: ${selectedSlot.roomName}</div>` : ''}
-                    </div>
-                </div>
-            `;
-            if (submitBtn) submitBtn.disabled = false;
         }
 
-        async function loadWeekSchedule() {
-            if (!selectedClass || !weekGrid) return;
-            weekGrid.innerHTML = '<div class="hn-empty">در حال بارگذاری تقویم هفتگی...</div>';
+        function showSuccess(message) {
+            if (alertBox) alertBox.classList.add('is-hidden');
+            if (!successBox || !successText) return;
+            successText.textContent = message || '';
+            successBox.classList.toggle('is-hidden', !message);
+        }
+
+        function syncSelectionUi() {
+            const hasSelection = Boolean(selectedSlot);
+            if (previewBox && previewText) {
+                if (hasSelection) {
+                    previewText.textContent = `انتخاب شما: ${selectedSlot.dayOfWeekName} ${selectedSlot.jalaliDateFa} ${selectedSlot.timeRangeFa} — استاد ${selectedSlot.teacherName}`;
+                    previewBox.classList.remove('is-hidden');
+                } else {
+                    previewText.textContent = '';
+                    previewBox.classList.add('is-hidden');
+                }
+            }
+            if (confirmBtn && !isSubmitting) {
+                confirmBtn.disabled = !hasSelection;
+            }
+        }
+
+        function setSubmitting(loading) {
+            isSubmitting = loading;
+            if (confirmBtn) {
+                confirmBtn.disabled = loading || !selectedSlot;
+            }
+            if (confirmSpinner) confirmSpinner.classList.toggle('is-hidden', !loading);
+            if (confirmLabel) confirmLabel.textContent = loading ? 'در حال ثبت...' : 'تأیید کلاس جبرانی';
+        }
+
+        function renderWeekBoard(data) {
+            if (!board) return;
             selectedSlot = null;
-            updateRescheduleSummary();
+            syncSelectionUi();
 
-            const url = `/Requests/GetRescheduleWeek?sessionId=${selectedClass.id}`;
-            const res = await fetch(url);
-            const data = await res.json().catch(() => null);
-            if (!res.ok || !data?.success) {
-                weekGrid.innerHTML = `<div class="hn-empty">${data?.message || 'خطا در بارگذاری تقویم هفتگی.'}</div>`;
+            if (weekTitleEl) weekTitleEl.textContent = data.weekTitle || '';
+            prevWeekJalali = data.prevWeekJalali || '';
+            nextWeekJalali = data.nextWeekJalali || '';
+            if (prevWeekBtn) prevWeekBtn.disabled = !data.canGoPrevWeek;
+
+            board.innerHTML = '';
+
+            if (!data.days || data.days.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'sct-day-col-empty';
+                empty.style.gridColumn = '1/-1';
+                empty.textContent = '—';
+                board.appendChild(empty);
                 return;
             }
 
-            if (planBadge) {
-                planBadge.textContent = `تایم‌های ${data.durationMinutesFa} دقیقه‌ای`;
-            }
+            data.days.forEach((day) => {
+                const col = document.createElement('section');
+                col.className = `sct-day-col${day.isPastOrToday ? ' sct-day-col--disabled' : ''}`;
 
-            weekGrid.innerHTML = data.days.map((day) => {
-                const slotsHtml = day.slots && day.slots.length > 0
-                    ? day.slots.map((s) => `
-                        <button type="button"
-                                class="hn-resched-slot-btn js-resched-slot"
-                                data-slot='${JSON.stringify(s).replace(/'/g, '&#39;')}'>
-                            <span class="hn-ltr">${s.startTimeFa}</span>
-                            ${s.isDifferentTeacher ? `<small class="hn-resched-diff-teacher">استاد ${s.teacherName}</small>` : ''}
-                        </button>
-                    `).join('')
-                    : '<div class="hn-resched-day-none">تایم خالی ندارد</div>';
+                const head = document.createElement('header');
+                head.className = 'sct-day-col-head';
 
-                return `
-                    <div class="hn-resched-week-col ${day.isToday ? 'is-today' : ''}">
-                        <div class="hn-resched-week-head">
-                            <strong>${day.dayOfWeekName}</strong>
-                            <span>${day.jalaliDateFa}</span>
-                        </div>
-                        <div class="hn-resched-week-body">
-                            ${slotsHtml}
-                        </div>
-                    </div>
-                `;
-            }).join('');
+                const dayNameSpan = document.createElement('span');
+                dayNameSpan.textContent = day.dayOfWeekName;
+                head.appendChild(dayNameSpan);
 
-            weekGrid.querySelectorAll('.js-resched-slot').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    weekGrid.querySelectorAll('.js-resched-slot').forEach((x) => x.classList.remove('is-selected'));
-                    btn.classList.add('is-selected');
-                    selectedSlot = JSON.parse(btn.dataset.slot);
-                    updateRescheduleSummary();
-                });
+                const dayDateSpan = document.createElement('span');
+                dayDateSpan.className = 'sct-day-col-date';
+                dayDateSpan.textContent = day.jalaliDateFa;
+                head.appendChild(dayDateSpan);
+
+                col.appendChild(head);
+
+                const body = document.createElement('div');
+                body.className = 'sct-day-col-body';
+
+                if (!day.isSelectable || !day.slots || day.slots.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'sct-day-col-empty';
+                    empty.textContent = '—';
+                    body.appendChild(empty);
+                } else {
+                    const firstSlot = day.slots[0];
+                    const block = document.createElement('div');
+                    block.className = 'sct-teacher-block';
+
+                    const blockHead = document.createElement('div');
+                    blockHead.className = 'sct-teacher-block-head';
+
+                    const teacherNameEl = document.createElement('span');
+                    teacherNameEl.className = 'sct-teacher-block-name';
+                    teacherNameEl.textContent = `استاد ${firstSlot.teacherName}`;
+                    blockHead.appendChild(teacherNameEl);
+                    block.appendChild(blockHead);
+
+                    const slotsWrap = document.createElement('div');
+                    slotsWrap.className = 'sct-teacher-slots';
+
+                    day.slots.forEach((slot) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'sct-weekly-slot-btn';
+                        btn.setAttribute('aria-pressed', 'false');
+                        btn.textContent = slot.timeRangeFa || `${slot.startTimeFa} تا ${slot.actualClassEndFa}`;
+                        btn.addEventListener('click', () => {
+                            if (isSubmitting) return;
+                            showError('');
+                            board.querySelectorAll('.sct-weekly-slot-btn.is-selected').forEach((other) => {
+                                other.classList.remove('is-selected');
+                                other.setAttribute('aria-pressed', 'false');
+                            });
+                            btn.classList.add('is-selected');
+                            btn.setAttribute('aria-pressed', 'true');
+                            selectedSlot = slot;
+                            syncSelectionUi();
+                        });
+                        slotsWrap.appendChild(btn);
+                    });
+
+                    block.appendChild(slotsWrap);
+                    body.appendChild(block);
+                }
+
+                col.appendChild(body);
+                board.appendChild(col);
             });
         }
 
-        classCards.forEach((card) => {
-            card.addEventListener('click', () => {
-                classCards.forEach((c) => c.classList.remove('is-selected'));
-                card.classList.add('is-selected');
-                selectedClass = {
-                    id: Number(card.dataset.sessionId),
-                    date: card.dataset.date,
-                    weekday: card.dataset.weekday,
-                    time: card.dataset.time,
-                    instrument: card.dataset.instrument,
-                    teacher: card.dataset.teacher,
-                    room: card.dataset.room,
-                    duration: card.dataset.duration
-                };
-                workspace.style.display = '';
-                loadWeekSchedule();
-            });
+        async function loadWeek(jalaliDate) {
+            if (!hasEnrollment || !board) return;
+            showError('');
+            selectedSlot = null;
+            syncSelectionUi();
+
+            const query = jalaliDate ? `?jalaliDate=${encodeURIComponent(jalaliDate)}` : '';
+
+            try {
+                const res = await fetch(`${weekUrl}${query}`);
+                const data = await res.json().catch(() => null);
+                if (!res.ok || !data?.success) {
+                    showError(data?.message || 'خطا در بارگذاری برنامه هفتگی.');
+                    return;
+                }
+                renderWeekBoard(data);
+            } catch {
+                showError('خطا در ارتباط با سرور. لطفاً دوباره تلاش کنید.');
+            }
+        }
+
+        prevWeekBtn?.addEventListener('click', () => {
+            if (prevWeekBtn.disabled || !prevWeekJalali || isSubmitting) return;
+            loadWeek(prevWeekJalali);
+        });
+
+        nextWeekBtn?.addEventListener('click', () => {
+            if (!nextWeekJalali || isSubmitting) return;
+            loadWeek(nextWeekJalali);
         });
 
         form?.addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!selectedClass || !selectedSlot) {
-                D.showToast('لطفاً کلاس و زمان پیشنهادی جدید را انتخاب کنید.', 'error');
+            if (isSubmitting) return;
+
+            if (!selectedSlot) {
+                showError('لطفاً ابتدا یک زمان آزاد را انتخاب کنید.');
                 return;
             }
-            submitBtn.disabled = true;
+
+            showError('');
+            setSubmitting(true);
+
             try {
-                const res = await D.postJson('/Requests/SubmitReschedule', {
-                    sessionId: selectedClass.id,
-                    proposedTeacherId: selectedSlot.teacherId,
-                    proposedJalaliDate: selectedSlot.jalaliDate,
-                    proposedStartTime: selectedSlot.startTime,
-                    proposedRoomId: selectedSlot.roomId || null,
-                    reason: document.getElementById('resched-reason')?.value || ''
+                const res = await fetch(postUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': getAntiForgery()
+                    },
+                    body: JSON.stringify({
+                        proposedJalaliDate: selectedSlot.jalaliDate,
+                        proposedStartTime: selectedSlot.startTime,
+                        proposedRoomId: selectedSlot.roomId || null
+                    })
                 });
-                D.showToast(res.message, res.success ? 'success' : 'error');
-                if (res.success) setTimeout(() => location.reload(), 850);
-                else submitBtn.disabled = false;
+
+                const data = await res.json().catch(() => null);
+                if (!res.ok || !data?.success) {
+                    showError(data?.message || 'امکان ثبت این زمان وجود ندارد. لطفاً زمان دیگری را انتخاب کنید.');
+                    return;
+                }
+
+                showSuccess(data.message || 'کلاس جبرانی با موفقیت ثبت شد.');
+                window.setTimeout(() => {
+                    window.location.href = redirectUrl;
+                }, 550);
             } catch {
-                submitBtn.disabled = false;
+                showError('خطا در ارتباط با سرور. لطفاً دوباره تلاش کنید.');
+            } finally {
+                setSubmitting(false);
             }
         });
+
+        document.querySelectorAll('.js-makeup-cancel').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const id = Number(btn.dataset.sessionId);
+                if (!id) return;
+                btn.disabled = true;
+                try {
+                    const res = await fetch(cancelUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': getAntiForgery()
+                        },
+                        body: JSON.stringify({ sessionId: id })
+                    });
+                    const data = await res.json().catch(() => null);
+                    if (res.ok && data?.success) {
+                        D.showToast(data.message || 'کلاس جبرانی لغو شد.', 'success');
+                        setTimeout(() => window.location.href = redirectUrl, 550);
+                    } else {
+                        D.showToast(data?.message || 'امکان لغو این جلسه وجود ندارد.', 'error');
+                        btn.disabled = false;
+                    }
+                } catch {
+                    D.showToast('خطا در ارتباط با سرور.', 'error');
+                    btn.disabled = false;
+                }
+            });
+        });
+
+        if (hasEnrollment) {
+            loadWeek('');
+        }
     }
 
     // ---------------------------------------------------------

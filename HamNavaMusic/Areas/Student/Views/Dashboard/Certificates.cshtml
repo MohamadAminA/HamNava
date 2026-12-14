@@ -12,17 +12,14 @@
 
 <div class="hn-page-head">
     <div>
-        <div class="hn-breadcrumbs"><span>پورتال هنرجو</span><span>/</span><span>گواهینامه‌های پایان دوره</span></div>
         <h1 class="hn-page-title">گواهینامه‌های رسمی پایان دوره آکادمی هم‌نوا</h1>
-        <p class="hn-page-subtitle">پس از اتمام کامل جلسات و احراز شرایط حضور، گواهینامه رسمی با کد استعلام اصالت برای شما صادر می‌شود</p>
-    </div>
-    <div class="hn-actions-row">
-        <a href="/Certificates/Verify" target="_blank" class="hn-btn hn-btn-outline">استعلام اصالت گواهینامه</a>
     </div>
 </div>
 
 <section class="hn-card">
-    <div class="hn-card-head"><h2 class="hn-card-title">گواهینامه‌های صادرشده شما</h2></div>
+    <div class="hn-card-head">
+        <h2 class="hn-card-title">گواهینامه‌های صادرشده شما</h2>
+    </div>
     @if (!certs.Any())
     {
         <div class="hn-empty">هنوز گواهینامه‌ای برای شما صادر نشده است.</div>
@@ -49,7 +46,6 @@
                         {
                             <a href="/Student/Dashboard/CertificatePdf/@c.Id" class="hn-btn hn-btn-primary hn-btn-sm">دانلود فایل PDF گواهینامه</a>
                         }
-                        <a href="/Certificates/Verify?code=@c.VerificationCode" target="_blank" class="hn-btn hn-btn-outline hn-btn-sm">صفحه استعلام اصالت</a>
                     </div>
                 </div>
             }
@@ -58,7 +54,9 @@
 </section>
 
 <section class="hn-card">
-    <div class="hn-card-head"><h2 class="hn-card-title">وضعیت واجد شرایط بودن دوره‌های شما</h2></div>
+    <div class="hn-card-head">
+        <h2 class="hn-card-title">وضعیت واجد شرایط بودن دوره‌های شما</h2>
+    </div>
     @if (!eligibility.Any())
     {
         <div class="hn-empty">دوره آموزشی ثبت‌شده‌ای یافت نشد.</div>
@@ -67,35 +65,41 @@
     {
         <div class="hn-table-wrap">
             <table class="hn-table">
-                <thead><tr><th>دوره</th><th>استاد</th><th>جلسات حضور / کل</th><th>وضعیت احراز شرایط</th><th>عملیات</th></tr></thead>
+                <thead>
+                <tr>
+                    <th>دوره</th><th>استاد</th><th>جلسات حضور / کل</th><th>وضعیت احراز شرایط</th><th>عملیات</th>
+                </tr>
+                </thead>
                 <tbody>
-                    @foreach (var el in eligibility)
-                    {
-                        <tr>
-                            <td><strong>@el.CourseTitle</strong></td>
-                            <td>@el.TeacherName</td>
-                            <td>@PersianTextHelper.ToPersianDigits(el.CompletedPresentSessions) از @PersianTextHelper.ToPersianDigits(el.TotalSessions) (مانده: @PersianTextHelper.ToPersianDigits(el.RemainingSessions))</td>
-                            <td>@el.EligibilityReason</td>
-                            <td>
-                                @if (el.ExistingCertificateId.HasValue)
-                                {
-                                    <a href="/Student/Dashboard/CertificatePdf/@el.ExistingCertificateId" class="hn-btn hn-btn-outline hn-btn-sm">دانلود PDF</a>
-                                }
-                                else if (el.IsEligible)
-                                {
-                                    <form asp-action="ClaimCertificate" method="post" style="display:inline;">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="enrollmentId" value="@el.EnrollmentId" />
-                                        <button type="submit" class="hn-btn hn-btn-primary hn-btn-sm">صدور گواهینامه</button>
-                                    </form>
-                                }
-                                else
-                                {
-                                    <span class="hn-badge hn-badge--pending">در حال گذراندن دوره</span>
-                                }
-                            </td>
-                        </tr>
-                    }
+                @foreach (var el in eligibility)
+                {
+                    <tr>
+                        <td>
+                            <strong>@el.CourseTitle</strong>
+                        </td>
+                        <td>@el.TeacherName</td>
+                        <td>@PersianTextHelper.ToPersianDigits(el.CompletedPresentSessions) از @PersianTextHelper.ToPersianDigits(el.TotalSessions) (مانده: @PersianTextHelper.ToPersianDigits(el.RemainingSessions))</td>
+                        <td>@el.EligibilityReason</td>
+                        <td>
+                            @if (el.ExistingCertificateId.HasValue)
+                            {
+                                <a href="/Student/Dashboard/CertificatePdf/@el.ExistingCertificateId" class="hn-btn hn-btn-outline hn-btn-sm">دانلود PDF</a>
+                            }
+                            else if (el.IsEligible)
+                            {
+                                <form asp-action="ClaimCertificate" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="enrollmentId" value="@el.EnrollmentId"/>
+                                    <button type="submit" class="hn-btn hn-btn-primary hn-btn-sm">صدور گواهینامه</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="hn-badge hn-badge--pending">در حال گذراندن دوره</span>
+                            }
+                        </td>
+                    </tr>
+                }
                 </tbody>
             </table>
         </div>

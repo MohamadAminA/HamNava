@@ -90,6 +90,9 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.Property<decimal>("MinTeacherWithdrawalAmount")
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<int>("NewStudentFreeSessionsCount")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("PayTeacherOnAuthorizedAbsence")
                         .HasColumnType("boolean");
 
@@ -160,6 +163,7 @@ namespace HamNavaMusic.Infrastructure.Migrations
                             DefaultSessionFee = 450000m,
                             MinReferrerWithdrawalAmount = 100000m,
                             MinTeacherWithdrawalAmount = 100000m,
+                            NewStudentFreeSessionsCount = 2,
                             PayTeacherOnAuthorizedAbsence = false,
                             ReferrerShareFixedAmount = 200000m,
                             ReferrerSharePercent = 5m,
@@ -214,54 +218,6 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.HasIndex("ClassSessionId", "ChangedAt");
 
                     b.ToTable("AttendanceHistories");
-                });
-
-            modelBuilder.Entity("HamNavaMusic.Domain.Entities.AuditLog", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Action")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Details")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
-
-                    b.Property<string>("EntityId")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
-                    b.Property<string>("EntityName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("IpAddress")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
-                    b.Property<int?>("UserId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("UserRole")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId");
-
-                    b.HasIndex("EntityName", "CreatedAt");
-
-                    b.ToTable("AuditLogs");
                 });
 
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.AvailableClassTime", b =>
@@ -1273,10 +1229,8 @@ namespace HamNavaMusic.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("PhoneNumber")
-                        .IsRequired()
-                        .HasMaxLength(11)
-                        .HasColumnType("character varying(11)");
+                    b.Property<int>("Channel")
+                        .HasColumnType("integer");
 
                     b.Property<int>("RequestStatus")
                         .HasColumnType("integer");
@@ -1284,9 +1238,14 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("RequestedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Target")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("PhoneNumber", "RequestedAt");
+                    b.HasIndex("Target", "Channel", "RequestedAt");
 
                     b.ToTable("OtpRequestLogs");
                 });
@@ -1298,6 +1257,9 @@ namespace HamNavaMusic.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Channel")
+                        .HasColumnType("integer");
 
                     b.Property<string>("CodeHash")
                         .IsRequired()
@@ -1316,17 +1278,17 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.Property<bool>("IsUsed")
                         .HasColumnType("boolean");
 
-                    b.Property<string>("PhoneNumber")
+                    b.Property<string>("Target")
                         .IsRequired()
-                        .HasMaxLength(11)
-                        .HasColumnType("character varying(11)");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<DateTimeOffset?>("VerifiedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PhoneNumber", "IsUsed", "ExpiresAt");
+                    b.HasIndex("Target", "Channel", "IsUsed", "ExpiresAt");
 
                     b.ToTable("OtpVerifications");
                 });
@@ -1899,10 +1861,10 @@ namespace HamNavaMusic.Infrastructure.Migrations
                             FreeTrialBadgeText = "هدیه شروع یادگیری در آکادمی هم نوا",
                             FreeTrialCtaText = "شروع جلسات رایگان",
                             FreeTrialDescription = "«بدون پرداخت هزینه، موسیقی رو شروع کنین، با فضای آموزش و اساتید آشنا شین و مسیر یادگیری رو بدون هزینه شروع کنین.»",
-                            FreeTrialHeading = "۶ جلسه اول رایگان؛ یک ماه و نیم شروع رایگان با همنوا!",
+                            FreeTrialHeading = "۶ جلسه اول رایگان؛ یک ماه و نیم شروع رایگان با هم نوا!",
                             HeroBackgroundImagePath = "/assets/media/img/hero-background.png",
                             HeroCtaText = "شروع جلسه رایگان",
-                            HeroCtaUrl = "#free-session",
+                            HeroCtaUrl = "/Account/Login",
                             HeroInstrumentsCountText = "+۱۰",
                             HeroStudentsCountText = "+۱۲۵",
                             HeroSubtitle = "خوش اومدی، اینجا هم نواست.\nجایی برای یادگیری موسیقی، آشنایی با سازها و پیدا کردن مسیر خودت.",
@@ -3033,6 +2995,10 @@ namespace HamNavaMusic.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("\"Email\" IS NOT NULL");
+
                     b.HasIndex("PhoneNumber")
                         .IsUnique();
 
@@ -3042,6 +3008,34 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.HasIndex("ReferredByUserId");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.UserLoginLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("LoggedInAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<short>("Role")
+                        .HasColumnType("smallint");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LoggedInAt");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("Role", "LoggedInAt");
+
+                    b.ToTable("UserLoginLogs");
                 });
 
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.UserNotification", b =>
@@ -3922,6 +3916,17 @@ namespace HamNavaMusic.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("ReferredByUser");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.UserLoginLog", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.UserNotification", b =>

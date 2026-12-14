@@ -106,6 +106,10 @@ public partial class SchedulingService(
                     .Select(s => (s.WeeklyScheduleId!.Value, s.SessionDate))
                     .ToHashSet();
 
+                var wsIds = weeklySchedules.Select(ws => ws.Id).ToList();
+                var rescheduledKeys = await GetRescheduledWeeklyOccurrenceKeysAsync(_db, wsIds, startDate, endDate, ct);
+                existingKeys.UnionWith(rescheduledKeys);
+
                 for (var d = startDate; d <= endDate; d = d.AddDays(1))
                 {
                     foreach (var ws in weeklySchedules)
@@ -269,12 +273,20 @@ public partial class SchedulingService(
         CancellationToken ct = default,
         int? targetTeacherId = null)
     {
-        if (actorRole != UserRole.Admin && actorRole != UserRole.Teacher)
+        if (actorRole != UserRole.Admin && actorRole != UserRole.Teacher && actorRole != UserRole.Student)
             return new ServiceResult(false, "شما مجاز به جابه‌جایی جلسات نیستید.");
 
         await using var tx = _db.Database.IsRelational() && _db.Database.CurrentTransaction is null
             ? await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct)
             : null;
+
+        if (sessionId < 0 && TryDecodeProjectedSessionId(sessionId, out var projectedWsId, out var projectedDate))
+        {
+            var materialized = await EnsureWeeklyOccurrenceSessionAsync(projectedWsId, projectedDate, ct);
+            if (materialized is null)
+                return new ServiceResult(false, "جلسه هفتگی مورد نظر یافت نشد.");
+            sessionId = materialized.Id;
+        }
 
         var session = await _db.ClassSessions
             .Include(s => s.Enrollment)
@@ -282,6 +294,9 @@ public partial class SchedulingService(
 
         if (session is null)
             return new ServiceResult(false, "جلسه مورد نظر یافت نشد.");
+
+        if (actorRole == UserRole.Student && session.StudentId != actorUserId)
+            return new ServiceResult(false, "شما فقط مجاز به تغییر زمان جلسات خودتان هستید.");
 
         var effectiveTeacherId = targetTeacherId ?? session.TeacherId;
 
@@ -349,6 +364,26 @@ public partial class SchedulingService(
         if (teacherConflict)
             return new ServiceResult(false, "استاد در تاریخ و ساعت انتخاب‌شده جلسه دیگری دارد.");
 
+        var teacherWeeklyConflicts = await _db.StudentWeeklySchedules
+            .AsNoTracking()
+            .Where(ws => ws.IsActive
+                         && ws.Id != session.WeeklyScheduleId
+                         && ws.TeacherId == effectiveTeacherId
+                         && ws.DayOfWeek == targetDate.DayOfWeek
+                         && ws.StartDate <= targetDate
+                         && (!ws.EndDate.HasValue || ws.EndDate.Value >= targetDate)
+                         && ws.StartTime < targetEndTime
+                         && ws.EndTime > targetStartTime)
+            .Select(ws => ws.Id)
+            .ToListAsync(ct);
+
+        if (teacherWeeklyConflicts.Count > 0)
+        {
+            var movedAway = await GetRescheduledWeeklyOccurrenceKeysAsync(_db, teacherWeeklyConflicts, targetDate, targetDate, ct);
+            if (teacherWeeklyConflicts.Any(wsId => !movedAway.Contains((wsId, targetDate))))
+                return new ServiceResult(false, "استاد در تاریخ و ساعت انتخاب‌شده برنامه هفتگی دیگری دارد.");
+        }
+
         // Student conflict check
         if (session.StudentId.HasValue)
         {
@@ -363,6 +398,26 @@ public partial class SchedulingService(
 
             if (studentConflict)
                 return new ServiceResult(false, "هنرجو در این تاریخ و ساعت کلاس هم‌زمان دیگری دارد.");
+
+            var studentWeeklyConflicts = await _db.StudentWeeklySchedules
+                .AsNoTracking()
+                .Where(ws => ws.IsActive
+                             && ws.Id != session.WeeklyScheduleId
+                             && ws.StudentId == session.StudentId.Value
+                             && ws.DayOfWeek == targetDate.DayOfWeek
+                             && ws.StartDate <= targetDate
+                             && (!ws.EndDate.HasValue || ws.EndDate.Value >= targetDate)
+                             && ws.StartTime < targetEndTime
+                             && ws.EndTime > targetStartTime)
+                .Select(ws => ws.Id)
+                .ToListAsync(ct);
+
+            if (studentWeeklyConflicts.Count > 0)
+            {
+                var movedAway = await GetRescheduledWeeklyOccurrenceKeysAsync(_db, studentWeeklyConflicts, targetDate, targetDate, ct);
+                if (studentWeeklyConflicts.Any(wsId => !movedAway.Contains((wsId, targetDate))))
+                    return new ServiceResult(false, "هنرجو در این تاریخ و ساعت برنامه هفتگی هم‌زمان دیگری دارد.");
+            }
         }
 
         // Room validation
@@ -767,8 +822,16 @@ public partial class SchedulingService(
 
         if (enrollment is null)
         {
+            var studentInst = await _db.StudentInstruments
+                .AsNoTracking()
+                .Include(si => si.Instrument)
+                .Where(si => si.StudentId == studentId && si.Instrument.IsActive)
+                .OrderByDescending(si => si.CreatedAt)
+                .FirstOrDefaultAsync(ct);
+
             return new StudentBookingContextDto(
-                false, null, null, null, null, null, 0, 0, 0, 0, 0, upcomingDtos);
+                false, null, null, null, studentInst?.InstrumentId, studentInst?.Instrument.Name,
+                0, 0, 0, 0, 0, upcomingDtos);
         }
 
         var totalAmount = enrollment.TotalAmount > 0

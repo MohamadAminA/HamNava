@@ -1,0 +1,189 @@
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Application.Interfaces
+@inject IJalaliDateService Jalali
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "گزارشات تحلیلی";
+    ViewData["SectionTitle"] = "گزارشات تحلیلی";
+    ViewData["ActiveMenu"] = "reports";
+
+    var today = Jalali.TodayIran();
+    var todayParts = Jalali.ToJalali(today);
+    var p7From = Jalali.FormatJalaliDate(today.AddDays(-6), false);
+    var p30From = Jalali.FormatJalaliDate(today.AddDays(-29), false);
+    var p90From = Jalali.FormatJalaliDate(today.AddDays(-89), false);
+    var monthStart = Jalali.FormatJalaliDate(Jalali.GetStartOfPersianMonth(todayParts.Year, todayParts.Month), false);
+    var yearStart = Jalali.FormatJalaliDate(Jalali.GetStartOfPersianMonth(todayParts.Year, 1), false);
+    var toDefault = ViewBag.DefaultToJalali as string ?? Jalali.FormatJalaliDate(today, false);
+    var fromDefault = ViewBag.DefaultFromJalali as string ?? p30From;
+}
+
+@section Styles {
+    <style>
+        .hn-reports-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .hn-reports-dates {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 10px;
+        }
+
+        .hn-reports-presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .hn-reports-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+
+        @@media (max-width: 980px) {
+            .hn-reports-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .hn-chart-card {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .hn-chart-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .hn-chart-stat {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 6px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--hn-teal-deep);
+        }
+
+        .hn-chart-stat small {
+            font-size: 0.74rem;
+            font-weight: 500;
+            color: var(--hn-text-muted);
+        }
+
+        .hn-chart-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 0.78rem;
+            color: var(--hn-text-muted);
+        }
+
+        .hn-chart-legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .hn-chart-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .hn-chart-wrap {
+            position: relative;
+            width: 100%;
+            height: 240px;
+        }
+
+        .hn-chart-wrap canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .hn-chart-tooltip {
+            position: fixed;
+            pointer-events: none;
+            z-index: 90;
+            background: rgba(34, 24, 18, 0.94);
+            color: #fff;
+            padding: 8px 11px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            line-height: 1.55;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+            display: none;
+            min-width: 130px;
+        }
+    </style>
+}
+
+<div class="hn-page-head">
+    <div>
+        <h1 class="hn-page-title">گزارشات تحلیلی آموزشگاه</h1>
+    </div>
+
+    <div class="hn-segmented" role="tablist" aria-label="بازه نمایش نمودارها">
+        <button type="button" class="is-active" data-granularity="daily">روزانه</button>
+        <button type="button" data-granularity="weekly">هفتگی</button>
+        <button type="button" data-granularity="monthly">ماهانه</button>
+    </div>
+</div>
+
+<section class="hn-card" style="margin-bottom:20px;">
+    <div class="hn-reports-toolbar" style="margin-bottom:0;">
+        <div class="hn-reports-dates">
+            <div class="hn-field">
+                <label class="hn-label" for="rep-from">از تاریخ (شمسی)</label>
+                <input id="rep-from" type="text" class="hn-input hn-ltr" value="@fromDefault" placeholder="1405/09/01" style="width:140px;" />
+            </div>
+            <div class="hn-field">
+                <label class="hn-label" for="rep-to">تا تاریخ (شمسی)</label>
+                <input id="rep-to" type="text" class="hn-input hn-ltr" value="@toDefault" placeholder="1405/09/30" style="width:140px;" />
+            </div>
+            <button type="button" id="rep-apply" class="hn-btn hn-btn-primary">اعمال فیلتر</button>
+        </div>
+
+        <div class="hn-reports-presets">
+            <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-preset" data-from="@p7From" data-to="@toDefault" data-gran="daily">۷ روز اخیر</button>
+            <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-preset" data-from="@p30From" data-to="@toDefault" data-gran="daily">۳۰ روز اخیر</button>
+            <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-preset" data-from="@monthStart" data-to="@toDefault" data-gran="daily">ماه جاری</button>
+            <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-preset" data-from="@p90From" data-to="@toDefault" data-gran="weekly">۳ ماه اخیر</button>
+            <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-preset" data-from="@yearStart" data-to="@toDefault" data-gran="monthly">امسال</button>
+        </div>
+    </div>
+</section>
+
+<div id="rep-charts-grid" class="hn-reports-grid">
+    <div class="hn-card"><div class="hn-empty">در حال بارگذاری نمودارها...</div></div>
+</div>
+
+<section class="hn-card">
+    <div class="hn-card-head">
+        <h2 class="hn-card-title">آخرین ورودهای ثبت‌شده کاربران</h2>
+    </div>
+    <div id="rep-recent-logins">
+        <div class="hn-empty">در حال بارگذاری...</div>
+    </div>
+</section>
+
+<div id="rep-tooltip" class="hn-chart-tooltip"></div>
+
+@section Scripts {
+    <script src="~/js/admin-reports.js" asp-append-version="true"></script>
+}

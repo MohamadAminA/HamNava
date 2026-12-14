@@ -126,4 +126,77 @@ public class SchedulingAvailabilityAndDndTests
         Assert.Equal(new TimeOnly(14, 0), movedSession.StartTime);
         Assert.Contains(await db.SchedulingHistories.ToListAsync(), h => h.ClassSessionId == s1.CreatedId!.Value && h.ActionType == "Rescheduled");
     }
+
+    [Fact]
+    public async Task MaterializedOnDemand_ProjectedWeeklyReschedule_DoesNotDuplicateOriginalDateAndChecksWeeklyConflicts()
+    {
+        var (db, jalali, _, availability, scheduling, _, _) = TestFixtureFactory.CreateContext();
+        var (_, teacher1, _, _, student1, student2, _, _) = await TestFixtureFactory.SeedActorsAsync(db);
+
+        var day1 = jalali.TodayIran().AddDays(2);
+        if (day1.DayOfWeek == DayOfWeek.Friday) day1 = day1.AddDays(1);
+        var day2 = day1.AddDays(1);
+        if (day2.DayOfWeek == DayOfWeek.Friday) day2 = day2.AddDays(1);
+
+        await availability.SaveRuleAsync(teacher1.Id, UserRole.Teacher, teacher1.Id, null, day1.DayOfWeek,
+            new TimeOnly(14, 0), new TimeOnly(17, 0), 45, 1, true, null, null);
+        await availability.SaveRuleAsync(teacher1.Id, UserRole.Teacher, teacher1.Id, null, day2.DayOfWeek,
+            new TimeOnly(14, 0), new TimeOnly(17, 0), 45, 1, true, null, null);
+
+        var ws1 = new StudentWeeklySchedule
+        {
+            StudentId = student1.Id,
+            TeacherId = teacher1.Id,
+            InstrumentId = 2,
+            RoomId = 1,
+            DayOfWeek = day1.DayOfWeek,
+            StartTime = new TimeOnly(14, 0),
+            EndTime = new TimeOnly(14, 45),
+            DurationMinutes = 45,
+            StartDate = day1,
+            IsActive = true,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
+        var ws2 = new StudentWeeklySchedule
+        {
+            StudentId = student2.Id,
+            TeacherId = teacher1.Id,
+            InstrumentId = 2,
+            RoomId = 1,
+            DayOfWeek = day2.DayOfWeek,
+            StartTime = new TimeOnly(15, 0),
+            EndTime = new TimeOnly(15, 45),
+            DurationMinutes = 45,
+            StartDate = day2,
+            IsActive = true,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
+        db.StudentWeeklySchedules.AddRange(ws1, ws2);
+        await db.SaveChangesAsync();
+
+        // Projected session ID is negative; ClassSessions is initially empty
+        Assert.Empty(db.ClassSessions);
+        var projectedId = SchedulingService.EncodeProjectedSessionId(ws1.Id, day1);
+        Assert.True(projectedId < 0);
+
+        // Rescheduling onto student2's recurring weekly slot on day2 15:00 must fail
+        var conflictMove = await scheduling.RescheduleSessionAsync(
+            teacher1.Id, UserRole.Teacher, projectedId, day2, new TimeOnly(15, 0), 1, "conflict test");
+        Assert.False(conflictMove.Success);
+
+        // Rescheduling projected session onto free slot day2 14:00 succeeds and materializes 1 ClassSession
+        var validMove = await scheduling.RescheduleSessionAsync(
+            teacher1.Id, UserRole.Teacher, projectedId, day2, new TimeOnly(14, 0), 1, "one-off move");
+        Assert.True(validMove.Success);
+        Assert.Single(db.ClassSessions);
+
+        // Calendar for [day1..day2] must NOT duplicate ws1 on day1
+        var calendar = await scheduling.GetCalendarSessionsAsync(teacher1.Id, UserRole.Teacher, day1, day2);
+        var student1Sessions = calendar.Where(c => c.StudentId == student1.Id).ToList();
+        Assert.Single(student1Sessions);
+        Assert.Equal(day2, student1Sessions[0].SessionDate);
+        Assert.Equal(new TimeOnly(14, 0), student1Sessions[0].StartTime);
+    }
 }

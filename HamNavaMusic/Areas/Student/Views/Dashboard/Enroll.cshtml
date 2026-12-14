@@ -11,9 +11,7 @@
 
 <div class="hn-page-head">
     <div>
-        <div class="hn-breadcrumbs"><span>پورتال هنرجو</span><span>/</span><span>ثبت‌نام و انتخاب پلن</span></div>
-        <h1 class="hn-page-title">انتخاب استاد، پلن آموزشی و نحوه پرداخت</h1>
-        <p class="hn-page-subtitle">تمامی مبالغ به‌ازای <strong>هر جلسه</strong> است و جمع کل دوره دقیقاً بر اساس تعداد جلسات برنامه هفتگی شما در دوره انتخابی محاسبه می‌شود.</p>
+        <h1 class="hn-page-title">ثبت‌نام و انتخاب پلن آموزشی</h1>
     </div>
     <div class="hn-actions-row">
         <a asp-area="Student" asp-controller="Dashboard" asp-action="SelectTime" class="hn-btn hn-btn-outline">انتخاب ساعت هفتگی کلاس</a>
@@ -34,7 +32,9 @@
 
 <div class="hn-grid-2">
     <section class="hn-card">
-        <div class="hn-card-head"><h2 class="hn-card-title">۱. انتخاب استاد، ساز و پلن آموزشی</h2></div>
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">۱. انتخاب استاد، ساز و پلن آموزشی</h2>
+        </div>
 
         <div class="hn-form-grid">
             <div class="hn-field">
@@ -73,7 +73,7 @@
                     {
                         var isFirst = p.PlanId == defaultSelectedPlanId;
                         <label class="hn-slot-card @(isFirst ? "is-selected" : null)" style="display:flex; flex-direction:column; gap:6px; text-align:right;">
-                            <input type="radio" name="stu-plan-id" value="@p.PlanId" @(isFirst ? "checked" : null) style="display:none;" />
+                            <input type="radio" name="stu-plan-id" value="@p.PlanId" @(isFirst ? "checked" : null) style="display:none;"/>
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                                 <strong style="color:var(--hn-espresso);">@p.PlanName</strong>
                                 @if (p.HasTeacherOverride)
@@ -107,11 +107,11 @@
             </div>
             <div class="hn-field" id="stu-standard-months-wrap">
                 <label class="hn-label" for="stu-period-months">مدت دوره عادی (ماه)</label>
-                <input type="number" id="stu-period-months" class="hn-input hn-ltr" value="1" min="1" max="36" />
+                <input type="number" id="stu-period-months" class="hn-input hn-ltr" value="1" min="1" max="36"/>
             </div>
             <div class="hn-field">
-                <label class="hn-label" for="stu-start-jalali">تاریخ شروع دوره (جلالی)</label>
-                <input type="text" id="stu-start-jalali" class="hn-input hn-ltr" value="@Model.TodayJalali" required />
+                <label class="hn-label" for="stu-start-jalali">تاریخ شروع دوره </label>
+                <input type="text" id="stu-start-jalali" class="hn-input hn-ltr" value="@Model.TodayJalali" required/>
             </div>
         </div>
 
@@ -119,22 +119,22 @@
             <label class="hn-label">۴. روز(های) کلاس هفتگی (برای شمارش دقیق جلسات در دوره)</label>
             <div id="stu-weekdays-wrap" style="display:flex; flex-wrap:wrap; gap:10px; padding:10px; border-radius:10px; border:1px solid var(--hn-border); background:var(--hn-surface-muted);">
                 <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
-                    <input type="checkbox" class="stu-weekday-cb" value="6" checked /> <span>شنبه</span>
+                    <input type="checkbox" class="stu-weekday-cb" value="6" checked/> <span>شنبه</span>
                 </label>
                 <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
-                    <input type="checkbox" class="stu-weekday-cb" value="0" /> <span>یکشنبه</span>
+                    <input type="checkbox" class="stu-weekday-cb" value="0"/> <span>یکشنبه</span>
                 </label>
                 <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
-                    <input type="checkbox" class="stu-weekday-cb" value="1" /> <span>دوشنبه</span>
+                    <input type="checkbox" class="stu-weekday-cb" value="1"/> <span>دوشنبه</span>
                 </label>
                 <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
-                    <input type="checkbox" class="stu-weekday-cb" value="2" /> <span>سه‌شنبه</span>
+                    <input type="checkbox" class="stu-weekday-cb" value="2"/> <span>سه‌شنبه</span>
                 </label>
                 <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
-                    <input type="checkbox" class="stu-weekday-cb" value="3" /> <span>چهارشنبه</span>
+                    <input type="checkbox" class="stu-weekday-cb" value="3"/> <span>چهارشنبه</span>
                 </label>
                 <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
-                    <input type="checkbox" class="stu-weekday-cb" value="4" /> <span>پنج‌شنبه</span>
+                    <input type="checkbox" class="stu-weekday-cb" value="4"/> <span>پنج‌شنبه</span>
                 </label>
             </div>
             <span id="stu-teacher-days-hint" style="font-size:0.76rem; color:var(--hn-text-muted); margin-top:4px;"></span>
@@ -142,7 +142,9 @@
     </section>
 
     <section class="hn-card">
-        <div class="hn-card-head"><h2 class="hn-card-title">۵. پیش‌فاکتور و جزئیات محاسبه مبلغ نهایی</h2></div>
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">۵. پیش‌فاکتور و جزئیات محاسبه مبلغ نهایی</h2>
+        </div>
 
         @if (ViewBag.BirthdayDiscount is DiscountCodeItemDto bdayCode)
         {
@@ -158,7 +160,7 @@
         <div style="display:flex; gap:8px; margin-bottom:14px; align-items:end;">
             <div class="hn-field" style="flex:1;">
                 <label class="hn-label" for="stu-discount-code">کد تخفیف (اختیاری)</label>
-                <input type="text" id="stu-discount-code" class="hn-input hn-ltr" placeholder="کد تخفیف یا هدیه تولد را وارد کنید" maxlength="32" />
+                <input type="text" id="stu-discount-code" class="hn-input hn-ltr" placeholder="کد تخفیف یا هدیه تولد را وارد کنید" maxlength="32"/>
             </div>
             <button type="button" id="stu-apply-discount" class="hn-btn hn-btn-outline">اعمال کد</button>
         </div>
@@ -170,7 +172,7 @@
 
         <div style="padding:12px; border-radius:10px; border:1px solid var(--hn-border); margin-bottom:14px;">
             <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.86rem;">
-                <input type="checkbox" id="stu-pay-now" />
+                <input type="checkbox" id="stu-pay-now"/>
                 <span>ثبت پرداخت کامل مبلغ دوره هم‌زمان با ثبت‌نام</span>
             </label>
             <div id="stu-pay-details" style="display:none; margin-top:10px;" class="hn-form-grid">
@@ -183,7 +185,7 @@
                 </div>
                 <div class="hn-field">
                     <label class="hn-label">شماره پیگیری (اختیاری)</label>
-                    <input type="text" id="stu-pay-ref" class="hn-input hn-ltr" maxlength="100" />
+                    <input type="text" id="stu-pay-ref" class="hn-input hn-ltr" maxlength="100"/>
                 </div>
             </div>
         </div>
@@ -272,24 +274,24 @@
                 plansContainer.innerHTML = plans.map((p) => {
                     const isSel = p.planId === selectedPlanId;
                     return `
-                        <label class="hn-slot-card ${isSel ? 'is-selected' : ''}" style="display:flex; flex-direction:column; gap:6px; text-align:right;">
-                            <input type="radio" name="stu-plan-id" value="${p.planId}" ${isSel ? 'checked' : ''} style="display:none;" />
-                            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                                <strong style="color:var(--hn-espresso);">${p.planName}</strong>
-                                ${p.hasTeacherOverride ? '<span class="hn-badge hn-badge--auth-abs">تعرفه اختصاصی استاد</span>' : ''}
-                            </div>
-                            <div style="font-size:0.82rem; color:var(--hn-text-muted);">
-                                مدت هر جلسه: <strong>${D.toPersianDigits(p.durationMinutes)} دقیقه</strong>
-                            </div>
-                            <div style="font-size:0.84rem;">
-                                عادی هر جلسه: <strong>${Number(p.standardPricePerSession).toLocaleString('fa-IR')} تومان</strong>
-                            </div>
-                            <div style="font-size:0.84rem; color:#1F5758;">
-                                یکجا (${D.toPersianDigits(p.upfrontPaymentPeriodMonths)} ماهه) هر جلسه:
-                                <strong>${Number(p.discountedPricePerSession).toLocaleString('fa-IR')} تومان</strong>
-                            </div>
-                        </label>
-                    `;
+                                <label class="hn-slot-card ${isSel ? 'is-selected' : ''}" style="display:flex; flex-direction:column; gap:6px; text-align:right;">
+                                    <input type="radio" name="stu-plan-id" value="${p.planId}" ${isSel ? 'checked' : ''} style="display:none;" />
+                                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                                        <strong style="color:var(--hn-espresso);">${p.planName}</strong>
+                                        ${p.hasTeacherOverride ? '<span class="hn-badge hn-badge--auth-abs">تعرفه اختصاصی استاد</span>' : ''}
+                                    </div>
+                                    <div style="font-size:0.82rem; color:var(--hn-text-muted);">
+                                        مدت هر جلسه: <strong>${D.toPersianDigits(p.durationMinutes)} دقیقه</strong>
+                                    </div>
+                                    <div style="font-size:0.84rem;">
+                                        عادی هر جلسه: <strong>${Number(p.standardPricePerSession).toLocaleString('fa-IR')} تومان</strong>
+                                    </div>
+                                    <div style="font-size:0.84rem; color:#1F5758;">
+                                        یکجا (${D.toPersianDigits(p.upfrontPaymentPeriodMonths)} ماهه) هر جلسه:
+                                        <strong>${Number(p.discountedPricePerSession).toLocaleString('fa-IR')} تومان</strong>
+                                    </div>
+                                </label>
+                            `;
                 }).join('');
 
                 bindPlanCardClicks();
@@ -374,48 +376,48 @@
                 const grandTotal = Math.max(0, lastBaseTotal - promoAmount);
 
                 quoteSummary.innerHTML = `
-                    <div style="display:flex; flex-direction:column; gap:10px; font-size:0.88rem;">
-                        <div style="display:flex; justify-content:space-between;">
-                            <span>پلن انتخابی:</span>
-                            <strong>${res.planName} (${D.toPersianDigits(res.durationMinutes)} دقیقه)</strong>
-                        </div>
-                        <div style="display:flex; justify-content:space-between;">
-                            <span>قیمت عادی هر جلسه:</span>
-                            <span>${Number(res.standardPricePerSession).toLocaleString('fa-IR')} تومان</span>
-                        </div>
-                        <div style="display:flex; justify-content:space-between;">
-                            <span>قیمت هر جلسه در پرداخت یکجا:</span>
-                            <span style="color:#1F5758; font-weight:600;">${Number(res.discountedPricePerSession).toLocaleString('fa-IR')} تومان</span>
-                        </div>
-                        <div style="display:flex; justify-content:space-between;">
-                            <span>دوره انتخابی:</span>
-                            <strong>${D.toPersianDigits(res.periodMonths)} ماه (${res.periodStartJalali} تا ${res.periodEndJalali})</strong>
-                        </div>
-                        <div style="display:flex; justify-content:space-between;">
-                            <span>تعداد جلسات واقعی در دوره:</span>
-                            <strong>${D.toPersianDigits(res.sessionCount)} جلسه</strong>
-                        </div>
-                        <div style="display:flex; justify-content:space-between;">
-                            <span>تعرفه اعمال‌شده هر جلسه:</span>
-                            <strong>${Number(res.appliedPricePerSession).toLocaleString('fa-IR')} تومان</strong>
-                        </div>
-                        ${res.discountAmount > 0 ? `
-                        <div style="display:flex; justify-content:space-between; color:#1F5758;">
-                            <span>مجموع تخفیف پرداخت یکجا:</span>
-                            <strong>${Number(res.discountAmount).toLocaleString('fa-IR')} تومان</strong>
-                        </div>` : ''}
-                        ${promoAmount > 0 ? `
-                        <div style="display:flex; justify-content:space-between; color:#B45309;">
-                            <span>تخفیف کد (${appliedDiscount.normalizedCode}):</span>
-                            <strong>-${promoAmount.toLocaleString('fa-IR')} تومان</strong>
-                        </div>` : ''}
-                        <hr style="border:none; border-top:1px solid var(--hn-border); margin:4px 0;" />
-                        <div style="display:flex; justify-content:space-between; font-size:1.02rem; color:var(--hn-teal-deep);">
-                            <strong>مبلغ نهایی قابل پرداخت:</strong>
-                            <strong>${grandTotal.toLocaleString('fa-IR')} تومان</strong>
-                        </div>
-                    </div>
-                `;
+                            <div style="display:flex; flex-direction:column; gap:10px; font-size:0.88rem;">
+                                <div style="display:flex; justify-content:space-between;">
+                                    <span>پلن انتخابی:</span>
+                                    <strong>${res.planName} (${D.toPersianDigits(res.durationMinutes)} دقیقه)</strong>
+                                </div>
+                                <div style="display:flex; justify-content:space-between;">
+                                    <span>قیمت عادی هر جلسه:</span>
+                                    <span>${Number(res.standardPricePerSession).toLocaleString('fa-IR')} تومان</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between;">
+                                    <span>قیمت هر جلسه در پرداخت یکجا:</span>
+                                    <span style="color:#1F5758; font-weight:600;">${Number(res.discountedPricePerSession).toLocaleString('fa-IR')} تومان</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between;">
+                                    <span>دوره انتخابی:</span>
+                                    <strong>${D.toPersianDigits(res.periodMonths)} ماه (${res.periodStartJalali} تا ${res.periodEndJalali})</strong>
+                                </div>
+                                <div style="display:flex; justify-content:space-between;">
+                                    <span>تعداد جلسات واقعی در دوره:</span>
+                                    <strong>${D.toPersianDigits(res.sessionCount)} جلسه</strong>
+                                </div>
+                                <div style="display:flex; justify-content:space-between;">
+                                    <span>تعرفه اعمال‌شده هر جلسه:</span>
+                                    <strong>${Number(res.appliedPricePerSession).toLocaleString('fa-IR')} تومان</strong>
+                                </div>
+                                ${res.discountAmount > 0 ? `
+                                <div style="display:flex; justify-content:space-between; color:#1F5758;">
+                                    <span>مجموع تخفیف پرداخت یکجا:</span>
+                                    <strong>${Number(res.discountAmount).toLocaleString('fa-IR')} تومان</strong>
+                                </div>` : ''}
+                                ${promoAmount > 0 ? `
+                                <div style="display:flex; justify-content:space-between; color:#B45309;">
+                                    <span>تخفیف کد (${appliedDiscount.normalizedCode}):</span>
+                                    <strong>-${promoAmount.toLocaleString('fa-IR')} تومان</strong>
+                                </div>` : ''}
+                                <hr style="border:none; border-top:1px solid var(--hn-border); margin:4px 0;" />
+                                <div style="display:flex; justify-content:space-between; font-size:1.02rem; color:var(--hn-teal-deep);">
+                                    <strong>مبلغ نهایی قابل پرداخت:</strong>
+                                    <strong>${grandTotal.toLocaleString('fa-IR')} تومان</strong>
+                                </div>
+                            </div>
+                        `;
             }
 
             async function applyDiscountCode(rawCode) {

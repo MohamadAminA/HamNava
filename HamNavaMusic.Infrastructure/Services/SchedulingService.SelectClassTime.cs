@@ -486,18 +486,6 @@ public partial class SchedulingService
                     CreatedAt = nowUtc
                 });
 
-                _db.AuditLogs.Add(new AuditLog
-                {
-                    UserId = studentId,
-                    UserRole = UserRole.Student,
-                    Action = "SelectClassTimeBook",
-                    EntityName = nameof(ClassSession),
-                    EntityId = session.Id.ToString(CultureInfo.InvariantCulture),
-                    Details =
-                        $"Enrollment={enrollment.Id}, Teacher={enrollment.TeacherId}, Date={targetDate:yyyy-MM-dd}, {targetStart:HH\\:mm}-{targetEnd:HH\\:mm}",
-                    CreatedAt = nowUtc
-                });
-
                 _db.UserNotifications.Add(new UserNotification
                 {
                     UserId = enrollment.TeacherId,
@@ -512,6 +500,16 @@ public partial class SchedulingService
 
                 await _db.SaveChangesAsync(ct);
                 if (tx is not null) await tx.CommitAsync(ct);
+
+                await _nav.LogAuditAsync(
+                    studentId,
+                    UserRole.Student,
+                    "SelectClassTimeBook",
+                    nameof(ClassSession),
+                    session.Id.ToString(CultureInfo.InvariantCulture),
+                    $"Enrollment={enrollment.Id}, Teacher={enrollment.TeacherId}, Date={targetDate:yyyy-MM-dd}, {targetStart:HH\\:mm}-{targetEnd:HH\\:mm}",
+                    null,
+                    ct);
 
                 var successMsg =
                     $"زمان کلاس شما برای {_jalali.ToJalali(targetDate).LongFormattedPersian} ساعت {_jalali.FormatTime(targetStart)} تا {_jalali.FormatTime(targetEnd)} با موفقیت ثبت شد.";

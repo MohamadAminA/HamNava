@@ -10,9 +10,7 @@
 
 <div class="hn-page-head">
     <div>
-        <div class="hn-breadcrumbs"><span>پنل استاد</span><span>/</span><span>هنرجویان من</span></div>
-        <h1 class="hn-page-title">فهرست هنرجویان اختصاص‌یافته به شما</h1>
-        <p class="hn-page-subtitle">فقط هنرجویانی که دوره فعال نزد شما دارند نمایش داده می‌شوند.</p>
+        <h1 class="hn-page-title">هنرجویان من</h1>
     </div>
 </div>
 
@@ -54,6 +52,10 @@
                             </td>
                             <td style="display:flex; gap:6px; flex-wrap:wrap;">
                                 <a asp-area="" asp-controller="Attendance" asp-action="Index" asp-route-studentId="@e.StudentId" class="hn-btn hn-btn-outline hn-btn-sm">سوابق جلسات</a>
+                                @if (e.IsActive)
+                                {
+                                    <a asp-area="Teacher" asp-controller="Dashboard" asp-action="MakeUpClasses" asp-route-studentId="@e.StudentId" class="hn-btn hn-btn-primary hn-btn-sm">جلسات جبرانی</a>
+                                }
                                 <form asp-action="ToggleEnrollmentActive" method="post" style="display:inline;">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="enrollmentId" value="@e.EnrollmentId" />

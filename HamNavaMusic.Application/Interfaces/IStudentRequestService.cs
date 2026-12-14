@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using HamNavaMusic.Domain.Entities;
 
 using HamNavaMusic.Application.Common;
@@ -32,7 +32,8 @@ public record StudentRequestItemDto(
     string CreatedAtJalali,
     string? ReviewedAtJalali,
     bool CanCancel,
-    bool CanReview);
+    bool CanReview,
+    DateOnly OriginalSessionDate = default);
 
 public record AbsenceEligibleSessionDto(
     int Id,
@@ -64,6 +65,24 @@ public record RescheduleAvailableSlotDto(
     int? RoomId,
     string? RoomName);
 
+public record MakeupClassItemDto(
+    int SessionId,
+    int TeacherId,
+    string TeacherName,
+    string? InstrumentName,
+    DateOnly SessionDate,
+    string JalaliDate,
+    string DayOfWeekName,
+    TimeOnly StartTime,
+    TimeOnly EndTime,
+    int DurationMinutes,
+    int? RoomId,
+    string? RoomName,
+    SessionBookingStatus BookingStatus,
+    AttendanceStatus AttendanceStatus,
+    string StatusLabel,
+    bool CanCancel);
+
 public interface IStudentRequestService
 {
     Task<List<StudentRequestItemDto>> GetRequestsAsync(int currentUserId, UserRole currentRole, StudentRequestStatus? statusFilter = null, CancellationToken ct = default);
@@ -71,9 +90,16 @@ public interface IStudentRequestService
     Task<ServiceResult> SubmitAuthorizedAbsenceRequestAsync(int studentId, int sessionId, string? reason, CancellationToken ct = default);
     Task<ServiceResult> SubmitAuthorizedAbsenceRequestsAsync(int studentId, IReadOnlyList<int> sessionIds, string? reason, CancellationToken ct = default);
     Task<List<RescheduleAvailableSlotDto>> GetAvailableRescheduleSlotsAsync(int studentId, int sessionId, DateOnly date, CancellationToken ct = default);
+    Task<List<RescheduleAvailableSlotDto>> GetAvailableRescheduleSlotsAsync(int studentId, int sessionId, DateOnly date, bool ownTeacherOnly, CancellationToken ct = default);
     Task<Dictionary<string, int>> GetRescheduleSlotCountsByDateAsync(int studentId, int sessionId, DateOnly rangeStart, DateOnly rangeEnd, CancellationToken ct = default);
     Task<ServiceResult> SubmitRescheduleRequestAsync(int studentId, int sessionId, DateOnly proposedDate, TimeOnly proposedStartTime, int? proposedRoomId, string? reason, CancellationToken ct = default);
     Task<ServiceResult> SubmitRescheduleRequestAsync(int studentId, int sessionId, int? proposedTeacherId, DateOnly proposedDate, TimeOnly proposedStartTime, int? proposedRoomId, string? reason, CancellationToken ct = default);
+    Task<List<RescheduleAvailableSlotDto>> GetAvailableMakeupSlotsAsync(int studentId, DateOnly date, CancellationToken ct = default);
+    Task<List<MakeupClassItemDto>> GetStudentMakeupClassesAsync(int studentId, CancellationToken ct = default);
+    Task<ServiceResult> BookMakeupClassAsync(int studentId, DateOnly proposedDate, TimeOnly proposedStartTime, int? proposedRoomId, CancellationToken ct = default);
+    Task<ServiceResult> CancelMakeupClassAsync(int studentId, int sessionId, CancellationToken ct = default);
+    Task<ServiceResult> TeacherAddMakeupClassAsync(int actorUserId, UserRole actorRole, int studentId, DateOnly date, TimeOnly startTime, int? durationMinutes, int? roomId, CancellationToken ct = default);
+    Task<ServiceResult> TeacherDeleteMakeupClassAsync(int actorUserId, UserRole actorRole, int sessionId, CancellationToken ct = default);
     Task<ServiceResult> CancelRequestAsync(int studentId, int requestId, CancellationToken ct = default);
     Task<ServiceResult> ReviewRequestAsync(int reviewerUserId, UserRole reviewerRole, int requestId, bool approve, string? reviewerNotes, CancellationToken ct = default);
 }

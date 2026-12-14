@@ -17,8 +17,7 @@ public static class DbInitializer
         var today = jalali.TodayIran();
 
         // Ensure core demo accounts exist without ever overwriting or deleting existing rows
-        var admin = await EnsureUserAsync(db, "09120000001", "مدیر", "هم‌نوا", UserRole.Admin, "HNADMIN1", "/assets/media/img/teachers/mohammad%20amin%20aghakabiri.png", null, now);
-        await EnsureUserAsync(db, "09013348988", "امین", "آقاکبیری", UserRole.Admin, "HNADMIN2", "/assets/media/img/teachers/mohammad%20amin%20aghakabiri.png", null, now);
+        var admin = await EnsureUserAsync(db, "09013348988", "امین", "آقاکبیری", UserRole.Admin, "HNADMIN1", "/assets/media/img/teachers/mohammad%20amin%20aghakabiri.png", null, now);
         var teacher1 = await EnsureUserAsync(db, "09131112233", "مهدی", "فرزانه", UserRole.Teacher, "HNTEACH1", "/assets/media/img/teachers/mehdi%20farzane.png", null, now);
         var teacher2 = await EnsureUserAsync(db, "09132223344", "اهورا", "آرمان‌فر", UserRole.Teacher, "HNTEACH2", "/assets/media/img/teachers/ahoora%20armanfar.jpg", null, now);
         var referrer = await EnsureUserAsync(db, "09133334455", "معین", "میرزایی", UserRole.Referrer, "HNREF001", "/assets/media/img/teachers/moein%20mirzaie.png", null, now);
@@ -218,10 +217,28 @@ public static class DbInitializer
         }
 
         // Welcome notifications if user has none
-        await EnsureWelcomeNotificationAsync(db, admin.Id, "خوش آمدید به پنل مدیریت هم‌نوا", "سیستم یکپارچه حضور و غیاب و تقویم جلالی آماده بهره‌برداری است.", "/Admin", now);
+        await EnsureWelcomeNotificationAsync(db, admin.Id, "خوش آمدید به پنل مدیریت هم‌نوا", "سیستم یکپارچه حضور و غیاب و تقویم  آماده بهره‌برداری است.", "/Admin", now);
         await EnsureWelcomeNotificationAsync(db, teacher1.Id, "برنامه هفتگی و حضور و غیاب", "می‌توانید ساعات آزاد خود را مدیریت کرده و حضور و غیاب جلسات را ثبت کنید.", "/Teacher", now);
-        await EnsureWelcomeNotificationAsync(db, student1.Id, "پورتال هنرجوی هم‌نوا", "امکان مشاهده تقویم کلاس‌ها، انتخاب زمان و ثبت درخواست غیبت موجه فعال است.", "/Student", now);
+        await EnsureWelcomeNotificationAsync(db, student1.Id, "داشبورد هنرجوی هم‌نوا", "امکان مشاهده تقویم کلاس‌ها، انتخاب زمان و ثبت درخواست غیبت موجه فعال است.", "/Student", now);
         await EnsureWelcomeNotificationAsync(db, referrer.Id, "پنل همکار معرف", "گزارش هنرجویان معرفی‌شده و سهم معرف شما در این بخش قابل مشاهده است.", "/Referrer", now);
+    }
+
+    public static async Task SeedProductionBaseDataAsync(IServiceProvider serviceProvider)
+    {
+        using var scope = serviceProvider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<HamNavaDbContext>();
+        var now = DateTimeOffset.UtcNow;
+
+        if (!await db.Users.AnyAsync(u => u.Role == UserRole.Admin))
+        {
+            await EnsureUserAsync(db, "09013348988", "امین", "آقاکبیری", UserRole.Admin, "HNADMIN1", null, null, now);
+        }
+
+        if (!await db.AcademySettings.AnyAsync())
+        {
+            db.AcademySettings.Add(new AcademySetting());
+            await db.SaveChangesAsync();
+        }
     }
 
     private static async Task<User> EnsureUserAsync(

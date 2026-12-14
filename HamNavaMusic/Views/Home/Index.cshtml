@@ -10,90 +10,6 @@
     var freeTrialHref = isStudentAuthenticated ? enrollBaseUrl : loginBaseUrl;
 }
 
-<!-- ======================================================================
-SECTION 1 — HEADER / NAVIGATION
-====================================================================== -->
-<header class="site-header">
-    <nav class="header-capsule" aria-label="منوی اصلی">
-        <a href="#hero" class="header-logo" data-decorative="true" aria-label="آکادمی موسیقی هم نوا">
-            <img src="/assets/media/logo/logo%20header.png"
-                 alt="لوگوی آکادمی موسیقی هم نوا"
-                 loading="eager"
-                 fetchpriority="high"
-                 decoding="async"/>
-        </a>
-
-        <ul class="header-nav">
-            <li>
-                <a href="#hero" class="nav-link nav-link--active" data-decorative="true">صفحه اصلی</a>
-            </li>
-            <li>
-                <a href="#teachers" class="nav-link" data-decorative="true">اساتید</a>
-            </li>
-            <li>
-                <a href="#students" class="nav-link" data-decorative="true">هنرجویان</a>
-            </li>
-            <li>
-                <a href="#blog" class="nav-link" data-decorative="true">وبلاگ</a>
-            </li>
-            <li>
-                <a href="#about" class="nav-link" data-decorative="true">درباره ما</a>
-            </li>
-            <li>
-                <a href="/Gallery" class="nav-link">گالری</a>
-            </li>
-            <li>
-                <a href="#contact" class="nav-link" data-decorative="true">تماس با ما</a>
-            </li>
-        </ul>
-
-        <div class="header-actions">
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                var fullName = string.IsNullOrWhiteSpace(User.Identity?.Name) ? "کاربر هم نوا" : User.Identity!.Name!.Trim();
-                var dashboardUrl = User.IsInRole("Admin")
-                    ? Url.Action("Index", "Dashboard", new { area = "Admin" })
-                    : User.IsInRole("Teacher")
-                        ? Url.Action("Index", "Dashboard", new { area = "Teacher" })
-                        : User.IsInRole("Referrer")
-                            ? Url.Action("Index", "Dashboard", new { area = "Referrer" })
-                            : Url.Action("Index", "Dashboard", new { area = "Student" });
-                <a href="@dashboardUrl" class="auth-pill auth-pill--user" title="ورود به داشبورد">
-                    <span class="auth-pill-avatar" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                            <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2c0 .55.45 1 1 1h18c.55 0 1-.45 1-1v-2c0-3.33-6.67-5-10-5z"/>
-                        </svg>
-                    </span>
-                    <span class="auth-pill-name">@fullName</span>
-                    @* <span class="auth-pill-badge">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M4 13h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zm0 8h6c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1zm10 0h6c.55 0 1-.45 1-1v-8c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zM13 4v4c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1z" />
-                        </svg>
-                        <span>داشبورد</span>
-                    </span> *@
-                </a>
-            }
-            else
-            {
-                <a href="/Account/Login" class="auth-pill">
-                    <span>ثبت نام / ورود</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2c0 .55.45 1 1 1h18c.55 0 1-.45 1-1v-2c0-3.33-6.67-5-10-5z"/>
-                    </svg>
-                </a>
-            }
-
-            <button type="button" class="mobile-menu-btn" data-decorative="true" aria-label="منو">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-                    <line x1="4" y1="7" x2="20" y2="7"/>
-                    <line x1="4" y1="12" x2="20" y2="12"/>
-                    <line x1="4" y1="17" x2="20" y2="17"/>
-                </svg>
-            </button>
-        </div>
-    </nav>
-</header>
-
 <main>
 <!-- ==================================================================
 SECTION 2 — HERO / MAIN BANNER
@@ -446,283 +362,262 @@ SECTION 6 — STUDENT PORTFOLIO CAROUSEL (TEST ITEMS READY FOR BACKEND)
 SECTION 6.5 — FREE TRIAL ANNOUNCEMENT & DYNAMIC PRICING PLANS
 ================================================================== -->
 <section class="pricing-showcase-section" id="free-session" aria-labelledby="free-trial-title">
-<div class="container">
-<!-- First Section: Free Trial Announcement -->
-@if (site.ShowFreeTrialBanner)
-{
-<div class="free-trial-banner-wrap">
-    <img src="/assets/media/img/leaf-no-bg2.png"
-         alt=""
-         class="free-trial-leaf free-trial-leaf--right"
-         loading="lazy"
-         decoding="async"
-         aria-hidden="true"/>
-    <img src="/assets/media/img/leaf-no-bg3.png"
-         alt=""
-         class="free-trial-leaf free-trial-leaf--left"
-         loading="lazy"
-         decoding="async"
-         aria-hidden="true"/>
-
-    <div class="free-trial-card">
-        <div class="free-trial-clef-bg" aria-hidden="true">
-            <img src="/assets/media/img/treble-clef.png" alt="" loading="lazy" decoding="async"/>
-        </div>
-
-        <div class="free-trial-content">
-            <div class="free-trial-badge">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6Z"/>
-                </svg>
-                <span>@site.FreeTrialBadgeText</span>
-            </div>
-
-            <h2 class="free-trial-heading" id="free-trial-title">@site.FreeTrialHeading</h2>
-
-            <p class="free-trial-desc">@site.FreeTrialDescription</p>
-        </div>
-
-        <div class="free-trial-action">
-            <a href="@freeTrialHref" class="free-trial-cta-btn">
-                <span>@site.FreeTrialCtaText</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M15 18l-6-6 6-6" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </a>
-        </div>
-    </div>
-</div>
-}
-
-<!-- Fine Botanical & Musical Divider -->
-<div class="pricing-ornament-divider" aria-hidden="true">
-    <img src="/assets/media/img/flourish-findus.png" alt="" class="pricing-ornament-img" loading="lazy" decoding="async"/>
-    <span class="pricing-ornament-note">
-        <svg viewBox="0 0 24 24">
-            <path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-    </span>
-    <img src="/assets/media/img/flourish-findus.png" alt="" class="pricing-ornament-img pricing-ornament-img--mirrored" loading="lazy" decoding="async"/>
-</div>
-
-<!-- Second Section: Main Pricing Section -->
-<div class="pricing-main-block"
-     id="pricing"
-     aria-labelledby="pricing-title"
-     data-is-student="@(isStudentAuthenticated ? "true" : "false")"
-     data-enroll-url="@enrollBaseUrl"
-     data-login-url="@loginBaseUrl"
-     data-active-payment-type="2"
-     data-selected-teacher-id="@(Model.SelectedTeacherId?.ToString() ?? "")">
-
-    <div class="section-heading-wrap">
-        <span class="section-heading-line" aria-hidden="true"></span>
-        <h2 class="section-title" id="pricing-title">هزینه ها</h2>
-        <span class="section-heading-line section-heading-line--left" aria-hidden="true"></span>
-    </div>
-    <p class="section-subtitle pricing-subtitle">
-        «پلن مناسب خودتان را انتخاب کنید و قدم‌به‌قدم مسیر یادگیری موسیقی را شروع کنید.»
-    </p>
-
-    <!-- Payment Period Tabs -->
-    <div class="pricing-controls-wrap">
-        <div class="pricing-tabs-capsule" role="tablist" aria-label="نحوه پرداخت شهریه">
-            <button type="button"
-                    id="pricing-tab-upfront"
-                    role="tab"
-                    aria-selected="true"
-                    data-payment-tab="2"
-                    class="pricing-tab-btn pricing-tab-btn--active">
-                <svg class="pricing-tab-icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M5 16L3 6l5.5 4.5L12 4l3.5 6.5L21 6l-2 10H5Zm0 2h14v2H5v-2Z"/>
-                </svg>
-                <span id="pricing-upfront-tab-label">@Model.UpfrontTabLabel</span>
-            </button>
-
-            <button type="button"
-                    id="pricing-tab-monthly"
-                    role="tab"
-                    aria-selected="false"
-                    data-payment-tab="1"
-                    class="pricing-tab-btn">
-                <svg class="pricing-tab-icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm12 8H5v10h14V10Zm-9 3h4v4h-4v-4Z"/>
-                </svg>
-                <span>@Model.MonthlyTabLabel</span>
-            </button>
-        </div>
-
-        @if (Model.HasTeacherSpecificPricing || Model.SelectedTeacherId.HasValue)
+    <div class="container">
+        <!-- First Section: Free Trial Announcement -->
+        @if (site.ShowFreeTrialBanner)
         {
-            <div class="pricing-teacher-filter">
-                <label for="pricing-teacher-select" class="pricing-teacher-label">تعرفه بر اساس استاد:</label>
-                <select id="pricing-teacher-select" class="pricing-teacher-select">
-                    <option value="">تعرفه پیش‌فرض آکادمی</option>
-                    @foreach (var teacher in Model.TeachersWithOverrides)
-                    {
-                        <option value="@teacher.Id" selected="@(Model.SelectedTeacherId == teacher.Id ? "selected" : null)">
-                            @teacher.Name
-                        </option>
-                    }
-                </select>
+            <div class="free-trial-banner-wrap">
+
+                <img src="/assets/media/img/leaf-no-bg3.png"
+                     alt=""
+                     class="free-trial-leaf free-trial-leaf--left"
+                     loading="lazy"
+                     decoding="async"
+                     aria-hidden="true"/>
+
+                <div class="free-trial-card">
+                    <div class="free-trial-clef-bg" aria-hidden="true">
+                        <img src="/assets/media/img/treble-clef.png" alt="" loading="lazy" decoding="async"/>
+                    </div>
+
+                    <div class="free-trial-content">
+                        @* <div class="free-trial-badge">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6Z"/>
+                            </svg>
+                            <span>@site.FreeTrialBadgeText</span>
+                        </div> *@
+
+                        <h2 class="free-trial-heading" id="free-trial-title">@site.FreeTrialHeading</h2>
+
+                        <p class="free-trial-desc">@site.FreeTrialDescription</p>
+                    </div>
+
+                    <div class="free-trial-action">
+                        <a href="@freeTrialHref" class="free-trial-cta-btn">
+                            <span>@site.FreeTrialCtaText</span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M15 18l-6-6 6-6" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </a>
+                    </div>
+                </div>
             </div>
         }
-    </div>
 
-    <!-- Dynamic Pricing Cards Grid -->
-    <div class="pricing-cards-stage">
-        <img src="/assets/media/img/right-elegant-brown-musical-%26-botanical-flourishes.png"
-             alt=""
-             class="pricing-side-flourish pricing-side-flourish--right"
-             loading="lazy"
-             decoding="async"
-             aria-hidden="true"/>
-        <img src="/assets/media/img/left-elegant-brown-musical-%26-botanical-flourishes.png"
-             alt=""
-             class="pricing-side-flourish pricing-side-flourish--left"
-             loading="lazy"
-             decoding="async"
-             aria-hidden="true"/>
+        <!-- Fine Botanical & Musical Divider -->
+        <div class="pricing-ornament-divider" aria-hidden="true">
+            <img src="/assets/media/img/flourish-findus.png" alt="" class="pricing-ornament-img" loading="lazy" decoding="async"/>
+            <span class="pricing-ornament-note">
+            </span>
+            <img src="/assets/media/img/flourish-findus.png" alt="" class="pricing-ornament-img pricing-ornament-img--mirrored" loading="lazy" decoding="async"/>
+        </div>
 
-        <div id="pricing-cards-grid" class="pricing-cards-grid" data-mode="upfront">
-            @if (!Model.Plans.Any())
-            {
-                <div class="pricing-empty-state">
-                    در حال حاضر پلن فعالی برای نمایش وجود ندارد.
+        <!-- Second Section: Main Pricing Section -->
+        <div class="pricing-main-block"
+             id="pricing"
+             aria-labelledby="pricing-title"
+             data-is-student="@(isStudentAuthenticated ? "true" : "false")"
+             data-enroll-url="@enrollBaseUrl"
+             data-login-url="@loginBaseUrl"
+             data-active-payment-type="2"
+             data-selected-teacher-id="@(Model.SelectedTeacherId?.ToString() ?? "")">
+
+            <div class="section-heading-wrap">
+                <span class="section-heading-line" aria-hidden="true"></span>
+                <h2 class="section-title" id="pricing-title">پلن ها</h2>
+                <span class="section-heading-line section-heading-line--left" aria-hidden="true"></span>
+            </div>
+            <p class="section-subtitle pricing-subtitle">
+                «پلن مناسب خودتان را انتخاب کنید و قدم‌به‌قدم مسیر یادگیری موسیقی را شروع کنید.»
+            </p>
+
+            <!-- Payment Period Tabs -->
+            <div class="pricing-controls-wrap">
+                <div class="pricing-tabs-capsule" role="tablist" aria-label="نحوه پرداخت شهریه">
+                    <button type="button"
+                            id="pricing-tab-upfront"
+                            role="tab"
+                            aria-selected="true"
+                            data-payment-tab="2"
+                            class="pricing-tab-btn pricing-tab-btn--active">
+                        <svg class="pricing-tab-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M5 16L3 6l5.5 4.5L12 4l3.5 6.5L21 6l-2 10H5Zm0 2h14v2H5v-2Z"/>
+                        </svg>
+                        <span id="pricing-upfront-tab-label">@Model.UpfrontTabLabel</span>
+                    </button>
+
+                    <button type="button"
+                            id="pricing-tab-monthly"
+                            role="tab"
+                            aria-selected="false"
+                            data-payment-tab="1"
+                            class="pricing-tab-btn">
+                        <svg class="pricing-tab-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm12 8H5v10h14V10Zm-9 3h4v4h-4v-4Z"/>
+                        </svg>
+                        <span>@Model.MonthlyTabLabel</span>
+                    </button>
                 </div>
-            }
-            else
-            {
-                foreach (var plan in Model.Plans)
+
+                @if (Model.HasTeacherSpecificPricing || Model.SelectedTeacherId.HasValue)
                 {
-                    var stdFormatted = PersianTextHelper.ToPersianDigits(plan.StandardPricePerSession.ToString("N0", CultureInfo.InvariantCulture));
-                    var discFormatted = PersianTextHelper.ToPersianDigits(plan.DiscountedPricePerSession.ToString("N0", CultureInfo.InvariantCulture));
-                    var upfrontLabel = HomeController.FormatMonthsLabel(plan.UpfrontPaymentPeriodMonths);
-                    var hasDiscount = plan.DiscountPercentage > 0 && plan.DiscountedPricePerSession < plan.StandardPricePerSession;
+                    <div class="pricing-teacher-filter">
+                        <label for="pricing-teacher-select" class="pricing-teacher-label">تعرفه بر اساس استاد:</label>
+                        <select id="pricing-teacher-select" class="pricing-teacher-select">
+                            <option value="">تعرفه پیش‌فرض آکادمی</option>
+                            @foreach (var teacher in Model.TeachersWithOverrides)
+                            {
+                                <option value="@teacher.Id" selected="@(Model.SelectedTeacherId == teacher.Id ? "selected" : null)">
+                                    @teacher.Name
+                                </option>
+                            }
+                        </select>
+                    </div>
+                }
+            </div>
 
-                    var queryParts = new List<string> { $"planId={plan.PlanId}", "paymentType=2" };
-                    if (Model.SelectedTeacherId.HasValue)
+            <!-- Dynamic Pricing Cards Grid -->
+            <div class="pricing-cards-stage">
+                <div id="pricing-cards-grid" class="pricing-cards-grid" data-mode="upfront">
+                    @if (!Model.Plans.Any())
                     {
-                        queryParts.Add($"teacherId={Model.SelectedTeacherId.Value}");
-                    }
-
-                    var targetEnrollUrl = $"{enrollBaseUrl}?{string.Join("&", queryParts)}";
-                    var selectHref = isStudentAuthenticated
-                        ? targetEnrollUrl
-                        : $"{loginBaseUrl}?returnUrl={Uri.EscapeDataString(targetEnrollUrl)}";
-
-                    <article class="pricing-card @(plan.IsPopular ? "pricing-card--popular" : "")"
-                             data-plan-id="@plan.PlanId"
-                             data-duration-minutes="@plan.DurationMinutes"
-                             data-std-price="@plan.StandardPricePerSession.ToString("0.##", CultureInfo.InvariantCulture)"
-                             data-disc-price="@plan.DiscountedPricePerSession.ToString("0.##", CultureInfo.InvariantCulture)"
-                             data-std-formatted="@stdFormatted"
-                             data-disc-formatted="@discFormatted"
-                             data-upfront-months="@plan.UpfrontPaymentPeriodMonths"
-                             data-upfront-label="@upfrontLabel"
-                             data-discount-percent="@plan.DiscountPercentage">
-
-                        @if (plan.IsPopular)
-                        {
-                            <div class="pricing-flame-aura" aria-hidden="true"></div>
-                            <div class="pricing-popular-badge">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M13.5 2.2c.4 2.7-.8 4.6-2.2 6.2-1.1 1.3-1.8 2.4-1.6 3.9.1 1 .8 1.9 1.8 2.2-.6-1-.4-2.3.5-3.2.8-.8 1.5-1.6 1.7-2.8 1.9 1.5 3.1 3.7 3.1 6.1a5.8 5.8 0 0 1-11.6 0c0-3.2 2-5.7 4.2-7.8 1.6-1.5 3.2-2.9 4.1-4.6Z"/>
-                                </svg>
-                                <span>@(string.IsNullOrWhiteSpace(plan.PopularBadgeText) ? "محبوب‌ترین انتخاب" : plan.PopularBadgeText)</span>
-                            </div>
-                        }
-
-                        @if (hasDiscount)
-                        {
-                            <div class="pricing-discount-badge" aria-label="@PersianTextHelper.ToPersianDigits(plan.DiscountPercentage) درصد تخفیف">
-                                <span class="ltr-num">@PersianTextHelper.ToPersianDigits(plan.DiscountPercentage)٪</span>
-                                <span>تخفیف</span>
-                            </div>
-                        }
-
-                        <div class="pricing-card-watermark" aria-hidden="true">
-                            <svg viewBox="0 0 160 120" fill="none">
-                                <ellipse cx="80" cy="64" rx="54" ry="38" stroke="currentColor" stroke-width="1.5"/>
-                                <ellipse cx="80" cy="64" rx="34" ry="22" stroke="currentColor" stroke-width="1.2"/>
-                                <circle cx="80" cy="64" r="10" stroke="currentColor" stroke-width="1.2"/>
-                            </svg>
+                        <div class="pricing-empty-state">
+                            در حال حاضر پلن فعالی برای نمایش وجود ندارد.
                         </div>
+                    }
+                    else
+                    {
+                        foreach (var plan in Model.Plans)
+                        {
+                            var stdFormatted = PersianTextHelper.ToPersianDigits(plan.StandardPricePerSession.ToString("N0", CultureInfo.InvariantCulture));
+                            var discFormatted = PersianTextHelper.ToPersianDigits(plan.DiscountedPricePerSession.ToString("N0", CultureInfo.InvariantCulture));
+                            var upfrontLabel = HomeController.FormatMonthsLabel(plan.UpfrontPaymentPeriodMonths);
+                            var hasDiscount = plan.DiscountPercentage > 0 && plan.DiscountedPricePerSession < plan.StandardPricePerSession;
 
-                        <header class="pricing-card-header">
-                            <h3 class="pricing-card-name">@plan.PlanName</h3>
-                            <div class="pricing-card-meta-row">
-                                <span class="pricing-duration-chip">
-                                    @PersianTextHelper.ToPersianDigits(plan.DurationMinutes) دقیقه هر جلسه
-                                </span>
-                                @if (plan.HasTeacherOverride)
+                            var queryParts = new List<string> { $"planId={plan.PlanId}", "paymentType=2" };
+                            if (Model.SelectedTeacherId.HasValue)
+                            {
+                                queryParts.Add($"teacherId={Model.SelectedTeacherId.Value}");
+                            }
+
+                            var targetEnrollUrl = $"{enrollBaseUrl}?{string.Join("&", queryParts)}";
+                            var selectHref = isStudentAuthenticated
+                                ? targetEnrollUrl
+                                : $"{loginBaseUrl}?returnUrl={Uri.EscapeDataString(targetEnrollUrl)}";
+
+                            <article class="pricing-card @(plan.IsPopular ? "pricing-card--popular" : "")"
+                                     data-plan-id="@plan.PlanId"
+                                     data-duration-minutes="@plan.DurationMinutes"
+                                     data-std-price="@plan.StandardPricePerSession.ToString("0.##", CultureInfo.InvariantCulture)"
+                                     data-disc-price="@plan.DiscountedPricePerSession.ToString("0.##", CultureInfo.InvariantCulture)"
+                                     data-std-formatted="@stdFormatted"
+                                     data-disc-formatted="@discFormatted"
+                                     data-upfront-months="@plan.UpfrontPaymentPeriodMonths"
+                                     data-upfront-label="@upfrontLabel"
+                                     data-discount-percent="@plan.DiscountPercentage">
+
+                                @if (plan.IsPopular)
                                 {
-                                    <span class="pricing-teacher-chip">تعرفه اختصاصی استاد</span>
+                                    <div class="pricing-flame-aura" aria-hidden="true"></div>
+                                    <div class="pricing-popular-badge">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M13.5 2.2c.4 2.7-.8 4.6-2.2 6.2-1.1 1.3-1.8 2.4-1.6 3.9.1 1 .8 1.9 1.8 2.2-.6-1-.4-2.3.5-3.2.8-.8 1.5-1.6 1.7-2.8 1.9 1.5 3.1 3.7 3.1 6.1a5.8 5.8 0 0 1-11.6 0c0-3.2 2-5.7 4.2-7.8 1.6-1.5 3.2-2.9 4.1-4.6Z"/>
+                                        </svg>
+                                        <span>@(string.IsNullOrWhiteSpace(plan.PopularBadgeText) ? "محبوب‌ترین انتخاب" : plan.PopularBadgeText)</span>
+                                    </div>
                                 }
-                            </div>
-                        </header>
 
-                        <div class="pricing-price-block">
-                            <div class="pricing-old-price-slot @(hasDiscount ? "has-discount" : "no-discount")">
                                 @if (hasDiscount)
                                 {
-                                    <span class="pricing-old-price ltr-num">@stdFormatted</span>
+                                    <div class="pricing-discount-badge" aria-label="@PersianTextHelper.ToPersianDigits(plan.DiscountPercentage) درصد تخفیف">
+                                        <span class="ltr-num">@PersianTextHelper.ToPersianDigits(plan.DiscountPercentage)٪</span>
+                                        <span>تخفیف</span>
+                                    </div>
                                 }
-                            </div>
 
-                            <div class="pricing-current-price ltr-num">@discFormatted</div>
+                                <div class="pricing-card-watermark" aria-hidden="true">
+                                    <svg viewBox="0 0 160 120" fill="none">
+                                        <ellipse cx="80" cy="64" rx="54" ry="38" stroke="currentColor" stroke-width="1.5"/>
+                                        <ellipse cx="80" cy="64" rx="34" ry="22" stroke="currentColor" stroke-width="1.2"/>
+                                        <circle cx="80" cy="64" r="10" stroke="currentColor" stroke-width="1.2"/>
+                                    </svg>
+                                </div>
 
-                            <p class="pricing-price-unit">
-                                تومان به ازای هر جلسه
-                            </p>
-                            <p class="pricing-period-note">
-                                در پرداخت @upfrontLabel
-                            </p>
-                        </div>
-
-                        @if (!string.IsNullOrWhiteSpace(plan.Description))
-                        {
-                            <p class="pricing-card-desc">@plan.Description</p>
-                        }
-
-                        <div class="pricing-card-divider" aria-hidden="true"></div>
-
-                        @if (plan.Features is { Count: > 0 })
-                        {
-                            <ul class="pricing-features-list">
-                                @foreach (var feature in plan.Features)
+                                <header class="pricing-card-header">
+                                    <h3 class="pricing-card-name">@plan.PlanName</h3>
+                                    <div class="pricing-card-meta-row">
+                                        @* <span class="pricing-duration-chip">
+                                    @PersianTextHelper.ToPersianDigits(plan.DurationMinutes) دقیقه هر جلسه
+                                </span> *@
+                                        @* @if (plan.HasTeacherOverride)
                                 {
-                                    <li class="pricing-feature-item">
-                                        <span class="pricing-feature-check" aria-hidden="true">
+                                    <span class="pricing-teacher-chip">تعرفه اختصاصی استاد</span>
+                                } *@
+                                    </div>
+                                </header>
+
+                                <div class="pricing-price-block">
+                                    <div class="pricing-old-price-slot @(hasDiscount ? "has-discount" : "no-discount")">
+                                        @if (hasDiscount)
+                                        {
+                                            <span class="pricing-old-price ltr-num">@stdFormatted</span>
+                                        }
+                                    </div>
+
+                                    <div class="pricing-current-price ltr-num">@discFormatted</div>
+
+                                    <p class="pricing-price-unit">
+                                        تومان به ازای هر جلسه
+                                    </p>
+                                    @* <p class="pricing-period-note">
+                                در پرداخت @upfrontLabel
+                            </p> *@
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(plan.Description))
+                                {
+                                    <p class="pricing-card-desc">@plan.Description</p>
+                                }
+
+                                <div class="pricing-card-divider" aria-hidden="true"></div>
+
+                                @if (plan.Features is { Count: > 0 })
+                                {
+                                    <ul class="pricing-features-list">
+                                        @foreach (var feature in plan.Features)
+                                        {
+                                            <li class="pricing-feature-item">
+                                                <span class="pricing-feature-check" aria-hidden="true">
+                                                    <svg viewBox="0 0 20 20" fill="none">
+                                                        <path d="M4.5 10.5L8.2 14.2L15.5 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                                                    </svg>
+                                                </span>
+                                                <span>@feature</span>
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+
+                                <div class="pricing-card-footer">
+                                    <a href="@selectHref"
+                                       class="pricing-select-btn @(plan.IsPopular ? "pricing-select-btn--popular" : "")"
+                                       data-plan-id="@plan.PlanId">
+                                        <span>انتخاب این پلن</span>
+                                        <span class="pricing-select-arrow" aria-hidden="true">
                                             <svg viewBox="0 0 20 20" fill="none">
-                                                <path d="M4.5 10.5L8.2 14.2L15.5 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                                                <path d="M12.5 5.5L7.5 10L12.5 14.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
                                             </svg>
                                         </span>
-                                        <span>@feature</span>
-                                    </li>
-                                }
-                            </ul>
+                                    </a>
+                                </div>
+                            </article>
                         }
-
-                        <div class="pricing-card-footer">
-                            <a href="@selectHref"
-                               class="pricing-select-btn @(plan.IsPopular ? "pricing-select-btn--popular" : "")"
-                               data-plan-id="@plan.PlanId">
-                                <span>انتخاب این پلن</span>
-                                <span class="pricing-select-arrow" aria-hidden="true">
-                                    <svg viewBox="0 0 20 20" fill="none">
-                                        <path d="M12.5 5.5L7.5 10L12.5 14.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-                                    </svg>
-                                </span>
-                            </a>
-                        </div>
-                    </article>
-                }
-            }
+                    }
+                </div>
+            </div>
         </div>
     </div>
-</div>
-</div>
 </section>
 
 <!-- ==================================================================
@@ -802,43 +697,43 @@ SECTION 8 — CALL TO ACTION BANNER
 ================================================================== -->
 @if (site.ShowCtaBanner)
 {
-<section class="cta-section" aria-label="ثبت‌نام در کلاس‌های هم نوا">
-    <div class="container">
-        <div class="cta-banner-wrap">
-            <img src="/assets/media/img/leaf-no-bg3.png"
-                 alt=""
-                 class="cta-leaf-decor"
-                 loading="eager"
-                 decoding="async"
-                 aria-hidden="true"/>
+    <section class="cta-section" aria-label="ثبت‌نام در کلاس‌های هم نوا">
+        <div class="container">
+            <div class="cta-banner-wrap">
+                <img src="/assets/media/img/leaf-no-bg3.png"
+                     alt=""
+                     class="cta-leaf-decor"
+                     loading="eager"
+                     decoding="async"
+                     aria-hidden="true"/>
 
-            <div class="cta-banner">
-                <div class="cta-right-group">
-                    <img src="/assets/media/img/treble-clef.png"
-                         alt=""
-                         class="cta-clef-img"
-                         loading="eager"
-                         decoding="async"
-                         aria-hidden="true"/>
-                    <div class="cta-text-group">
-                        <h2 class="cta-heading">@site.CtaHeading</h2>
-                        <p class="cta-subtext">@site.CtaSubtext</p>
+                <div class="cta-banner">
+                    <div class="cta-right-group">
+                        <img src="/assets/media/img/treble-clef.png"
+                             alt=""
+                             class="cta-clef-img"
+                             loading="eager"
+                             decoding="async"
+                             aria-hidden="true"/>
+                        <div class="cta-text-group">
+                            <h2 class="cta-heading">@site.CtaHeading</h2>
+                            <p class="cta-subtext">@site.CtaSubtext</p>
+                        </div>
                     </div>
-                </div>
 
-                <a href="@site.CtaButtonUrl" class="cta-pill-btn">
-                    <span>@site.CtaButtonText</span>
-                    <svg viewBox="240 3479 14 22" aria-hidden="true">
-                        <path d="M251 3482L243 3490L251 3498"
-                              stroke-width="2.5"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"/>
-                    </svg>
-                </a>
+                    <a href="@site.CtaButtonUrl" class="cta-pill-btn">
+                        <span>@site.CtaButtonText</span>
+                        <svg viewBox="240 3479 14 22" aria-hidden="true">
+                            <path d="M251 3482L243 3490L251 3498"
+                                  stroke-width="2.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                </div>
             </div>
         </div>
-    </div>
-</section>
+    </section>
 }
 
 <!-- ==================================================================
@@ -882,10 +777,10 @@ SECTION 9 — CONTACT AND LOCATION
                                   required></textarea>
 
                     <div class="contact-form-actions">
-                        <button type="submit" class="contact-submit-btn">ارسال پیام</button>
                         <div class="contact-recaptcha-wrap">
                             <div class="g-recaptcha" data-sitekey="6LfkUzcuAAAAAI2leZ_8eyZh_v9_0sGXVpsJ2aU0"></div>
                         </div>
+                        <button type="submit" class="contact-submit-btn">ارسال پیام</button>
                         <span id="contact-form-status" class="contact-form-status" role="status" aria-live="polite"></span>
                     </div>
                 </form>
@@ -916,8 +811,8 @@ SECTION 10 — FOOTER
 ====================================================================== -->
 <footer class="site-footer">
     <div class="footer-wave-top" aria-hidden="true">
-        <svg viewBox="0 0 1440 46" preserveAspectRatio="none">
-            <path d="M0 32C150 -8 330 8 430 34C560 44 760 40 890 22C1050 -6 1280 2 1440 32V46H0V32Z" fill="#3C2111"/>
+        <svg viewBox="0 0 1443 38.2432" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M330 38.1455C200.335 36.1553 0 1.14553 0 1.14553L707.5 1.14552C735.272 -0.482831 760.684 -0.277398 784.557 1.14552L1443 1.14553C1443 1.14553 1228.91 37.1932 1090.5 38.1455C969.174 38.9803 892.631 7.58716 784.557 1.14552L707.5 1.14552C570.5 1.1455 480.249 40.4517 330 38.1455Z" fill="#F3E2D2"/>
         </svg>
     </div>
 
@@ -1026,9 +921,6 @@ SECTION 10 — FOOTER
                     <li>
                         <a href="/Gallery" class="footer-link-item">گالری</a>
                     </li>
-                    <li>
-                        <a href="/Certificates/Verify" class="footer-link-item">استعلام گواهینامه</a>
-                    </li>
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         var footerFullName = string.IsNullOrWhiteSpace(User.Identity?.Name) ? "کاربر هم نوا" : User.Identity!.Name!.Trim();
@@ -1040,15 +932,20 @@ SECTION 10 — FOOTER
                                     ? Url.Action("Index", "Dashboard", new { area = "Referrer" })
                                     : Url.Action("Index", "Dashboard", new { area = "Student" });
                         <li>
-                            <a href="@footerDashboardUrl" class="footer-link-item footer-link-item--user" title="ورود به داشبورد">
-                                <span class="footer-user-name">@footerFullName</span>
-                                <span class="footer-user-badge">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M4 13h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zm0 8h6c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1zm10 0h6c.55 0 1-.45 1-1v-8c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zM13 4v4c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1z"/>
-                                    </svg>
-                                    <span>داشبورد</span>
-                                </span>
-                            </a>
+                            <a href="@footerDashboardUrl" class="auth-pill auth-pill--user" title="ورود به داشبورد">
+                    <span class="auth-pill-avatar" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2c0 .55.45 1 1 1h18c.55 0 1-.45 1-1v-2c0-3.33-6.67-5-10-5z"/>
+                        </svg>
+                    </span>
+                    <span class="auth-pill-name">@footerFullName</span>
+                    @* <span class="auth-pill-badge">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 13h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zm0 8h6c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1zm10 0h6c.55 0 1-.45 1-1v-8c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zM13 4v4c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1z" />
+                        </svg>
+                        <span>داشبورد</span>
+                    </span> *@
+                </a>
                         </li>
                     }
                     else

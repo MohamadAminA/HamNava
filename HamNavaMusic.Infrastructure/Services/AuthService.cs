@@ -1,280 +1,422 @@
 using System.Data;
 using System.Security.Cryptography;
 using System.Text;
+using HamNavaMusic.Application.Common;
 using HamNavaMusic.Application.Configuration;
-using HamNavaMusic.Infrastructure.Persistence;
-using HamNavaMusic.Domain.Entities;
+using HamNavaMusic.Application.Interfaces;
 using HamNavaMusic.Application.ViewModels;
+using HamNavaMusic.Domain.Entities;
+using HamNavaMusic.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
-using HamNavaMusic.Application.Common;
-using HamNavaMusic.Application.Interfaces;
 namespace HamNavaMusic.Infrastructure.Services;
 
 public class AuthService(
     HamNavaDbContext db,
     IOtpSmsSender smsSender,
+    IOtpEmailSender emailSender,
     IOptions<OtpOptions> otpOptions,
-    IOptions<SmsSettings> smsSettings) : IAuthService
+    IOptions<SmsSettings> smsSettings,
+    IOptions<EmailSettings> emailSettings) : IAuthService
 {
+    private const string AllowedAdminPhone = "09013348988";
     private readonly HamNavaDbContext _db = db;
     private readonly IOtpSmsSender _smsSender = smsSender;
+    private readonly IOtpEmailSender _emailSender = emailSender;
     private readonly OtpOptions _otp = otpOptions.Value;
     private readonly SmsSettings _smsSettings = smsSettings.Value;
+    private readonly EmailSettings _emailSettings = emailSettings.Value;
 
-    public async Task<OtpRequestResult> RequestOtpAsync(string rawPhone, CancellationToken ct = default)
+    private bool BothOtpChannelsDisabled => !_smsSettings.Enabled && !_emailSettings.Enabled;
+
+    public async Task<OtpRequestResult> RequestOtpAsync(string rawIdentifier, CancellationToken ct = default)
     {
-        var phone = PhoneNumberNormalizer.Normalize(rawPhone);
-        if (!PhoneNumberNormalizer.IsValidIranianMobile(phone))
+        if (!TryResolveLoginIdentifier(rawIdentifier, checkEnabledFlags: true,
+                out var channel, out var target, out var errorKind, out var errorMessage))
         {
-            return new OtpRequestResult(false, phone, false, 0,
-                "شماره موبایل واردشده معتبر نیست. لطفاً یک شماره موبایل ایرانی (مانند 09123456789) وارد کنید.",
-                OtpErrorKind.InvalidPhone);
+            return new OtpRequestResult(false, target, channel, false, 0, errorMessage, errorKind);
         }
 
-        if (!_smsSettings.Enabled)
+        if (BothOtpChannelsDisabled)
         {
-            var existingUser = await _db.Users.FirstOrDefaultAsync(u => u.PhoneNumber == phone, ct);
+            var existingUser = await FindUserByChannelAsync(channel, target, ct);
             if (existingUser is not null)
             {
-                if (!existingUser.IsActive)
+                if (!CanUserSignIn(existingUser, out var disabledMessage))
                 {
-                    return new OtpRequestResult(false, phone, true, 0,
-                        "حساب کاربری شما غیرفعال است. لطفاً با پشتیبانی تماس بگیرید.",
-                        OtpErrorKind.AccountDisabled,
-                        RequiresOtp: false);
+                    return new OtpRequestResult(false, target, channel, true, 0,
+                        disabledMessage, OtpErrorKind.AccountDisabled, RequiresOtp: false);
                 }
 
-                return new OtpRequestResult(true, phone, true, 0,
+                return new OtpRequestResult(true, target, channel, true, 0,
                     "ورود با موفقیت انجام شد.",
                     RequiresOtp: false,
                     NeedsRegistration: false,
                     User: existingUser);
             }
 
-            return new OtpRequestResult(true, phone, false, 0,
-                "شماره موبایل ثبت شد. لطفاً اطلاعات ثبت‌نام خود را تکمیل کنید.",
+            var prompt = channel == OtpChannel.Email
+                ? "ایمیل ثبت شد. لطفاً اطلاعات ثبت‌نام خود را تکمیل کنید."
+                : "شماره موبایل ثبت شد. لطفاً اطلاعات ثبت‌نام خود را تکمیل کنید.";
+
+            return new OtpRequestResult(true, target, channel, false, 0,
+                prompt,
                 RequiresOtp: false,
                 NeedsRegistration: true);
         }
 
-        var now = DateTimeOffset.UtcNow;
-        var dayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
-
-        await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-
-        var todaySentLogs = await _db.OtpRequestLogs
-            .Where(l => l.PhoneNumber == phone && l.RequestedAt >= dayStart && l.RequestStatus == OtpRequestStatus.Sent)
-            .OrderByDescending(l => l.RequestedAt)
-            .ToListAsync(ct);
-
-        if (todaySentLogs.Count >= _otp.DailyRequestLimit)
+        var isExistingUser = await FindUserByChannelAsync(channel, target, ct) is not null;
+        var issueResult = await IssueAndSendOtpAsync(target, channel, ct);
+        if (!issueResult.Success)
         {
-            _db.OtpRequestLogs.Add(new OtpRequestLog
-            {
-                PhoneNumber = phone,
-                RequestedAt = now,
-                RequestStatus = OtpRequestStatus.DailyLimitExceeded
-            });
-            await _db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
-
-            return new OtpRequestResult(false, phone, false, 0,
-                "سقف مجاز درخواست کد تأیید روزانه (۱۰ بار) برای این شماره به پایان رسیده است. لطفاً فردا دوباره تلاش کنید.",
-                OtpErrorKind.DailyLimitExceeded);
+            return new OtpRequestResult(false, target, channel, isExistingUser,
+                issueResult.CooldownSeconds, issueResult.Message, issueResult.ErrorKind);
         }
-
-        if (todaySentLogs.Count > 0)
-        {
-            var lastSent = todaySentLogs[0].RequestedAt;
-            var requiredCooldown = todaySentLogs.Count == 1
-                ? _otp.FirstResendCooldownSeconds
-                : _otp.SubsequentResendCooldownSeconds;
-
-            var elapsed = (int)(now - lastSent).TotalSeconds;
-            if (elapsed < requiredCooldown)
-            {
-                var remaining = requiredCooldown - elapsed;
-                _db.OtpRequestLogs.Add(new OtpRequestLog
-                {
-                    PhoneNumber = phone,
-                    RequestedAt = now,
-                    RequestStatus = OtpRequestStatus.RateLimited
-                });
-                await _db.SaveChangesAsync(ct);
-                await tx.CommitAsync(ct);
-
-                return new OtpRequestResult(false, phone, false, remaining,
-                    $"لطفاً {remaining} ثانیه دیگر برای ارسال مجدد کد تأیید صبر کنید.",
-                    OtpErrorKind.RateLimited);
-            }
-        }
-
-        // Invalidate any previous unused OTPs for this phone number
-        var activeOtps = await _db.OtpVerifications
-            .Where(o => o.PhoneNumber == phone && !o.IsUsed)
-            .ToListAsync(ct);
-        foreach (var oldOtp in activeOtps)
-        {
-            oldOtp.IsUsed = true;
-        }
-
-        var otpCode = RandomNumberGenerator.GetInt32(0, 10000).ToString("D4");
-        var codeHash = ComputeOtpHash(phone, otpCode);
-
-        _db.OtpVerifications.Add(new OtpVerification
-        {
-            PhoneNumber = phone,
-            CodeHash = codeHash,
-            CreatedAt = now,
-            ExpiresAt = now.AddMinutes(_otp.ExpirationMinutes),
-            FailedAttempts = 0,
-            IsUsed = false
-        });
-
-        _db.OtpRequestLogs.Add(new OtpRequestLog
-        {
-            PhoneNumber = phone,
-            RequestedAt = now,
-            RequestStatus = OtpRequestStatus.Sent
-        });
-
-        var isExistingUser = await _db.Users.AnyAsync(u => u.PhoneNumber == phone, ct);
-
-        await _db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-
-        var smsResult = await _smsSender.SendOtpAsync(phone, otpCode, ct);
-        if (!smsResult.Success)
-        {
-            return new OtpRequestResult(false, phone, isExistingUser, 0,
-                "خطا در ارسال پیامک کد تأیید. لطفاً کمی بعد دوباره تلاش کنید.",
-                OtpErrorKind.ServerError);
-        }
-
-        var nextCooldown = todaySentLogs.Count == 0
-            ? _otp.FirstResendCooldownSeconds
-            : _otp.SubsequentResendCooldownSeconds;
 
         return new OtpRequestResult(
             true,
-            phone,
+            target,
+            channel,
             isExistingUser,
-            nextCooldown,
-            "کد تأیید ۴ رقمی به شماره موبایل شما ارسال شد.");
+            issueResult.CooldownSeconds,
+            issueResult.Message);
     }
 
-    public async Task<OtpVerifyResult> VerifyOtpAsync(string rawPhone, string rawCode, CancellationToken ct = default)
+    public async Task<OtpVerifyResult> VerifyOtpAsync(string rawIdentifier, string rawCode, CancellationToken ct = default)
     {
-        var phone = PhoneNumberNormalizer.Normalize(rawPhone);
-        if (!_smsSettings.Enabled)
+        if (!TryResolveLoginIdentifier(rawIdentifier, checkEnabledFlags: true,
+                out var channel, out var target, out var errorKind, out var errorMessage))
         {
-            return new OtpVerifyResult(false, phone, false, null,
-                "تأیید پیامکی در حال حاضر غیرفعال است.", OtpErrorKind.ServerError);
+            return new OtpVerifyResult(false, target, channel, false, null, errorMessage, errorKind);
         }
 
-        var code = PhoneNumberNormalizer.ToEnglishDigits(rawCode).Trim();
-
-        if (!PhoneNumberNormalizer.IsValidIranianMobile(phone))
+        if (BothOtpChannelsDisabled)
         {
-            return new OtpVerifyResult(false, phone, false, null,
-                "شماره موبایل نامعتبر است.", OtpErrorKind.InvalidPhone);
+            return new OtpVerifyResult(false, target, channel, false, null,
+                "تأیید کد یک‌بارمصرف در حال حاضر غیرفعال است.", OtpErrorKind.ServerError);
         }
 
-        if (code.Length != _otp.CodeLength || !code.All(char.IsDigit))
+        var verifyResult = await VerifyOtpCoreAsync(target, channel, rawCode, ct);
+        if (!verifyResult.Success)
         {
-            return new OtpVerifyResult(false, phone, false, null,
-                "کد تأیید باید ۴ رقم باشد.", OtpErrorKind.InvalidCode);
+            return new OtpVerifyResult(false, target, channel, false, null,
+                verifyResult.Message, verifyResult.ErrorKind);
         }
 
-        var now = DateTimeOffset.UtcNow;
-        await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-
-        var latestOtp = await _db.OtpVerifications
-            .Where(o => o.PhoneNumber == phone && !o.IsUsed)
-            .OrderByDescending(o => o.CreatedAt)
-            .FirstOrDefaultAsync(ct);
-
-        if (latestOtp is null)
-        {
-            await tx.CommitAsync(ct);
-            return new OtpVerifyResult(false, phone, false, null,
-                "کد تأیید فعالی یافت نشد. لطفاً دوباره درخواست کد دهید.", OtpErrorKind.Expired);
-        }
-
-        if (latestOtp.ExpiresAt <= now)
-        {
-            latestOtp.IsUsed = true;
-            await _db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
-            return new OtpVerifyResult(false, phone, false, null,
-                "اعتبار کد تأیید به پایان رسیده است. لطفاً کد جدید دریافت کنید.", OtpErrorKind.Expired);
-        }
-
-        if (latestOtp.FailedAttempts >= _otp.MaxFailedAttempts)
-        {
-            latestOtp.IsUsed = true;
-            await _db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
-            return new OtpVerifyResult(false, phone, false, null,
-                "تعداد تلاش‌های ناموفق به حداکثر رسید. لطفاً کد تأیید جدید درخواست کنید.", OtpErrorKind.MaxAttemptsReached);
-        }
-
-        var expectedHashBytes = Convert.FromHexString(latestOtp.CodeHash);
-        var actualHashBytes = Convert.FromHexString(ComputeOtpHash(phone, code));
-
-        if (!CryptographicOperations.FixedTimeEquals(expectedHashBytes, actualHashBytes))
-        {
-            latestOtp.FailedAttempts++;
-            var reachedMax = latestOtp.FailedAttempts >= _otp.MaxFailedAttempts;
-            if (reachedMax)
-                latestOtp.IsUsed = true;
-
-            await _db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
-
-            return new OtpVerifyResult(false, phone, false, null,
-                reachedMax
-                    ? "تعداد تلاش‌های ناموفق به ۱۰ بار رسید و کد باطل شد. لطفاً کد جدید دریافت کنید."
-                    : "کد تأیید واردشده نادرست است. لطفاً دوباره بررسی کنید.",
-                reachedMax ? OtpErrorKind.MaxAttemptsReached : OtpErrorKind.InvalidCode);
-        }
-
-        latestOtp.IsUsed = true;
-        latestOtp.VerifiedAt = now;
-
-        var existingUser = await _db.Users.FirstOrDefaultAsync(u => u.PhoneNumber == phone, ct);
-        await _db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-
+        var existingUser = await FindUserByChannelAsync(channel, target, ct);
         if (existingUser is not null)
         {
-            if (!existingUser.IsActive)
+            if (!CanUserSignIn(existingUser, out var disabledMessage))
             {
-                return new OtpVerifyResult(false, phone, false, null,
-                    "حساب کاربری شما غیرفعال است. لطفاً با پشتیبانی تماس بگیرید.",
-                    OtpErrorKind.AccountDisabled);
+                return new OtpVerifyResult(false, target, channel, false, null,
+                    disabledMessage, OtpErrorKind.AccountDisabled);
             }
 
-            return new OtpVerifyResult(true, phone, false, existingUser,
+            return new OtpVerifyResult(true, target, channel, false, existingUser,
                 "ورود با موفقیت انجام شد.");
         }
 
-        return new OtpVerifyResult(true, phone, true, null,
-            "شماره موبایل تأیید شد. لطفاً اطلاعات ثبت‌نام خود را تکمیل کنید.");
+        var nextMsg = channel == OtpChannel.Email
+            ? "ایمیل شما تأیید شد. لطفاً اطلاعات ثبت‌نام خود را تکمیل کنید."
+            : "شماره موبایل تأیید شد. لطفاً اطلاعات ثبت‌نام خود را تکمیل کنید.";
+
+        return new OtpVerifyResult(true, target, channel, true, null, nextMsg);
     }
 
-    public async Task<OperationResult> RegisterStudentAsync(RegisterViewModel model, string verifiedPhone, CancellationToken ct = default)
+    public async Task<SecondaryOtpRequestResult> RequestSecondaryOtpAsync(
+        string registrationToken,
+        string rawTarget,
+        OtpChannel expectedChannel,
+        CancellationToken ct = default)
     {
-        var phone = PhoneNumberNormalizer.Normalize(verifiedPhone);
-        if (!PhoneNumberNormalizer.IsValidIranianMobile(phone))
-            return new OperationResult(false, "شماره موبایل تأییدشده معتبر نیست.");
+        if (!ValidateRegistrationToken(registrationToken, out var primaryChannel, out _))
+        {
+            return new SecondaryOtpRequestResult(false, string.Empty, expectedChannel, 0,
+                "نشست ثبت‌نام منقضی شده است. لطفاً دوباره وارد شوید.", OtpErrorKind.Expired);
+        }
+
+        if (primaryChannel == expectedChannel)
+        {
+            return new SecondaryOtpRequestResult(false, string.Empty, expectedChannel, 0,
+                "کانال تأیید ثانویه معتبر نیست.", OtpErrorKind.ServerError);
+        }
+
+        if (!TryNormalizeAndValidateTarget(rawTarget, expectedChannel,
+                out var normalizedTarget, out var invalidKind, out var invalidMessage))
+        {
+            return new SecondaryOtpRequestResult(false, normalizedTarget, expectedChannel, 0,
+                invalidMessage, invalidKind);
+        }
+
+        var exists = await FindUserByChannelAsync(expectedChannel, normalizedTarget, ct) is not null;
+        if (exists)
+        {
+            var dupMsg = expectedChannel == OtpChannel.Email
+                ? "این ایمیل قبلاً در سیستم ثبت شده است."
+                : "این شماره موبایل قبلاً در سیستم ثبت شده است.";
+            return new SecondaryOtpRequestResult(false, normalizedTarget, expectedChannel, 0,
+                dupMsg, OtpErrorKind.DuplicateTarget);
+        }
+
+        if (!IsChannelEnabled(expectedChannel))
+        {
+            var token = CreateSecondaryVerificationToken(expectedChannel, normalizedTarget);
+            return new SecondaryOtpRequestResult(true, normalizedTarget, expectedChannel, 0,
+                "تأیید انجام شد.", RequiresOtp: false, VerificationToken: token);
+        }
+
+        var issueResult = await IssueAndSendOtpAsync(normalizedTarget, expectedChannel, ct);
+        if (!issueResult.Success)
+        {
+            return new SecondaryOtpRequestResult(false, normalizedTarget, expectedChannel,
+                issueResult.CooldownSeconds, issueResult.Message, issueResult.ErrorKind);
+        }
+
+        return new SecondaryOtpRequestResult(true, normalizedTarget, expectedChannel,
+            issueResult.CooldownSeconds, issueResult.Message);
+    }
+
+    public async Task<SecondaryOtpVerifyResult> VerifySecondaryOtpAsync(
+        string registrationToken,
+        string rawTarget,
+        OtpChannel expectedChannel,
+        string rawCode,
+        CancellationToken ct = default)
+    {
+        if (!ValidateRegistrationToken(registrationToken, out var primaryChannel, out _) ||
+            primaryChannel == expectedChannel)
+        {
+            return new SecondaryOtpVerifyResult(false, string.Empty, expectedChannel, null,
+                "نشست ثبت‌نام منقضی شده است. لطفاً دوباره وارد شوید.", OtpErrorKind.Expired);
+        }
+
+        if (!TryNormalizeAndValidateTarget(rawTarget, expectedChannel,
+                out var normalizedTarget, out var invalidKind, out var invalidMessage))
+        {
+            return new SecondaryOtpVerifyResult(false, normalizedTarget, expectedChannel, null,
+                invalidMessage, invalidKind);
+        }
+
+        if (!IsChannelEnabled(expectedChannel))
+        {
+            var token = CreateSecondaryVerificationToken(expectedChannel, normalizedTarget);
+            return new SecondaryOtpVerifyResult(true, normalizedTarget, expectedChannel, token,
+                "تأیید انجام شد.");
+        }
+
+        var verifyResult = await VerifyOtpCoreAsync(normalizedTarget, expectedChannel, rawCode, ct);
+        if (!verifyResult.Success)
+        {
+            return new SecondaryOtpVerifyResult(false, normalizedTarget, expectedChannel, null,
+                verifyResult.Message, verifyResult.ErrorKind);
+        }
+
+        var verificationToken = CreateSecondaryVerificationToken(expectedChannel, normalizedTarget);
+        var okMsg = expectedChannel == OtpChannel.Email
+            ? "ایمیل شما با موفقیت تأیید شد."
+            : "شماره موبایل شما با موفقیت تأیید شد.";
+
+        return new SecondaryOtpVerifyResult(true, normalizedTarget, expectedChannel, verificationToken, okMsg);
+    }
+
+    public async Task<ContactChangeOtpRequestResult> RequestContactChangeOtpAsync(
+        int userId,
+        string rawTarget,
+        OtpChannel channel,
+        CancellationToken ct = default)
+    {
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
+        if (user is null)
+        {
+            return new ContactChangeOtpRequestResult(false, string.Empty, channel, 0,
+                "کاربر یافت نشد.", OtpErrorKind.ServerError);
+        }
+
+        if (!TryNormalizeAndValidateTarget(rawTarget, channel,
+                out var normalizedTarget, out var invalidKind, out var invalidMessage))
+        {
+            return new ContactChangeOtpRequestResult(false, normalizedTarget, channel, 0,
+                invalidMessage, invalidKind);
+        }
+
+        var isSameAsCurrent = channel == OtpChannel.Sms
+            ? string.Equals(user.PhoneNumber, normalizedTarget, StringComparison.Ordinal)
+            : !string.IsNullOrWhiteSpace(user.Email) &&
+              string.Equals(AuthIdentifierHelper.NormalizeEmail(user.Email), normalizedTarget, StringComparison.Ordinal);
+
+        if (isSameAsCurrent)
+        {
+            var sameMsg = channel == OtpChannel.Email
+                ? "این ایمیل هم‌اکنون در حساب کاربری شما ثبت شده است."
+                : "این شماره موبایل هم‌اکنون در حساب کاربری شما ثبت شده است.";
+            return new ContactChangeOtpRequestResult(false, normalizedTarget, channel, 0,
+                sameMsg, channel == OtpChannel.Email ? OtpErrorKind.InvalidEmail : OtpErrorKind.InvalidPhone);
+        }
+
+        var duplicateExists = channel == OtpChannel.Email
+            ? await _db.Users.AnyAsync(u => u.Id != userId && u.Email != null && u.Email.ToLower() == normalizedTarget, ct)
+            : await _db.Users.AnyAsync(u => u.Id != userId && u.PhoneNumber == normalizedTarget, ct);
+
+        if (duplicateExists)
+        {
+            var dupMsg = channel == OtpChannel.Email
+                ? "این ایمیل قبلاً برای کاربر دیگری ثبت شده است."
+                : "این شماره موبایل قبلاً برای کاربر دیگری ثبت شده است.";
+            return new ContactChangeOtpRequestResult(false, normalizedTarget, channel, 0,
+                dupMsg, OtpErrorKind.DuplicateTarget);
+        }
+
+        if (!IsChannelEnabled(channel))
+        {
+            if (channel == OtpChannel.Sms)
+                user.PhoneNumber = normalizedTarget;
+            else
+                user.Email = normalizedTarget;
+            user.UpdatedAt = DateTimeOffset.UtcNow;
+            await _db.SaveChangesAsync(ct);
+
+            var updatedMsg = channel == OtpChannel.Email
+                ? "ایمیل شما با موفقیت به‌روزرسانی شد."
+                : "شماره موبایل شما با موفقیت به‌روزرسانی شد.";
+            return new ContactChangeOtpRequestResult(true, normalizedTarget, channel, 0,
+                updatedMsg, RequiresOtp: false, User: user);
+        }
+
+        var issueResult = await IssueAndSendOtpAsync(normalizedTarget, channel, ct);
+        if (!issueResult.Success)
+        {
+            return new ContactChangeOtpRequestResult(false, normalizedTarget, channel,
+                issueResult.CooldownSeconds, issueResult.Message, issueResult.ErrorKind);
+        }
+
+        return new ContactChangeOtpRequestResult(true, normalizedTarget, channel,
+            issueResult.CooldownSeconds, issueResult.Message);
+    }
+
+    public async Task<ContactChangeOtpVerifyResult> VerifyContactChangeOtpAsync(
+        int userId,
+        string rawTarget,
+        OtpChannel channel,
+        string rawCode,
+        CancellationToken ct = default)
+    {
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
+        if (user is null)
+        {
+            return new ContactChangeOtpVerifyResult(false, string.Empty, channel, null,
+                "کاربر یافت نشد.", OtpErrorKind.ServerError);
+        }
+
+        if (!TryNormalizeAndValidateTarget(rawTarget, channel,
+                out var normalizedTarget, out var invalidKind, out var invalidMessage))
+        {
+            return new ContactChangeOtpVerifyResult(false, normalizedTarget, channel, null,
+                invalidMessage, invalidKind);
+        }
+
+        var duplicateExists = channel == OtpChannel.Email
+            ? await _db.Users.AnyAsync(u => u.Id != userId && u.Email != null && u.Email.ToLower() == normalizedTarget, ct)
+            : await _db.Users.AnyAsync(u => u.Id != userId && u.PhoneNumber == normalizedTarget, ct);
+
+        if (duplicateExists)
+        {
+            var dupMsg = channel == OtpChannel.Email
+                ? "این ایمیل قبلاً برای کاربر دیگری ثبت شده است."
+                : "این شماره موبایل قبلاً برای کاربر دیگری ثبت شده است.";
+            return new ContactChangeOtpVerifyResult(false, normalizedTarget, channel, null,
+                dupMsg, OtpErrorKind.DuplicateTarget);
+        }
+
+        if (IsChannelEnabled(channel))
+        {
+            var verifyResult = await VerifyOtpCoreAsync(normalizedTarget, channel, rawCode, ct);
+            if (!verifyResult.Success)
+            {
+                return new ContactChangeOtpVerifyResult(false, normalizedTarget, channel, null,
+                    verifyResult.Message, verifyResult.ErrorKind);
+            }
+        }
+
+        if (channel == OtpChannel.Sms)
+            user.PhoneNumber = normalizedTarget;
+        else
+            user.Email = normalizedTarget;
+        user.UpdatedAt = DateTimeOffset.UtcNow;
+        await _db.SaveChangesAsync(ct);
+
+        var okMsg = channel == OtpChannel.Email
+            ? "ایمیل جدید با موفقیت تأیید و ثبت شد."
+            : "شماره موبایل جدید با موفقیت تأیید و ثبت شد.";
+
+        return new ContactChangeOtpVerifyResult(true, normalizedTarget, channel, user, okMsg);
+    }
+
+    public async Task<OperationResult> RegisterStudentAsync(
+        RegisterViewModel model,
+        OtpChannel primaryChannel,
+        string verifiedPrimaryTarget,
+        string? secondaryVerificationToken,
+        CancellationToken ct = default)
+    {
+        string phone;
+        string? email;
+
+        if (primaryChannel == OtpChannel.Sms)
+        {
+            phone = PhoneNumberNormalizer.Normalize(verifiedPrimaryTarget);
+            if (!PhoneNumberNormalizer.IsValidIranianMobile(phone))
+                return new OperationResult(false, "شماره موبایل تأییدشده معتبر نیست.");
+
+            if (string.IsNullOrWhiteSpace(model.Email))
+            {
+                email = null;
+            }
+            else
+            {
+                email = AuthIdentifierHelper.NormalizeEmail(model.Email);
+                if (!AuthIdentifierHelper.IsValidEmail(email))
+                    return new OperationResult(false, "فرمت ایمیل واردشده معتبر نیست.");
+
+                if (_emailSettings.Enabled)
+                {
+                    if (string.IsNullOrWhiteSpace(secondaryVerificationToken) ||
+                        !ValidateSecondaryVerificationToken(secondaryVerificationToken, OtpChannel.Email, out var verifiedEmail) ||
+                        !string.Equals(verifiedEmail, email, StringComparison.Ordinal))
+                    {
+                        return new OperationResult(false, "لطفاً ابتدا ایمیل واردشده را با کد تأیید، تأیید کنید.");
+                    }
+                }
+            }
+        }
+        else
+        {
+            email = AuthIdentifierHelper.NormalizeEmail(verifiedPrimaryTarget);
+            if (!AuthIdentifierHelper.IsValidEmail(email))
+                return new OperationResult(false, "ایمیل تأییدشده معتبر نیست.");
+
+            phone = PhoneNumberNormalizer.Normalize(model.PhoneNumber);
+            if (!PhoneNumberNormalizer.IsValidIranianMobile(phone))
+                return new OperationResult(false, "لطفاً یک شماره موبایل معتبر ایرانی (مانند 09123456789) وارد کنید.");
+
+            if (_smsSettings.Enabled)
+            {
+                if (string.IsNullOrWhiteSpace(secondaryVerificationToken) ||
+                    !ValidateSecondaryVerificationToken(secondaryVerificationToken, OtpChannel.Sms, out var verifiedPhone) ||
+                    !string.Equals(verifiedPhone, phone, StringComparison.Ordinal))
+                {
+                    return new OperationResult(false, "لطفاً ابتدا شماره موبایل خود را با کد تأیید، تأیید کنید.");
+                }
+            }
+        }
 
         await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
 
         if (await _db.Users.AnyAsync(u => u.PhoneNumber == phone, ct))
             return new OperationResult(false, "این شماره موبایل قبلاً ثبت شده است.");
+
+        if (email is not null && await _db.Users.AnyAsync(u => u.Email != null && u.Email.ToLower() == email, ct))
+            return new OperationResult(false, "این ایمیل قبلاً در سیستم ثبت شده است.");
 
         int? referredByUserId = null;
         if (!string.IsNullOrWhiteSpace(model.ReferralCode))
@@ -303,7 +445,7 @@ public class AuthService(
         {
             var jalaliHelper = new JalaliDateService();
             if (!jalaliHelper.TryParseJalali(model.BirthDateJalali, out var parsedBirthDate))
-                return new OperationResult(false, "فرمت تاریخ تولد جلالی معتبر نیست (مثال: 1380/05/14).");
+                return new OperationResult(false, "فرمت تاریخ تولد  معتبر نیست (مثال: 1380/05/14).");
             birthDate = parsedBirthDate;
         }
 
@@ -313,7 +455,7 @@ public class AuthService(
             PhoneNumber = phone,
             FirstName = model.FirstName.Trim(),
             LastName = model.LastName.Trim(),
-            Email = string.IsNullOrWhiteSpace(model.Email) ? null : model.Email.Trim(),
+            Email = email,
             Gender = model.Gender,
             BirthDate = birthDate,
             Role = UserRole.Student,
@@ -433,7 +575,6 @@ public class AuthService(
             return new OperationResult(true, "انتخاب زمان کلاس به بعد موکول شد.");
         }
 
-        // Release any previous selection by this student
         var previousSelections = await _db.StudentClassTimeSelections
             .Where(s => s.StudentId == studentId && s.Status == ClassTimeSelectionStatus.Selected)
             .ToListAsync(ct);
@@ -475,72 +616,17 @@ public class AuthService(
         return new OperationResult(true, "زمان کلاس با موفقیت ثبت شد.");
     }
 
-    public string CreateRegistrationToken(string normalizedPhone)
-    {
-        var exp = DateTimeOffset.UtcNow.AddMinutes(15).ToUnixTimeSeconds();
-        var payload = $"{normalizedPhone}|{exp}";
-        var sig = ComputeHmacHex($"REG|{payload}");
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes($"{payload}|{sig}"));
-    }
+    public string CreateRegistrationToken(OtpChannel channel, string normalizedTarget)
+        => CreateSignedTargetToken("REG", channel, normalizedTarget, TimeSpan.FromMinutes(30));
 
-    public bool ValidateRegistrationToken(string token, out string normalizedPhone)
+    public bool ValidateRegistrationToken(string token, out OtpChannel channel, out string normalizedTarget)
+        => ValidateSignedTargetToken("REG", token, out channel, out normalizedTarget);
+
+    public bool ValidateSecondaryVerificationToken(string token, OtpChannel expectedChannel, out string normalizedTarget)
     {
-        normalizedPhone = string.Empty;
-        if (string.IsNullOrWhiteSpace(token))
+        if (!ValidateSignedTargetToken("SEC", token, out var channel, out normalizedTarget))
             return false;
-
-        try
-        {
-            var decoded = Encoding.UTF8.GetString(Convert.FromBase64String(token));
-            var parts = decoded.Split('|');
-            if (parts.Length != 3) return false;
-
-            var phone = parts[0];
-            if (!long.TryParse(parts[1], out var exp) || DateTimeOffset.UtcNow.ToUnixTimeSeconds() > exp)
-                return false;
-
-            var expectedSig = Convert.FromHexString(ComputeHmacHex($"REG|{phone}|{exp}"));
-            var actualSig = Convert.FromHexString(parts[2]);
-
-            if (!CryptographicOperations.FixedTimeEquals(expectedSig, actualSig))
-                return false;
-
-            normalizedPhone = phone;
-            return PhoneNumberNormalizer.IsValidIranianMobile(phone);
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    private string ComputeOtpHash(string phone, string code) => ComputeHmacHex($"OTP|{phone}|{code}");
-
-    private string ComputeHmacHex(string data)
-    {
-        var secret = string.IsNullOrWhiteSpace(_otp.HmacSecret)
-            ? throw new InvalidOperationException("OtpOptions:HmacSecret is not configured.")
-            : _otp.HmacSecret;
-
-        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
-        var bytes = hmac.ComputeHash(Encoding.UTF8.GetBytes(data));
-        return Convert.ToHexString(bytes);
-    }
-
-    private async Task<string> GenerateUniqueReferralCodeAsync(CancellationToken ct)
-    {
-        const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        for (var attempt = 0; attempt < 10; attempt++)
-        {
-            var chars = new char[6];
-            for (var i = 0; i < chars.Length; i++)
-                chars[i] = alphabet[RandomNumberGenerator.GetInt32(alphabet.Length)];
-
-            var candidate = $"HN{new string(chars)}";
-            if (!await _db.Users.AnyAsync(u => u.ReferralCode == candidate, ct))
-                return candidate;
-        }
-        return $"HN{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
+        return channel == expectedChannel;
     }
 
     public async Task<bool> RecordReferralLinkVisitAsync(
@@ -575,5 +661,392 @@ public class AuthService(
         }
 
         return true;
+    }
+
+    private bool IsChannelEnabled(OtpChannel channel) => channel switch
+    {
+        OtpChannel.Sms => _smsSettings.Enabled,
+        OtpChannel.Email => _emailSettings.Enabled,
+        _ => false
+    };
+
+    private bool TryResolveLoginIdentifier(
+        string? rawIdentifier,
+        bool checkEnabledFlags,
+        out OtpChannel channel,
+        out string normalizedTarget,
+        out OtpErrorKind errorKind,
+        out string errorMessage)
+    {
+        channel = AuthIdentifierHelper.DetectChannel(rawIdentifier);
+
+        if (checkEnabledFlags && !BothOtpChannelsDisabled)
+        {
+            if (channel == OtpChannel.Email && !_emailSettings.Enabled)
+            {
+                normalizedTarget = string.Empty;
+                errorKind = OtpErrorKind.MethodDisabled;
+                errorMessage = "ورود با ایمیل در حال حاضر غیرفعال است. لطفاً شماره موبایل خود را وارد کنید.";
+                return false;
+            }
+
+            if (channel == OtpChannel.Sms && !_smsSettings.Enabled)
+            {
+                normalizedTarget = string.Empty;
+                errorKind = OtpErrorKind.MethodDisabled;
+                errorMessage = "ورود با شماره موبایل در حال حاضر غیرفعال است. لطفاً ایمیل خود را وارد کنید.";
+                return false;
+            }
+        }
+
+        return TryNormalizeAndValidateTarget(rawIdentifier, channel, out normalizedTarget, out errorKind, out errorMessage);
+    }
+
+    private static bool TryNormalizeAndValidateTarget(
+        string? rawTarget,
+        OtpChannel channel,
+        out string normalizedTarget,
+        out OtpErrorKind errorKind,
+        out string errorMessage)
+    {
+        if (channel == OtpChannel.Email)
+        {
+            normalizedTarget = AuthIdentifierHelper.NormalizeEmail(rawTarget);
+            if (!AuthIdentifierHelper.IsValidEmail(normalizedTarget))
+            {
+                errorKind = OtpErrorKind.InvalidEmail;
+                errorMessage = "ایمیل واردشده معتبر نیست. لطفاً یک ایمیل صحیح (مانند name@example.com) وارد کنید.";
+                return false;
+            }
+
+            errorKind = OtpErrorKind.None;
+            errorMessage = string.Empty;
+            return true;
+        }
+
+        normalizedTarget = PhoneNumberNormalizer.Normalize(rawTarget);
+        if (!PhoneNumberNormalizer.IsValidIranianMobile(normalizedTarget))
+        {
+            errorKind = OtpErrorKind.InvalidPhone;
+            errorMessage = "شماره موبایل واردشده معتبر نیست. لطفاً یک شماره موبایل ایرانی (مانند 09123456789) وارد کنید.";
+            return false;
+        }
+
+        errorKind = OtpErrorKind.None;
+        errorMessage = string.Empty;
+        return true;
+    }
+
+    private Task<User?> FindUserByChannelAsync(OtpChannel channel, string normalizedTarget, CancellationToken ct)
+    {
+        return channel == OtpChannel.Email
+            ? _db.Users.FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == normalizedTarget, ct)
+            : _db.Users.FirstOrDefaultAsync(u => u.PhoneNumber == normalizedTarget, ct);
+    }
+
+    private static bool CanUserSignIn(User user, out string message)
+    {
+        if (user.Role == UserRole.Admin && user.PhoneNumber != AllowedAdminPhone)
+        {
+            message = "ورود به پنل مدیریت فقط با شماره موبایل مجاز امکان‌پذیر است.";
+            return false;
+        }
+
+        if (!user.IsActive)
+        {
+            message = "حساب کاربری شما غیرفعال است. لطفاً با پشتیبانی تماس بگیرید.";
+            return false;
+        }
+
+        message = string.Empty;
+        return true;
+    }
+
+    private async Task<(bool Success, int CooldownSeconds, string Message, OtpErrorKind ErrorKind)> IssueAndSendOtpAsync(
+        string target,
+        OtpChannel channel,
+        CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var dayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
+
+        await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+
+        var todaySentLogs = await _db.OtpRequestLogs
+            .Where(l => l.Target == target && l.Channel == channel && l.RequestedAt >= dayStart && l.RequestStatus == OtpRequestStatus.Sent)
+            .OrderByDescending(l => l.RequestedAt)
+            .ToListAsync(ct);
+
+        if (todaySentLogs.Count >= _otp.DailyRequestLimit)
+        {
+            _db.OtpRequestLogs.Add(new OtpRequestLog
+            {
+                Target = target,
+                Channel = channel,
+                RequestedAt = now,
+                RequestStatus = OtpRequestStatus.DailyLimitExceeded
+            });
+            await _db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+
+            var limitTargetLabel = channel == OtpChannel.Email ? "این ایمیل" : "این شماره";
+            return (false, 0,
+                $"سقف مجاز درخواست کد تأیید روزانه (۱۰ بار) برای {limitTargetLabel} به پایان رسیده است. لطفاً فردا دوباره تلاش کنید.",
+                OtpErrorKind.DailyLimitExceeded);
+        }
+
+        if (todaySentLogs.Count > 0)
+        {
+            var lastSent = todaySentLogs[0].RequestedAt;
+            var requiredCooldown = todaySentLogs.Count == 1
+                ? _otp.FirstResendCooldownSeconds
+                : _otp.SubsequentResendCooldownSeconds;
+
+            var elapsed = (int)(now - lastSent).TotalSeconds;
+            if (elapsed < requiredCooldown)
+            {
+                var remaining = requiredCooldown - elapsed;
+                _db.OtpRequestLogs.Add(new OtpRequestLog
+                {
+                    Target = target,
+                    Channel = channel,
+                    RequestedAt = now,
+                    RequestStatus = OtpRequestStatus.RateLimited
+                });
+                await _db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+
+                return (false, remaining,
+                    $"لطفاً {remaining} ثانیه دیگر برای ارسال مجدد کد تأیید صبر کنید.",
+                    OtpErrorKind.RateLimited);
+            }
+        }
+
+        var activeOtps = await _db.OtpVerifications
+            .Where(o => o.Target == target && o.Channel == channel && !o.IsUsed)
+            .ToListAsync(ct);
+        foreach (var oldOtp in activeOtps)
+        {
+            oldOtp.IsUsed = true;
+        }
+
+        var otpCode = RandomNumberGenerator.GetInt32(0, 10000).ToString("D4");
+        var codeHash = ComputeOtpHash(channel, target, otpCode);
+
+        _db.OtpVerifications.Add(new OtpVerification
+        {
+            Target = target,
+            Channel = channel,
+            CodeHash = codeHash,
+            CreatedAt = now,
+            ExpiresAt = now.AddMinutes(_otp.ExpirationMinutes),
+            FailedAttempts = 0,
+            IsUsed = false
+        });
+
+        _db.OtpRequestLogs.Add(new OtpRequestLog
+        {
+            Target = target,
+            Channel = channel,
+            RequestedAt = now,
+            RequestStatus = OtpRequestStatus.Sent
+        });
+
+        await _db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+
+        if (channel == OtpChannel.Email)
+        {
+            var emailResult = await _emailSender.SendOtpAsync(target, otpCode, ct);
+            if (!emailResult.Success)
+            {
+                return (false, 0,
+                    "خطا در ارسال ایمیل کد تأیید. لطفاً کمی بعد دوباره تلاش کنید.",
+                    OtpErrorKind.ServerError);
+            }
+        }
+        else
+        {
+            var smsResult = await _smsSender.SendOtpAsync(target, otpCode, ct);
+            if (!smsResult.Success)
+            {
+                return (false, 0,
+                    "خطا در ارسال پیامک کد تأیید. لطفاً کمی بعد دوباره تلاش کنید.",
+                    OtpErrorKind.ServerError);
+            }
+        }
+
+        var nextCooldown = todaySentLogs.Count == 0
+            ? _otp.FirstResendCooldownSeconds
+            : _otp.SubsequentResendCooldownSeconds;
+
+        var sentMessage = channel == OtpChannel.Email
+            ? "کد تأیید ۴ رقمی به ایمیل شما ارسال شد."
+            : "کد تأیید ۴ رقمی به شماره موبایل شما ارسال شد.";
+
+        return (true, nextCooldown, sentMessage, OtpErrorKind.None);
+    }
+
+    private async Task<(bool Success, string Message, OtpErrorKind ErrorKind)> VerifyOtpCoreAsync(
+        string target,
+        OtpChannel channel,
+        string rawCode,
+        CancellationToken ct)
+    {
+        var code = PhoneNumberNormalizer.ToEnglishDigits(rawCode).Trim();
+        if (code.Length != _otp.CodeLength || !code.All(char.IsDigit))
+        {
+            return (false, "کد تأیید باید ۴ رقم باشد.", OtpErrorKind.InvalidCode);
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+
+        var latestOtp = await _db.OtpVerifications
+            .Where(o => o.Target == target && o.Channel == channel && !o.IsUsed)
+            .OrderByDescending(o => o.CreatedAt)
+            .FirstOrDefaultAsync(ct);
+
+        if (latestOtp is null)
+        {
+            await tx.CommitAsync(ct);
+            return (false, "کد تأیید فعالی یافت نشد. لطفاً دوباره درخواست کد دهید.", OtpErrorKind.Expired);
+        }
+
+        if (latestOtp.ExpiresAt <= now)
+        {
+            latestOtp.IsUsed = true;
+            await _db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return (false, "اعتبار کد تأیید به پایان رسیده است. لطفاً کد جدید دریافت کنید.", OtpErrorKind.Expired);
+        }
+
+        if (latestOtp.FailedAttempts >= _otp.MaxFailedAttempts)
+        {
+            latestOtp.IsUsed = true;
+            await _db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return (false, "تعداد تلاش‌های ناموفق به حداکثر رسید. لطفاً کد تأیید جدید درخواست کنید.", OtpErrorKind.MaxAttemptsReached);
+        }
+
+        var expectedHashBytes = Convert.FromHexString(latestOtp.CodeHash);
+        var actualHashBytes = Convert.FromHexString(ComputeOtpHash(channel, target, code));
+
+        if (!CryptographicOperations.FixedTimeEquals(expectedHashBytes, actualHashBytes))
+        {
+            latestOtp.FailedAttempts++;
+            var reachedMax = latestOtp.FailedAttempts >= _otp.MaxFailedAttempts;
+            if (reachedMax)
+                latestOtp.IsUsed = true;
+
+            await _db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+
+            return (false,
+                reachedMax
+                    ? "تعداد تلاش‌های ناموفق به ۱۰ بار رسید و کد باطل شد. لطفاً کد جدید دریافت کنید."
+                    : "کد تأیید واردشده نادرست است. لطفاً دوباره بررسی کنید.",
+                reachedMax ? OtpErrorKind.MaxAttemptsReached : OtpErrorKind.InvalidCode);
+        }
+
+        latestOtp.IsUsed = true;
+        latestOtp.VerifiedAt = now;
+        await _db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+
+        return (true, "کد تأیید با موفقیت بررسی شد.", OtpErrorKind.None);
+    }
+
+    private string CreateSecondaryVerificationToken(OtpChannel channel, string normalizedTarget)
+        => CreateSignedTargetToken("SEC", channel, normalizedTarget, TimeSpan.FromMinutes(30));
+
+    private string CreateSignedTargetToken(string purpose, OtpChannel channel, string normalizedTarget, TimeSpan lifetime)
+    {
+        var exp = DateTimeOffset.UtcNow.Add(lifetime).ToUnixTimeSeconds();
+        var payload = $"{(int)channel}|{normalizedTarget}|{exp}";
+        var sig = ComputeHmacHex($"{purpose}|{payload}");
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes($"{payload}|{sig}"));
+    }
+
+    private bool ValidateSignedTargetToken(string purpose, string token, out OtpChannel channel, out string normalizedTarget)
+    {
+        channel = OtpChannel.Sms;
+        normalizedTarget = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(token))
+            return false;
+
+        try
+        {
+            var decoded = Encoding.UTF8.GetString(Convert.FromBase64String(token));
+            var parts = decoded.Split('|');
+            if (parts.Length != 4)
+                return false;
+
+            if (!int.TryParse(parts[0], out var channelInt) || !Enum.IsDefined(typeof(OtpChannel), channelInt))
+                return false;
+
+            channel = (OtpChannel)channelInt;
+            var target = parts[1];
+
+            if (!long.TryParse(parts[2], out var exp) || DateTimeOffset.UtcNow.ToUnixTimeSeconds() > exp)
+                return false;
+
+            var expectedSig = Convert.FromHexString(ComputeHmacHex($"{purpose}|{channelInt}|{target}|{exp}"));
+            var actualSig = Convert.FromHexString(parts[3]);
+
+            if (!CryptographicOperations.FixedTimeEquals(expectedSig, actualSig))
+                return false;
+
+            return TryNormalizeAndValidateTarget(target, channel, out normalizedTarget, out _, out _);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private string ComputeOtpHash(OtpChannel channel, string target, string code)
+        => ComputeHmacHex($"OTP|{(int)channel}|{target}|{code}");
+
+    private string ComputeHmacHex(string data)
+    {
+        var secret = string.IsNullOrWhiteSpace(_otp.HmacSecret)
+            ? throw new InvalidOperationException("OtpOptions:HmacSecret is not configured.")
+            : _otp.HmacSecret;
+
+        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
+        var bytes = hmac.ComputeHash(Encoding.UTF8.GetBytes(data));
+        return Convert.ToHexString(bytes);
+    }
+
+    private async Task<string> GenerateUniqueReferralCodeAsync(CancellationToken ct)
+    {
+        const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            var chars = new char[6];
+            for (var i = 0; i < chars.Length; i++)
+                chars[i] = alphabet[RandomNumberGenerator.GetInt32(alphabet.Length)];
+
+            var candidate = $"HN{new string(chars)}";
+            if (!await _db.Users.AnyAsync(u => u.ReferralCode == candidate, ct))
+                return candidate;
+        }
+        return $"HN{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
+    }
+
+    public async Task RecordUserLoginAsync(int userId, UserRole role, CancellationToken ct = default)
+    {
+        if (userId <= 0)
+            return;
+
+        _db.UserLoginLogs.Add(new UserLoginLog
+        {
+            UserId = userId,
+            Role = role,
+            LoggedInAt = DateTimeOffset.UtcNow
+        });
+        await _db.SaveChangesAsync(ct);
     }
 }

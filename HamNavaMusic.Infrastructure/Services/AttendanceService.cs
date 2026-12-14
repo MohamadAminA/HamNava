@@ -62,6 +62,8 @@ public class AttendanceService(
 
         if (statusFilter.HasValue)
             query = query.Where(s => s.AttendanceStatus == statusFilter.Value);
+        else
+            query = query.Where(s => s.BookingStatus != SessionBookingStatus.Cancelled);
 
         var rows = await query
             .OrderByDescending(s => s.SessionDate)
@@ -115,6 +117,11 @@ public class AttendanceService(
                         .Where(s => s.WeeklyScheduleId.HasValue)
                         .Select(s => (s.WeeklyScheduleId!.Value, s.SessionDate))
                         .ToHashSet();
+
+                    var wsIds = weeklySchedules.Select(ws => ws.Id).ToList();
+                    var rescheduledKeys = await SchedulingService.GetRescheduledWeeklyOccurrenceKeysAsync(
+                        _db, wsIds, rangeStart, rangeEnd, ct);
+                    materializedKeys.UnionWith(rescheduledKeys);
 
                     for (var d = rangeStart; d <= rangeEnd; d = d.AddDays(1))
                     {
@@ -226,7 +233,7 @@ public class AttendanceService(
             h.Reason)).ToList();
     }
 
-    public async Task<ServiceResult> RecordOrUpdateAttendanceAsync(
+    public Task<ServiceResult> RecordOrUpdateAttendanceAsync(
         int actorUserId,
         UserRole actorRole,
         int sessionId,
@@ -236,7 +243,51 @@ public class AttendanceService(
         CancellationToken ct = default)
     {
         if (actorRole != UserRole.Admin && actorRole != UserRole.Teacher)
-            return new ServiceResult(false, "شما مجاز به ثبت یا ویرایش حضور و غیاب نیستید.");
+            return Task.FromResult(new ServiceResult(false, "شما مجاز به ثبت یا ویرایش حضور و غیاب نیستید."));
+
+        return RecordOrUpdateAttendanceCoreAsync(
+            actorUserId,
+            actorRole,
+            sessionId,
+            newStatus,
+            reason,
+            notes,
+            notifyStudent: true,
+            ct);
+    }
+
+    public Task<ServiceResult> ApplyStudentAuthorizedAbsenceChangeAsync(
+        int studentId,
+        int sessionId,
+        AttendanceStatus newStatus,
+        string? reason,
+        string? notes,
+        CancellationToken ct = default)
+    {
+        if (newStatus != AttendanceStatus.AuthorizedAbsence && newStatus != AttendanceStatus.Pending)
+            return Task.FromResult(new ServiceResult(false, "تغییر وضعیت درخواستی مجاز نیست."));
+
+        return RecordOrUpdateAttendanceCoreAsync(
+            studentId,
+            UserRole.Student,
+            sessionId,
+            newStatus,
+            reason,
+            notes,
+            notifyStudent: false,
+            ct);
+    }
+
+    private async Task<ServiceResult> RecordOrUpdateAttendanceCoreAsync(
+        int actorUserId,
+        UserRole actorRole,
+        int sessionId,
+        AttendanceStatus newStatus,
+        string? reason,
+        string? notes,
+        bool notifyStudent,
+        CancellationToken ct)
+    {
 
         await using var tx = _db.Database.IsRelational() && _db.Database.CurrentTransaction is null
             ? await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct)
@@ -301,6 +352,9 @@ public class AttendanceService(
         if (actorRole == UserRole.Teacher && session.TeacherId != actorUserId)
             return new ServiceResult(false, "شما فقط مجاز به ثبت حضور و غیاب برای کلاس‌های خودتان هستید.");
 
+        if (actorRole == UserRole.Student && session.StudentId != actorUserId)
+            return new ServiceResult(false, "این جلسه متعلق به شما نیست.");
+
         if (!session.StudentId.HasValue && newStatus is AttendanceStatus.Present or AttendanceStatus.AuthorizedAbsence
                 or AttendanceStatus.UnauthorizedAbsence)
             return new ServiceResult(false, "برای کلاس بدون هنرجو نمی‌توان وضعیت حضور یا غیبت ثبت کرد.");
@@ -355,29 +409,39 @@ public class AttendanceService(
         await _db.SaveChangesAsync(ct);
 
         // Apply enrollment session count & quota deltas idempotently
-        if (session.Enrollment is not null)
+        var targetEnrollment = session.Enrollment;
+        if (targetEnrollment is null && session.StudentId.HasValue)
+        {
+            targetEnrollment = await _db.StudentEnrollments
+                .Where(e => e.StudentId == session.StudentId.Value && e.IsActive)
+                .OrderByDescending(e => e.TeacherId == session.TeacherId)
+                .ThenByDescending(e => e.UpdatedAt)
+                .FirstOrDefaultAsync(ct);
+        }
+
+        if (targetEnrollment is not null)
         {
             if (desiredConsumeSession && !session.SessionConsumed)
             {
-                session.Enrollment.RemainingSessions = Math.Max(0, session.Enrollment.RemainingSessions - 1);
-                session.Enrollment.UpdatedAt = now;
+                targetEnrollment.RemainingSessions = Math.Max(0, targetEnrollment.RemainingSessions - 1);
+                targetEnrollment.UpdatedAt = now;
             }
             else if (!desiredConsumeSession && session.SessionConsumed)
             {
-                session.Enrollment.RemainingSessions = Math.Min(session.Enrollment.TotalSessions,
-                    session.Enrollment.RemainingSessions + 1);
-                session.Enrollment.UpdatedAt = now;
+                targetEnrollment.RemainingSessions = Math.Min(targetEnrollment.TotalSessions,
+                    targetEnrollment.RemainingSessions + 1);
+                targetEnrollment.UpdatedAt = now;
             }
 
             if (desiredConsumeAbsenceQuota && !session.AbsenceQuotaConsumed)
             {
-                session.Enrollment.UsedAuthorizedAbsences += 1;
-                session.Enrollment.UpdatedAt = now;
+                targetEnrollment.UsedAuthorizedAbsences += 1;
+                targetEnrollment.UpdatedAt = now;
             }
             else if (!desiredConsumeAbsenceQuota && session.AbsenceQuotaConsumed)
             {
-                session.Enrollment.UsedAuthorizedAbsences = Math.Max(0, session.Enrollment.UsedAuthorizedAbsences - 1);
-                session.Enrollment.UpdatedAt = now;
+                targetEnrollment.UsedAuthorizedAbsences = Math.Max(0, targetEnrollment.UsedAuthorizedAbsences - 1);
+                targetEnrollment.UpdatedAt = now;
             }
         }
 
@@ -427,7 +491,7 @@ public class AttendanceService(
             session.Id.ToString(),
             $"{previousStatus} -> {newStatus} | Reason={cleanReason}", null, ct);
 
-        if (session.StudentId.HasValue)
+        if (notifyStudent && session.StudentId.HasValue)
         {
             await _nav.NotifyUserAsync(
                 session.StudentId.Value,

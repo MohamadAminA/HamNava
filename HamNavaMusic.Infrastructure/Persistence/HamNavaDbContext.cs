@@ -8,6 +8,7 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
     public DbSet<User> Users => Set<User>();
     public DbSet<OtpVerification> OtpVerifications => Set<OtpVerification>();
     public DbSet<OtpRequestLog> OtpRequestLogs => Set<OtpRequestLog>();
+    public DbSet<UserLoginLog> UserLoginLogs => Set<UserLoginLog>();
     public DbSet<Instrument> Instruments => Set<Instrument>();
     public DbSet<StudentInstrument> StudentInstruments => Set<StudentInstrument>();
     public DbSet<AvailableClassTime> AvailableClassTimes => Set<AvailableClassTime>();
@@ -31,7 +32,6 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
     public DbSet<FinancialTransaction> FinancialTransactions => Set<FinancialTransaction>();
     public DbSet<TeacherPayout> TeacherPayouts => Set<TeacherPayout>();
     public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
-    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public DbSet<DiscountCode> DiscountCodes => Set<DiscountCode>();
     public DbSet<DiscountRedemption> DiscountRedemptions => Set<DiscountRedemption>();
@@ -57,6 +57,9 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
         modelBuilder.Entity<User>(entity =>
         {
             entity.HasIndex(u => u.PhoneNumber).IsUnique();
+            entity.HasIndex(u => u.Email)
+                  .IsUnique()
+                  .HasFilter("\"Email\" IS NOT NULL");
             entity.HasIndex(u => u.ReferralCode).IsUnique();
             entity.Property(u => u.CustomReferrerFixedAmount).HasColumnType("numeric(18,2)");
             entity.HasOne(u => u.ReferredByUser)
@@ -67,12 +70,24 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
 
         modelBuilder.Entity<OtpVerification>(entity =>
         {
-            entity.HasIndex(o => new { o.PhoneNumber, o.IsUsed, o.ExpiresAt });
+            entity.HasIndex(o => new { o.Target, o.Channel, o.IsUsed, o.ExpiresAt });
         });
 
         modelBuilder.Entity<OtpRequestLog>(entity =>
         {
-            entity.HasIndex(o => new { o.PhoneNumber, o.RequestedAt });
+            entity.HasIndex(o => new { o.Target, o.Channel, o.RequestedAt });
+        });
+
+        modelBuilder.Entity<UserLoginLog>(entity =>
+        {
+            entity.Property(l => l.Role).HasConversion<short>();
+            entity.HasIndex(l => new { l.Role, l.LoggedInAt });
+            entity.HasIndex(l => l.LoggedInAt);
+            entity.HasIndex(l => l.UserId);
+            entity.HasOne(l => l.User)
+                  .WithMany()
+                  .HasForeignKey(l => l.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<StudentInstrument>(entity =>
@@ -420,12 +435,6 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
                   .OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.Entity<AuditLog>(entity =>
-        {
-            entity.HasIndex(a => new { a.EntityName, a.CreatedAt });
-            entity.HasIndex(a => a.UserId);
-        });
-
         modelBuilder.Entity<DiscountCode>(entity =>
         {
             entity.HasIndex(d => d.Code).IsUnique();
@@ -747,6 +756,7 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
                 AbsenceNoticeDeadlineHours = 24,
                 DefaultAuthorizedAbsenceQuota = 2,
                 DefaultRescheduleQuota = 2,
+                NewStudentFreeSessionsCount = 2,
                 DefaultSessionDurationMinutes = 45,
                 DefaultSessionFee = 450000m,
                 TeacherSharePercent = 60m,

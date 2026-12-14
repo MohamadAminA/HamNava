@@ -650,7 +650,7 @@ public class DiscountService(
         {
             if (!_jalali.TryParseJalali(fromJalali, out var f))
             {
-                error = "تاریخ شروع اعتبار جلالی معتبر نیست.";
+                error = "تاریخ شروع اعتبار  معتبر نیست.";
                 return false;
             }
             validFrom = f;
@@ -660,7 +660,7 @@ public class DiscountService(
         {
             if (!_jalali.TryParseJalali(toJalali, out var t))
             {
-                error = "تاریخ پایان اعتبار جلالی معتبر نیست.";
+                error = "تاریخ پایان اعتبار  معتبر نیست.";
                 return false;
             }
             validTo = t;

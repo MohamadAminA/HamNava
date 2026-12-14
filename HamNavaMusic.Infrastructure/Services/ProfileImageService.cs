@@ -130,7 +130,7 @@ public class ProfileImageService(
                 userLock.Release();
             }
 
-            return new ProfileImageResult(true, "تصویر پروفایل با موفقیت به WebP تبدیل و ذخیره شد.", finalRelativePath);
+            return new ProfileImageResult(true, "تصویر پروفایل با موفقیت ذخیره شد.", finalRelativePath);
         }
         finally
         {

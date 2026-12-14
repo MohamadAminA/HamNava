@@ -3,19 +3,17 @@ using HamNavaMusic.Domain.Entities;
 
 namespace HamNavaMusic.Application.ViewModels;
 
-public class PhoneStepViewModel
+public class AuthIdentifierStepViewModel
 {
-    [Required(ErrorMessage = "لطفاً شماره موبایل خود را وارد کنید.")]
-    [Display(Name = "شماره موبایل")]
-    public string PhoneNumber { get; set; } = string.Empty;
+    [Required(ErrorMessage = "لطفاً اطلاعات ورود خود را وارد کنید.")]
+    public string Identifier { get; set; } = string.Empty;
 
     public string? ReturnUrl { get; set; }
 }
 
 public class VerifyOtpViewModel
 {
-    [Required]
-    public string PhoneNumber { get; set; } = string.Empty;
+    [Required] public string Identifier { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "لطفاً کد تأیید ۴ رقمی را وارد کنید.")]
     public string Code { get; set; } = string.Empty;
@@ -23,8 +21,30 @@ public class VerifyOtpViewModel
     public string? ReturnUrl { get; set; }
 }
 
+public class SecondaryOtpRequestViewModel
+{
+    [Required] public string RegistrationToken { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "لطفاً مقدار مورد نظر را وارد کنید.")]
+    public string Target { get; set; } = string.Empty;
+}
+
+public class SecondaryOtpVerifyViewModel
+{
+    [Required] public string RegistrationToken { get; set; } = string.Empty;
+
+    [Required] public string Target { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "لطفاً کد تأیید ۴ رقمی را وارد کنید.")]
+    public string Code { get; set; } = string.Empty;
+}
+
 public class RegisterViewModel
 {
+    public OtpChannel PrimaryChannel { get; set; } = OtpChannel.Sms;
+
+    [MaxLength(16)]
+    [Display(Name = "شماره موبایل")]
     public string PhoneNumber { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "نام الزامی است.")]
@@ -37,13 +57,17 @@ public class RegisterViewModel
     [Display(Name = "نام خانوادگی")]
     public string LastName { get; set; } = string.Empty;
 
-    [Display(Name = "جنسیت")]
-    public Gender Gender { get; set; } = Gender.Unspecified;
+    [Display(Name = "جنسیت")] public Gender Gender { get; set; } = Gender.Unspecified;
 
     [EmailAddress(ErrorMessage = "فرمت ایمیل واردشده معتبر نیست.")]
     [MaxLength(200)]
-    [Display(Name = "ایمیل (اختیاری)")]
+    [Display(Name = "ایمیل")]
     public string? Email { get; set; }
+
+    public string? SecondaryVerificationToken { get; set; }
+
+    public bool SmsVerificationEnabled { get; set; }
+    public bool EmailVerificationEnabled { get; set; }
 
     [MaxLength(16)]
     [Display(Name = "کد معرف (اختیاری)")]
@@ -53,7 +77,7 @@ public class RegisterViewModel
     public int? PreferredInstrumentId { get; set; }
 
     [MaxLength(16)]
-    [Display(Name = "تاریخ تولد جلالی (اختیاری)")]
+    [Display(Name = "تاریخ تولد (اختیاری)")]
     public string? BirthDateJalali { get; set; }
 
     public List<InstrumentCardViewModel> Instruments { get; set; } = new();
@@ -213,4 +237,76 @@ public class BookTwentyMinuteClassTimeRequestDto
     public int? EnrollmentId { get; set; }
     public string SelectedDateIso { get; set; } = string.Empty;
     public string SelectedStartTime { get; set; } = string.Empty;
+}
+
+public class OnboardingFreeSlotViewModel
+{
+    public int TeacherId { get; set; }
+    public string TeacherName { get; set; } = string.Empty;
+    public DayOfWeek DayOfWeek { get; set; }
+    public string DayOfWeekName { get; set; } = string.Empty;
+    public string StartTime { get; set; } = string.Empty;
+    public string EndTime { get; set; } = string.Empty;
+    public string StartTimeFa { get; set; } = string.Empty;
+    public string EndTimeFa { get; set; } = string.Empty;
+    public string TimeRangeFa { get; set; } = string.Empty;
+    public int? RoomId { get; set; }
+    public string? RoomName { get; set; }
+    public int? TeacherAvailabilityId { get; set; }
+    public bool IsCurrentSelection { get; set; }
+}
+
+public class OnboardingTeacherDayGroupViewModel
+{
+    public int TeacherId { get; set; }
+    public string TeacherName { get; set; } = string.Empty;
+    public string? TeacherImagePath { get; set; }
+    public List<OnboardingFreeSlotViewModel> Slots { get; set; } = [];
+}
+
+public class OnboardingWeekdayColumnViewModel
+{
+    public DayOfWeek DayOfWeek { get; set; }
+    public string DayOfWeekName { get; set; } = string.Empty;
+    public List<OnboardingTeacherDayGroupViewModel> TeacherGroups { get; set; } = [];
+}
+
+public class OnboardingTeacherFilterOptionViewModel
+{
+    public int TeacherId { get; set; }
+    public string TeacherName { get; set; } = string.Empty;
+}
+
+public class OnboardingCurrentScheduleViewModel
+{
+    public int TeacherId { get; set; }
+    public string TeacherName { get; set; } = string.Empty;
+    public DayOfWeek DayOfWeek { get; set; }
+    public string DayOfWeekName { get; set; } = string.Empty;
+    public string TimeRangeFa { get; set; } = string.Empty;
+}
+
+public class SelectClassTimeWeeklyViewModel
+{
+    public bool HasSelectedInstrument { get; set; }
+    public int? InstrumentId { get; set; }
+    public string? InstrumentName { get; set; }
+    public int SlotDurationMinutes { get; set; } = 20;
+    public int FreeSessionsCount { get; set; } = 2;
+    public bool HasActiveEnrollment { get; set; }
+    public int? SelectedTeacherId { get; set; }
+    public DayOfWeek? SelectedDayOfWeek { get; set; }
+    public string? SelectedStartTime { get; set; }
+    public OnboardingCurrentScheduleViewModel? CurrentSchedule { get; set; }
+    public List<OnboardingTeacherFilterOptionViewModel> Teachers { get; set; } = [];
+    public List<OnboardingWeekdayColumnViewModel> Weekdays { get; set; } = [];
+    public string? ErrorMessage { get; set; }
+}
+
+public class BookOnboardingClassTimeRequestDto
+{
+    public int TeacherId { get; set; }
+    public DayOfWeek DayOfWeek { get; set; }
+    public string StartTime { get; set; } = string.Empty;
+    public int? RoomId { get; set; }
 }

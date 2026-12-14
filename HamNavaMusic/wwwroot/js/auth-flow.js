@@ -13,6 +13,7 @@
     const otpBoxes = Array.from(document.querySelectorAll('.otp-box'));
     const otpError = document.getElementById('otp-error');
     const otpBtn = document.getElementById('otp-submit-btn');
+    const targetChannelLabel = document.getElementById('otp-target-channel-label');
     const targetPhoneLabel = document.getElementById('otp-target-phone');
     const editPhoneBtn = document.getElementById('edit-phone-btn');
     const resendBtn = document.getElementById('resend-otp-btn');
@@ -22,10 +23,16 @@
     const getAntiForgery = () => (tokenInput ? tokenInput.value : '');
     const loginPageEl = document.querySelector('.login-page');
     const returnUrl = loginPageEl?.dataset?.returnUrl || new URLSearchParams(window.location.search).get('returnUrl') || null;
+    const smsEnabled = loginPageEl?.dataset?.smsEnabled !== 'false';
+    const emailEnabled = loginPageEl?.dataset?.emailEnabled !== 'false';
+    const otpRequired = loginPageEl?.dataset?.otpRequired !== 'false';
+    const smsOnly = smsEnabled && !emailEnabled;
+    const emailOnly = !smsEnabled && emailEnabled;
 
     const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
 
-    let currentPhone = '';
+    let currentIdentifier = '';
+    let currentChannel = 'sms';
     let countdownTimer = null;
     let isCooldownActive = false;
     let isSubmitting = false;
@@ -55,6 +62,11 @@
         else if (digits.startsWith('98') && digits.length === 12) digits = '0' + digits.slice(2);
         else if (digits.startsWith('9') && digits.length === 10) digits = '0' + digits;
         return digits;
+    }
+
+    function isValidEmail(raw) {
+        const trimmed = (raw || '').trim();
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) && trimmed.length <= 200;
     }
 
     function setPhoneError(message) {
@@ -147,16 +159,18 @@
 
     if (phoneInput) {
         phoneInput.addEventListener('input', () => {
-            const prevStart = phoneInput.selectionStart ?? phoneInput.value.length;
-            const formatted = sanitizePhoneDisplay(phoneInput.value);
-            if (phoneInput.value !== formatted) {
-                const delta = formatted.length - phoneInput.value.length;
-                phoneInput.value = formatted;
-                const nextPos = Math.max(0, prevStart + delta);
-                try {
-                    phoneInput.setSelectionRange(nextPos, nextPos);
-                } catch {
-                    // Ignore selection range errors on unsupported input types
+            if (smsOnly) {
+                const prevStart = phoneInput.selectionStart ?? phoneInput.value.length;
+                const formatted = sanitizePhoneDisplay(phoneInput.value);
+                if (phoneInput.value !== formatted) {
+                    const delta = formatted.length - phoneInput.value.length;
+                    phoneInput.value = formatted;
+                    const nextPos = Math.max(0, prevStart + delta);
+                    try {
+                        phoneInput.setSelectionRange(nextPos, nextPos);
+                    } catch {
+                        // Ignore selection range errors on unsupported input types
+                    }
                 }
             }
             syncPhoneInputState();
@@ -166,19 +180,50 @@
         syncPhoneInputState();
     }
 
-    async function submitOtpRequest(phone, isResend = false) {
-        if (isSubmitting) return;
-
-        const raw = (phone || '').trim();
+    function resolveIdentifierForSubmit(rawValue) {
+        const raw = (rawValue || '').trim();
         if (!raw) {
-            setPhoneError('لطفاً شماره موبایل خود را وارد کنید.');
-            phoneInput?.focus();
-            return;
+            const msg = smsOnly
+                ? 'لطفاً شماره موبایل خود را وارد کنید.'
+                : emailOnly
+                    ? 'لطفاً ایمیل خود را وارد کنید.'
+                    : 'لطفاً شماره موبایل یا ایمیل خود را وارد کنید.';
+            return { valid: false, message: msg };
         }
 
-        const normalized = normalizeIranianPhone(raw);
-        if (!/^09\d{9}$/.test(normalized)) {
-            setPhoneError('لطفاً یک شماره موبایل معتبر ایرانی (مانند ۰۹۱۲۳۴۵۶۷۸۹) وارد کنید.');
+        const looksLikeEmail = emailOnly || (!smsOnly && raw.includes('@'));
+        if (looksLikeEmail) {
+            if (otpRequired && !emailEnabled) {
+                return { valid: false, message: 'ورود با ایمیل در حال حاضر غیرفعال است. لطفاً شماره موبایل خود را وارد کنید.' };
+            }
+            const normalizedEmail = raw.toLowerCase();
+            if (!isValidEmail(normalizedEmail)) {
+                return { valid: false, message: 'لطفاً یک ایمیل معتبر (مانند name@example.com) وارد کنید.' };
+            }
+            return { valid: true, identifier: normalizedEmail, channel: 'email' };
+        }
+
+        if (otpRequired && !smsEnabled) {
+            return { valid: false, message: 'ورود با شماره موبایل در حال حاضر غیرفعال است. لطفاً ایمیل خود را وارد کنید.' };
+        }
+
+        const normalizedPhone = normalizeIranianPhone(raw);
+        if (!/^09\d{9}$/.test(normalizedPhone)) {
+            const msg = smsOnly
+                ? 'لطفاً یک شماره موبایل معتبر ایرانی (مانند ۰۹۱۲۳۴۵۶۷۸۹) وارد کنید.'
+                : 'لطفاً یک شماره موبایل معتبر ایرانی یا ایمیل صحیح وارد کنید.';
+            return { valid: false, message: msg };
+        }
+
+        return { valid: true, identifier: normalizedPhone, channel: 'sms' };
+    }
+
+    async function submitOtpRequest(rawValue, isResend = false) {
+        if (isSubmitting) return;
+
+        const resolved = resolveIdentifierForSubmit(rawValue);
+        if (!resolved.valid) {
+            setPhoneError(resolved.message);
             phoneInput?.focus();
             return;
         }
@@ -193,7 +238,7 @@
                     'Content-Type': 'application/json',
                     'RequestVerificationToken': getAntiForgery()
                 },
-                body: JSON.stringify({ phoneNumber: normalized, returnUrl })
+                body: JSON.stringify({ identifier: resolved.identifier, returnUrl })
             });
 
             const data = await res.json().catch(() => null);
@@ -221,9 +266,19 @@
                 ? Math.max(Number(data.cooldownSeconds) || 0, 120)
                 : Math.max(Number(data.cooldownSeconds) || 0, 30);
 
-            currentPhone = data.phoneNumber;
+            currentIdentifier = data.target;
+            currentChannel = data.channel || resolved.channel;
+
+            if (targetChannelLabel) {
+                targetChannelLabel.textContent = currentChannel === 'email' ? 'ایمیل' : 'شماره';
+            }
+            if (editPhoneBtn) {
+                editPhoneBtn.textContent = currentChannel === 'email' ? 'ویرایش ایمیل' : 'ویرایش شماره موبایل';
+            }
             if (targetPhoneLabel) {
-                targetPhoneLabel.textContent = toPersianDigits(currentPhone);
+                targetPhoneLabel.textContent = currentChannel === 'email'
+                    ? currentIdentifier
+                    : toPersianDigits(currentIdentifier);
             }
 
             if (!isResend) {
@@ -256,8 +311,8 @@
 
     if (resendBtn) {
         resendBtn.addEventListener('click', () => {
-            if (!resendBtn.disabled && currentPhone) {
-                submitOtpRequest(currentPhone, true);
+            if (!resendBtn.disabled && currentIdentifier) {
+                submitOtpRequest(currentIdentifier, true);
             }
         });
     }
@@ -349,7 +404,7 @@
                         'Content-Type': 'application/json',
                         'RequestVerificationToken': getAntiForgery()
                     },
-                    body: JSON.stringify({ phoneNumber: currentPhone, code, returnUrl })
+                    body: JSON.stringify({ identifier: currentIdentifier, code, returnUrl })
                 });
 
                 const data = await res.json().catch(() => null);

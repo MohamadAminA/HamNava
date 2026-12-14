@@ -6,7 +6,13 @@ namespace HamNavaMusic.Application.ViewModels;
 
 public class AccountSettingsViewModel
 {
+    [Required(ErrorMessage = "شماره موبایل الزامی است.")]
+    [MaxLength(20)]
     public string PhoneNumber { get; set; } = string.Empty;
+
+    public string SavedPhoneNumber { get; set; } = string.Empty;
+    public string? SavedEmail { get; set; }
+    public bool CanEditBankInfo { get; set; }
     public string RoleDisplayName { get; set; } = string.Empty;
     public string ReferralCode { get; set; } = string.Empty;
     public string? ProfileImagePath { get; set; }
@@ -166,6 +172,13 @@ public class RescheduleRequestPageViewModel
 {
     public StudentBookingContextDto? StudentContext { get; set; }
     public List<CalendarSessionDto> UpcomingSessions { get; set; } = [];
+    public CalendarSessionDto? TargetSession { get; set; }
+    public List<MakeupClassItemDto> MakeupClasses { get; set; } = [];
+    public bool HasActiveEnrollment { get; set; }
+    public int TeacherId { get; set; }
+    public string? TeacherName { get; set; }
+    public string? InstrumentName { get; set; }
+    public int DurationMinutes { get; set; } = 20;
     public List<StudentRequestItemDto> PreviousRescheduleRequests { get; set; } = [];
     public StudentRequestItemDto? ActivePendingRequest { get; set; }
     public string TodayJalali { get; set; } = string.Empty;
@@ -259,6 +272,22 @@ public record SubmitRescheduleRequestDto(
 
 public record CancelStudentRequestDto(int RequestId);
 
+public record BookMakeupRequestDto(
+    string ProposedJalaliDate,
+    string ProposedStartTime,
+    int? ProposedRoomId);
+
+public record CancelMakeupRequestDto(int SessionId);
+
+public record TeacherAddMakeupRequestDto(
+    int StudentId,
+    string JalaliDate,
+    string StartTime,
+    int? DurationMinutes,
+    int? RoomId);
+
+public record TeacherDeleteMakeupRequestDto(int SessionId);
+
 public record ReviewStudentRequestDto(int RequestId, bool Approve, string? ReviewerNotes);
 
 public class HomePageViewModel
@@ -278,4 +307,25 @@ public class HomePageViewModel
     public List<PublicContentItem> StudentItems { get; set; } = [];
     public List<PublicContentItem> BlogItems { get; set; } = [];
     public List<PublicContentItem> PromoBanners { get; set; } = [];
+}
+
+public class ContactChangeOtpRequestViewModel
+{
+    [Required]
+    public string Channel { get; set; } = string.Empty;
+
+    [Required]
+    public string Target { get; set; } = string.Empty;
+}
+
+public class ContactChangeOtpVerifyViewModel
+{
+    [Required]
+    public string Channel { get; set; } = string.Empty;
+
+    [Required]
+    public string Target { get; set; } = string.Empty;
+
+    [Required]
+    public string Code { get; set; } = string.Empty;
 }

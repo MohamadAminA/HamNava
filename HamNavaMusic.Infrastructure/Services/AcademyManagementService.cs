@@ -415,8 +415,8 @@ public class AcademyManagementService(
             return new ServiceResult(false, "نوع محاسبه سهم معرف معتبر نیست.");
         }
 
-        if (updated.AbsenceNoticeDeadlineHours < 0 || updated.DefaultSessionDurationMinutes < 15)
-            return new ServiceResult(false, "مقادیر مهلت اعلام غیبت یا مدت پیش‌فرض جلسه نامعتبر است.");
+        if (updated.AbsenceNoticeDeadlineHours < 0 || updated.DefaultSessionDurationMinutes < 15 || updated.NewStudentFreeSessionsCount < 0)
+            return new ServiceResult(false, "مقادیر مهلت اعلام غیبت، مدت پیش‌فرض جلسه یا تعداد جلسات رایگان نامعتبر است.");
 
         var current = await _db.AcademySettings.FirstOrDefaultAsync(ct);
         if (current is null)
@@ -430,6 +430,7 @@ public class AcademyManagementService(
             current.AbsenceNoticeDeadlineHours = updated.AbsenceNoticeDeadlineHours;
             current.DefaultAuthorizedAbsenceQuota = updated.DefaultAuthorizedAbsenceQuota;
             current.DefaultRescheduleQuota = updated.DefaultRescheduleQuota;
+            current.NewStudentFreeSessionsCount = Math.Max(0, updated.NewStudentFreeSessionsCount);
             current.DefaultSessionDurationMinutes = updated.DefaultSessionDurationMinutes;
             current.DefaultSessionFee = updated.DefaultSessionFee;
             current.TeacherSharePercent = updated.TeacherSharePercent;
@@ -505,7 +506,7 @@ public class AcademyManagementService(
         if (!string.IsNullOrWhiteSpace(request.PeriodStartJalali))
         {
             if (!_jalali.TryParseJalali(request.PeriodStartJalali, out periodStart))
-                return new ServiceResult(false, "تاریخ شروع دوره جلالی معتبر نیست.");
+                return new ServiceResult(false, "تاریخ شروع دوره  معتبر نیست.");
         }
 
         var quote = await _pricing.CalculateEnrollmentQuoteAsync(
@@ -1246,11 +1247,12 @@ public class AcademyManagementService(
         if (await _db.Rooms.AnyAsync(r => r.Code == cleanCode && r.Id != (roomId ?? 0), ct))
             return new ServiceResult(false, "کد اتاق تکراری است.");
 
-        Room room;
+        Room? room;
         if (roomId.HasValue && roomId.Value > 0)
         {
-            room = await _db.Rooms.Include(r => r.RoomInstruments).FirstOrDefaultAsync(r => r.Id == roomId.Value, ct)
-                   ?? throw new InvalidOperationException("Room not found");
+            room = await _db.Rooms.Include(r => r.RoomInstruments).FirstOrDefaultAsync(r => r.Id == roomId.Value, ct);
+            if (room is null)
+                return new ServiceResult(false, "اتاق مورد نظر یافت نشد.");
             room.Name = name.Trim();
             room.Code = cleanCode;
             room.Capacity = Math.Max(1, capacity);
@@ -1279,6 +1281,48 @@ public class AcademyManagementService(
         await _nav.LogAuditAsync(adminUserId, UserRole.Admin, "SaveRoom", nameof(Room), room.Id.ToString(),
             $"Code={cleanCode}", null, ct);
         return new ServiceResult(true, "اطلاعات اتاق با موفقیت ذخیره شد.", room.Id);
+    }
+
+    public async Task<ServiceResult> DeleteRoomAsync(int adminUserId, int roomId, CancellationToken ct = default)
+    {
+        var room = await _db.Rooms
+            .Include(r => r.RoomInstruments)
+            .FirstOrDefaultAsync(r => r.Id == roomId, ct);
+
+        if (room is null)
+            return new ServiceResult(false, "اتاق مورد نظر یافت نشد.");
+
+        var sessions = await _db.ClassSessions.Where(s => s.RoomId == roomId).ToListAsync(ct);
+        foreach (var session in sessions)
+            session.RoomId = null;
+
+        var availabilities = await _db.TeacherAvailabilities.Where(a => a.RoomId == roomId).ToListAsync(ct);
+        foreach (var availability in availabilities)
+            availability.RoomId = null;
+
+        var exceptions = await _db.TeacherAvailabilityExceptions.Where(e => e.RoomId == roomId).ToListAsync(ct);
+        foreach (var exception in exceptions)
+            exception.RoomId = null;
+
+        var weeklySchedules = await _db.StudentWeeklySchedules.Where(w => w.RoomId == roomId).ToListAsync(ct);
+        foreach (var schedule in weeklySchedules)
+            schedule.RoomId = null;
+
+        var requests = await _db.StudentRequests.Where(r => r.ProposedRoomId == roomId).ToListAsync(ct);
+        foreach (var request in requests)
+            request.ProposedRoomId = null;
+
+        var roomName = room.Name;
+        var roomCode = room.Code;
+
+        _db.RoomInstruments.RemoveRange(room.RoomInstruments);
+        _db.Rooms.Remove(room);
+        await _db.SaveChangesAsync(ct);
+
+        await _nav.LogAuditAsync(adminUserId, UserRole.Admin, "DeleteRoom", nameof(Room), roomId.ToString(),
+            $"Code={roomCode}, Name={roomName}", null, ct);
+
+        return new ServiceResult(true, $"اتاق «{roomName}» با موفقیت حذف شد.");
     }
 
     public async Task<Dictionary<int, List<int>>> GetTeacherInstrumentIdsMapAsync(CancellationToken ct = default)
@@ -1504,9 +1548,25 @@ public class AcademyManagementService(
         if (user is null)
             return new ServiceResult(false, "کاربر یافت نشد.");
 
+        var normalizedEmail = string.IsNullOrWhiteSpace(email)
+            ? null
+            : AuthIdentifierHelper.NormalizeEmail(email);
+
+        if (normalizedEmail is not null)
+        {
+            if (!AuthIdentifierHelper.IsValidEmail(normalizedEmail))
+                return new ServiceResult(false, "فرمت ایمیل واردشده معتبر نیست.");
+
+            var emailTaken = await _db.Users.AnyAsync(
+                u => u.Id != userId && u.Email != null && u.Email.ToLower() == normalizedEmail,
+                ct);
+            if (emailTaken)
+                return new ServiceResult(false, "این ایمیل قبلاً برای کاربر دیگری ثبت شده است.");
+        }
+
         user.FirstName = firstName.Trim();
         user.LastName = lastName.Trim();
-        user.Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim();
+        user.Email = normalizedEmail;
         user.Gender = gender;
         user.Bio = bio?.Trim();
         if (birthDate.HasValue)

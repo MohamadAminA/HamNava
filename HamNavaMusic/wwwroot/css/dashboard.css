@@ -272,8 +272,10 @@ button, input, select, textarea {
     height: 34px;
     border-radius: 999px;
     object-fit: cover;
-    background: linear-gradient(135deg, var(--hn-teal-deep), var(--hn-teal));
-    color: #FFFFFF;
+    object-position: top center;
+    background: #FFFFFF;
+    border: 1px solid var(--hn-border);
+    color: var(--hn-espresso);
     font-size: 0.85rem;
     font-weight: 700;
     display: inline-flex;
@@ -1371,7 +1373,8 @@ button, input, select, textarea {
     padding-top: 3px;
 }
 
-.hn-req-session-check input[type="checkbox"] {
+.hn-req-session-check input[type="checkbox"],
+.hn-req-session-check input[type="radio"] {
     width: 18px;
     height: 18px;
     accent-color: var(--hn-teal-deep);

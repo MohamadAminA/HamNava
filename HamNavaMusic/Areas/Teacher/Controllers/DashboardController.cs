@@ -1,4 +1,7 @@
+using System.Globalization;
+using HamNavaMusic.Application.Common;
 using HamNavaMusic.Application.Interfaces;
+using HamNavaMusic.Application.ViewModels;
 using HamNavaMusic.Controllers;
 using HamNavaMusic.Domain.Entities;
 using Microsoft.AspNetCore.Authorization;
@@ -12,24 +15,22 @@ public class DashboardController(
     IAcademyManagementService management,
     IAttendanceService attendance,
     IPracticeNotebookService practice,
-    IEducationalMediaService media,
     IRentalService rentals,
     IWalletService wallet,
     IDiscountService discounts,
     ISmsService sms,
     IJalaliDateService jalali,
-    IWebHostEnvironment env) : BaseDashboardController
+    IStudentRequestService requests) : BaseDashboardController
 {
     private readonly IAcademyManagementService _management = management;
     private readonly IAttendanceService _attendance = attendance;
     private readonly IPracticeNotebookService _practice = practice;
-    private readonly IEducationalMediaService _media = media;
     private readonly IRentalService _rentals = rentals;
     private readonly IWalletService _wallet = wallet;
     private readonly IDiscountService _discounts = discounts;
     private readonly ISmsService _sms = sms;
     private readonly IJalaliDateService _jalali = jalali;
-    private readonly IWebHostEnvironment _env = env;
+    private readonly IStudentRequestService _requests = requests;
 
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -41,6 +42,8 @@ public class DashboardController(
     public async Task<IActionResult> Students(CancellationToken ct)
     {
         var enrollments = await _management.GetEnrollmentsAsync(CurrentUserId, ct);
+        ViewData["Rooms"] = await _management.GetRoomsAsync(ct);
+        ViewData["TodayJalali"] = _jalali.FormatJalaliDate(_jalali.TodayIran(), persianDigits: false);
         return View(enrollments);
     }
 
@@ -54,16 +57,48 @@ public class DashboardController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> MakeUpClasses(CancellationToken ct)
+    public async Task<IActionResult> MakeUpClasses(int? studentId = null, CancellationToken ct = default)
     {
         var teacherId = CurrentUserId;
-        var missedSessions = await _attendance.GetAttendanceSessionsAsync(teacherId, UserRole.Teacher, "all", false, null, null, AttendanceStatus.AuthorizedAbsence, ct);
-        var holidaySessions = await _attendance.GetAttendanceSessionsAsync(teacherId, UserRole.Teacher, "all", false, null, null, AttendanceStatus.ClassHoliday, ct);
+        var missedSessions = await _attendance.GetAttendanceSessionsAsync(teacherId, UserRole.Teacher, "all", false, null, studentId, AttendanceStatus.AuthorizedAbsence, ct);
+        var holidaySessions = await _attendance.GetAttendanceSessionsAsync(teacherId, UserRole.Teacher, "all", false, null, studentId, AttendanceStatus.ClassHoliday, ct);
         var rooms = await _management.GetRoomsAsync(ct);
+        var enrollments = (await _management.GetEnrollmentsAsync(teacherId, ct)).Where(e => e.IsActive).ToList();
         ViewData["Rooms"] = rooms;
+        ViewData["Enrollments"] = enrollments;
+        ViewData["SelectedStudentId"] = studentId;
+        ViewData["TodayJalali"] = _jalali.FormatJalaliDate(_jalali.TodayIran(), persianDigits: false);
         ViewData["EligibleOriginals"] = missedSessions.Concat(holidaySessions).OrderByDescending(s => s.SessionDate).ToList();
-        var all = await _attendance.GetAttendanceSessionsAsync(teacherId, UserRole.Teacher, "all", false, null, null, null, ct);
+        var all = await _attendance.GetAttendanceSessionsAsync(teacherId, UserRole.Teacher, "all", false, null, studentId, null, ct);
         return View(all.Where(s => s.SessionType == SessionType.MakeUp).ToList());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddMakeup([FromBody] TeacherAddMakeupRequestDto req, CancellationToken ct)
+    {
+        if (!_jalali.TryParseJalali(req.JalaliDate, out var date))
+            return BadRequest(new { success = false, message = "فرمت تاریخ شمسی معتبر نیست." });
+
+        if (!TimeOnly.TryParseExact(PhoneNumberNormalizer.ToEnglishDigits(req.StartTime), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var startTime))
+            return BadRequest(new { success = false, message = "ساعت شروع معتبر نیست (مثال: 14:00)." });
+
+        var res = await _requests.TeacherAddMakeupClassAsync(
+            CurrentUserId, UserRole.Teacher, req.StudentId, date, startTime, req.DurationMinutes, req.RoomId, ct);
+
+        return res.Success
+            ? Ok(new { success = true, message = res.Message, id = res.CreatedId })
+            : BadRequest(new { success = false, message = res.Message });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteMakeup([FromBody] TeacherDeleteMakeupRequestDto req, CancellationToken ct)
+    {
+        var res = await _requests.TeacherDeleteMakeupClassAsync(CurrentUserId, UserRole.Teacher, req.SessionId, ct);
+        return res.Success
+            ? Ok(new { success = true, message = res.Message })
+            : BadRequest(new { success = false, message = res.Message });
     }
 
     // 3.1 Student Practice Notebook
@@ -97,75 +132,6 @@ public class DashboardController(
         return res.Success
             ? Ok(new { success = true, message = res.Message })
             : BadRequest(new { success = false, message = res.Message });
-    }
-
-    // 3.2 Educational Videos & Images
-    [HttpGet]
-    public async Task<IActionResult> Media(CancellationToken ct)
-    {
-        ViewBag.MediaItems = await _media.GetTeacherMediaAsync(CurrentUserId, ct);
-        ViewBag.Enrollments = await _management.GetEnrollmentsAsync(CurrentUserId, ct);
-        ViewBag.Instruments = await _management.GetInstrumentsAsync(ct);
-        return View();
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    [RequestSizeLimit(260 * 1024 * 1024)]
-    public async Task<IActionResult> UploadMedia(
-        int? studentId,
-        int? instrumentId,
-        string title,
-        string? description,
-        string? lessonTopic,
-        EducationalMediaVisibility visibility,
-        bool isVisible,
-        IFormFile? mediaFile,
-        CancellationToken ct)
-    {
-        if (mediaFile is null || mediaFile.Length == 0)
-        {
-            TempData["ErrorMessage"] = "لطفاً یک فایل ویدیو یا تصویر انتخاب کنید.";
-            return RedirectToAction(nameof(Media));
-        }
-
-        await using var stream = mediaFile.OpenReadStream();
-        var res = await _media.UploadByTeacherAsync(
-            CurrentUserId,
-            new UploadEducationalMediaRequestDto(studentId, instrumentId, null, title, description, lessonTopic, visibility, isVisible),
-            stream,
-            mediaFile.FileName,
-            mediaFile.ContentType,
-            mediaFile.Length,
-            _env.ContentRootPath,
-            ct);
-
-        TempData[res.Success ? "SuccessMessage" : "ErrorMessage"] = res.Message;
-        return RedirectToAction(nameof(Media));
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateMedia([FromBody] UpdateEducationalMediaRequestDto req, CancellationToken ct)
-    {
-        var res = await _media.UpdateMetadataByTeacherAsync(CurrentUserId, req, ct);
-        return res.Success ? Ok(new { success = true, message = res.Message }) : BadRequest(new { success = false, message = res.Message });
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ToggleMediaVisibility([FromBody] IdDto req, CancellationToken ct)
-    {
-        var res = await _media.ToggleVisibilityByTeacherAsync(CurrentUserId, req.Id, ct);
-        return res.Success ? Ok(new { success = true, message = res.Message }) : BadRequest(new { success = false, message = res.Message });
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteMedia([FromBody] IdDto req, CancellationToken ct)
-    {
-        var res = await _media.DeleteByTeacherAsync(CurrentUserId, req.Id, _env.ContentRootPath, ct);
-        return res.Success ? Ok(new { success = true, message = res.Message }) : BadRequest(new { success = false, message = res.Message });
     }
 
     // 3.3 Instrument Rental Management

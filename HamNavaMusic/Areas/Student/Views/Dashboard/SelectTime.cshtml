@@ -1,130 +1,149 @@
-@model HamNavaMusic.Application.Interfaces.WeeklySelectTimeWeekResponseDto
-@using HamNavaMusic.Application.Common
-@using HamNavaMusic.Application.Interfaces
+@model HamNavaMusic.Application.ViewModels.SelectClassTimeWeeklyViewModel
 @{
     Layout = "_DashboardLayout";
-    ViewData["Title"] = "انتخاب زمان کلاس هفتگی";
-    ViewData["SectionTitle"] = "انتخاب زمان کلاس هفتگی";
+    ViewData["Title"] = "تغییر زمان کلاس";
+    ViewData["SectionTitle"] = "تغییر زمان کلاس";
     ViewData["ActiveMenu"] = "book";
+    var hasAnySlot = Model.Weekdays.Any(d => d.TeacherGroups.Any(g => g.Slots.Count > 0));
 }
 
-<div class="hn-page-head">
-    <div>
-        <div class="hn-breadcrumbs">
-            <span>پورتال هنرجو</span><span>/</span><span>انتخاب زمان کلاس هفتگی</span>
-        </div>
-        <h1 class="hn-page-title">انتخاب برنامه هفتگی کلاس</h1>
-        <p class="hn-page-subtitle">یک روز از هفته (شنبه تا پنج‌شنبه) و یک ساعت ثابت را انتخاب کنید تا کلاس شما هر هفته به صورت منظم در همان زمان برگزار شود.</p>
-    </div>
-</div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/select-class-time.css" asp-append-version="true"/>
+}
 
-@if (!Model.HasActiveEnrollment)
-{
-    <section class="hn-card">
-        <div class="hn-empty">
-            <h2 class="hn-card-title" style="margin-bottom:8px;">هنوز استاد فعالی برای شما ثبت نشده است</h2>
-            <p>برای فعال‌سازی دوره و انتخاب زمان کلاس هفتگی، می‌توانید از بخش ثبت‌نام و انتخاب پلن اقدام کنید یا با مدیریت آموزشگاه هماهنگ نمایید.</p>
-            <div style="margin-top:14px;">
-                <a asp-area="Student" asp-controller="Dashboard" asp-action="Enroll" class="hn-btn hn-btn-primary">ثبت‌نام و انتخاب پلن آموزشی</a>
+<section id="sct-root"
+         class="hn-card sct-dashboard-wrap"
+         data-post-url="/Student/Dashboard/ChangeWeeklyClassTime"
+         data-redirect-url="/Student/Dashboard/SelectTime">
+
+    <header class="sct-header sct-header--compact">
+        <div class="sct-title-row">
+            <div class="sct-title-group">
+                <h1 class="hn-page-title" style="margin:0;">تغییر زمان کلاس</h1>
+                @if (!string.IsNullOrWhiteSpace(Model.InstrumentName))
+                {
+                    <span class="sct-chip sct-chip--accent">ساز: @Model.InstrumentName</span>
+                }
             </div>
-        </div>
-    </section>
-}
-else
-{
-    <div class="hn-grid-kpi">
-        <div class="hn-kpi-card">
-            <span class="hn-kpi-label">استاد شما</span>
-            <span class="hn-kpi-value" style="font-size:1.15rem;">@Model.TeacherName</span>
-            <span class="hn-kpi-hint">برنامه بر اساس ظرفیت هفتگی استاد</span>
-        </div>
-        <div class="hn-kpi-card">
-            <span class="hn-kpi-label">ساز و پلن دوره</span>
-            <span class="hn-kpi-value" style="font-size:1.15rem;">@Model.InstrumentName</span>
-            <span class="hn-kpi-hint">@(Model.PlanName ?? "دوره آموزشی") • @PersianTextHelper.ToPersianDigits(Model.DurationMinutes) دقیقه</span>
-        </div>
-        <div class="hn-kpi-card">
-            <span class="hn-kpi-label">جلسات باقی‌مانده</span>
-            <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.RemainingSessions)</span>
-            <span class="hn-kpi-hint">الگوی ثابت هفتگی</span>
-        </div>
-        <div class="hn-kpi-card">
-            <span class="hn-kpi-label">تعرفه هر جلسه</span>
-            <span class="hn-kpi-value" style="font-size:1.15rem;">
-                @PersianTextHelper.ToPersianDigits(Model.SessionFee.ToString("N0")) <span class="hn-kpi-hint">تومان</span>
-            </span>
-            <span class="hn-kpi-hint">@(Model.PaymentTypeLabel ?? "عادی") • جمع دوره: @PersianTextHelper.ToPersianDigits(Model.TotalAmount.ToString("N0")) تومان</span>
-        </div>
-    </div>
 
-    @if (Model.ActiveSchedule is not null)
+            @if (Model.Teachers.Count > 1)
+            {
+                <div class="sct-teacher-filter">
+                    <label for="sct-teacher-filter" class="sr-only">فیلتر مدرس</label>
+                    <select id="sct-teacher-filter" class="sct-enrollment-select" aria-label="فیلتر مدرس">
+                        <option value="">همه مدرسین</option>
+                        @foreach (var t in Model.Teachers)
+                        {
+                            <option value="@t.TeacherId">استاد @t.TeacherName</option>
+                        }
+                    </select>
+                </div>
+            }
+        </div>
+    </header>
+
+    @if (Model.CurrentSchedule is not null)
     {
-        var cur = Model.ActiveSchedule;
-        <div class="hn-alert hn-alert-warning" style="margin-bottom:18px;">
-            <strong>برنامه هفتگی فعال فعلی شما:</strong>
-            هر هفته <strong>@cur.DayOfWeekName</strong> ساعت
-            <strong>@PersianTextHelper.ToPersianDigits(cur.StartTime.ToString("HH:mm")) تا @PersianTextHelper.ToPersianDigits(cur.EndTime.ToString("HH:mm"))</strong>
-            با استاد <strong>@cur.TeacherName</strong> (شروع از @cur.StartDateJalali).
-            در صورت ثبت زمان جدید در این صفحه، برنامه هفتگی جدید جایگزین برنامه قبلی خواهد شد.
+        <div class="sct-current-banner" role="status">
+            <span>زمان فعلی کلاس شما:</span>
+            <strong>@Model.CurrentSchedule.DayOfWeekName @Model.CurrentSchedule.TimeRangeFa — استاد @Model.CurrentSchedule.TeacherName</strong>
         </div>
     }
 
-    <div id="weekly-select-root"
-         data-teacher="@Model.TeacherName"
-         data-instrument="@Model.InstrumentName"
-         data-today="@Model.TodayJalali"
-         data-anchor="@Model.AnchorJalali">
-
-        <section class="hn-card" style="margin-bottom:20px;">
-            <div class="hn-cal-toolbar">
-                <div class="hn-actions-row">
-                    <button type="button" class="hn-btn hn-btn-outline hn-btn-sm" id="ws-prev-week-btn" @(Model.CanGoPrevWeek ? null : "disabled")>◀ هفته قبل</button>
-                    <button type="button" class="hn-btn hn-btn-warm hn-btn-sm" id="ws-current-week-btn">هفته جاری</button>
-                    <button type="button" class="hn-btn hn-btn-outline hn-btn-sm" id="ws-next-week-btn">هفته بعد ▶</button>
-                </div>
-                <strong id="ws-week-title" style="color:var(--hn-espresso);">@Model.WeekTitle</strong>
-            </div>
-
-            <div class="hn-ws-week-grid" id="ws-week-days"></div>
-        </section>
-
-        <div class="hn-grid-2">
-            <section class="hn-card">
-                <div class="hn-card-head">
-                    <h2 class="hn-card-title">۲. ساعت‌های آزاد روز انتخاب‌شده</h2>
-                    <span class="hn-badge hn-badge--pending" id="ws-selected-day-badge">ابتدا یک روز را انتخاب کنید</span>
-                </div>
-
-                <div id="ws-slots-grid" class="hn-slot-grid">
-                    <div class="hn-empty" style="grid-column:1/-1;">لطفاً یکی از روزهای دارای ظرفیت در تقویم هفتگی بالا را انتخاب کنید.</div>
-                </div>
-            </section>
-
-            <section class="hn-card">
-                <div class="hn-card-head">
-                    <h2 class="hn-card-title">۳. خلاصه برنامه هفتگی و ثبت نهایی</h2>
-                </div>
-
-                <div id="ws-summary-box" class="hn-req-summary-box" style="margin-bottom:14px;">
-                    <div class="hn-empty" style="padding:14px;">پس از انتخاب روز و ساعت، جزئیات برنامه هفتگی کلاس شما در اینجا نمایش داده می‌شود.</div>
-                </div>
-
-                <div class="hn-ws-notice-box">
-                    کلاس شما هر هفته در روز و ساعت انتخاب‌شده برگزار خواهد شد.
-                </div>
-
-                <button type="button" id="ws-confirm-btn" class="hn-btn hn-btn-primary" style="width:100%;" disabled>
-                    ثبت برنامه هفتگی کلاس
-                </button>
-            </section>
-        </div>
+    <div id="sct-alert-box"
+         class="sct-alert sct-alert--error @(string.IsNullOrWhiteSpace(Model.ErrorMessage) ? "is-hidden" : null)"
+         role="alert"
+         aria-live="assertive">
+        <span id="sct-alert-text">@Model.ErrorMessage</span>
     </div>
 
-    <script type="application/json" id="ws-initial-week">
-            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase }))
-        </script>
+    <div id="sct-success-box" class="sct-alert sct-alert--success is-hidden" role="status" aria-live="polite">
+        <span id="sct-success-text"></span>
+    </div>
 
-    @section Scripts {
-        <script src="~/js/student-booking.js" asp-append-version="true" defer></script>
+    @if (!Model.HasSelectedInstrument)
+    {
+        <div class="hn-empty">
+            <div style="margin-bottom:12px;">برای شروع ابتدا ساز و زمان کلاس خود را انتخاب کنید</div>
+            <a asp-area="" asp-controller="Account" asp-action="SelectInstrument" class="hn-btn hn-btn-primary">
+                برای شروع ابتدا ساز و زمان کلاس خود را انتخاب کنید
+            </a>
+        </div>
     }
+    else if (!hasAnySlot)
+    {
+        <div class="hn-empty">
+            در حال حاضر زمان آزادی برای ساز @Model.InstrumentName ثبت نشده است.
+        </div>
+    }
+    else
+    {
+        <form id="select-class-time-form" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="sct-selected-teacher-id" name="TeacherId" value=""/>
+            <input type="hidden" id="sct-selected-day-of-week" name="DayOfWeek" value=""/>
+            <input type="hidden" id="sct-selected-start-time" name="StartTime" value=""/>
+            <input type="hidden" id="sct-selected-room-id" name="RoomId" value=""/>
+
+            <div class="sct-weekly-board" id="sct-weekly-board">
+                @foreach (var day in Model.Weekdays.Where(d => d.TeacherGroups.Any(g => g.Slots.Count > 0)))
+                {
+                    <section class="sct-day-col" data-day="@((int)day.DayOfWeek)">
+                        <header class="sct-day-col-head">
+                            <span>@day.DayOfWeekName</span>
+                        </header>
+
+                        <div class="sct-day-col-body">
+                            @foreach (var group in day.TeacherGroups.Where(g => g.Slots.Count > 0))
+                            {
+                                <div class="sct-teacher-block" data-teacher-id="@group.TeacherId">
+                                    <div class="sct-teacher-block-head">
+                                        <span class="sct-teacher-block-name">استاد @group.TeacherName</span>
+                                    </div>
+                                    <div class="sct-teacher-slots">
+                                        @foreach (var slot in group.Slots)
+                                        {
+                                            <button type="button"
+                                                    class="sct-weekly-slot-btn @(slot.IsCurrentSelection ? "is-current" : null)"
+                                                    data-teacher-id="@slot.TeacherId"
+                                                    data-teacher-name="@slot.TeacherName"
+                                                    data-day="@((int)slot.DayOfWeek)"
+                                                    data-day-name="@slot.DayOfWeekName"
+                                                    data-start-time="@slot.StartTime"
+                                                    data-time-range="@slot.TimeRangeFa"
+                                                    data-room-id="@slot.RoomId"
+                                                    aria-pressed="false"
+                                                    disabled="@(slot.IsCurrentSelection ? "disabled" : null)">
+                                                @slot.TimeRangeFa
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </section>
+                }
+            </div>
+
+            <footer class="sct-footer-bar">
+                <div id="sct-selection-preview" class="sct-selection-preview is-hidden" aria-live="polite">
+                    <span id="sct-selection-text"></span>
+                </div>
+
+                <div class="sct-actions sct-actions--row">
+                    <button type="submit"
+                            id="sct-confirm-btn"
+                            class="hn-btn hn-btn-primary sct-confirm-btn"
+                            disabled>
+                        <span class="auth-btn-label">تأیید زمان کلاس</span>
+                        <span class="auth-spinner is-hidden" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </footer>
+        </form>
+    }
+</section>
+
+@section Scripts {
+    <script src="~/js/select-class-time.js" asp-append-version="true" defer></script>
 }

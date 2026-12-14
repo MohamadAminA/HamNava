@@ -51,7 +51,12 @@ public class RequestsController(
         {
             StudentContext = await _scheduling.GetStudentBookingContextAsync(studentId, ct),
             NextMonthSessions = await _requests.GetAbsenceSessionsForNextMonthAsync(studentId, ct),
-            PreviousAbsenceRequests = allRequests.Where(r => r.RequestType == StudentRequestType.AuthorizedAbsence).ToList(),
+            PreviousAbsenceRequests = allRequests
+                .Where(r => r.RequestType == StudentRequestType.AuthorizedAbsence)
+                .OrderByDescending(r => r.OriginalSessionDate)
+                .ThenByDescending(r => r.OriginalStartTime)
+                .ThenByDescending(r => r.Id)
+                .ToList(),
             TodayJalali = _jalali.FormatJalaliDate(today, persianDigits: false)
         };
 
@@ -60,29 +65,22 @@ public class RequestsController(
 
     [HttpGet]
     [Authorize(Roles = nameof(UserRole.Student))]
-    public async Task<IActionResult> Reschedule(CancellationToken ct = default)
+    public async Task<IActionResult> Reschedule(int? sessionId = null, CancellationToken ct = default)
     {
         var studentId = GetUserId();
         var today = _jalali.TodayIran();
-        var nowIran = _jalali.NowIran();
         var ctx = await _scheduling.GetStudentBookingContextAsync(studentId, ct);
-        var allRequests = await _requests.GetRequestsAsync(studentId, UserRole.Student, null, ct);
-        var rescheduleRequests = allRequests.Where(r => r.RequestType == StudentRequestType.Reschedule).ToList();
-
-        var upcoming = ctx.UpcomingSessions
-            .Where(s => s.BookingStatus == SessionBookingStatus.Booked
-                        && s.AttendanceStatus == AttendanceStatus.Pending
-                        && new DateTimeOffset(s.SessionDate.ToDateTime(s.StartTime), nowIran.Offset) > nowIran)
-            .OrderBy(s => s.SessionDate)
-            .ThenBy(s => s.StartTime)
-            .ToList();
+        var makeupClasses = await _requests.GetStudentMakeupClassesAsync(studentId, ct);
 
         var vm = new RescheduleRequestPageViewModel
         {
             StudentContext = ctx,
-            UpcomingSessions = upcoming,
-            PreviousRescheduleRequests = rescheduleRequests,
-            ActivePendingRequest = rescheduleRequests.FirstOrDefault(r => r.Status == StudentRequestStatus.PendingReview),
+            MakeupClasses = makeupClasses,
+            HasActiveEnrollment = ctx.HasActiveEnrollment,
+            TeacherId = ctx.TeacherId ?? 0,
+            TeacherName = ctx.TeacherName,
+            InstrumentName = ctx.InstrumentName,
+            DurationMinutes = ctx.DurationMinutes > 0 ? ctx.DurationMinutes : 20,
             TodayJalali = _jalali.FormatJalaliDate(today, persianDigits: false)
         };
 
@@ -91,21 +89,54 @@ public class RequestsController(
 
     [HttpGet]
     [Authorize(Roles = nameof(UserRole.Student))]
-    public async Task<IActionResult> GetRescheduleWeek(int sessionId, CancellationToken ct = default)
+    public async Task<IActionResult> GetRescheduleWeek(int? sessionId = null, string? jalaliDate = null, CancellationToken ct = default)
     {
         var studentId = GetUserId();
-        var session = await _scheduling.GetSessionDetailsAsync(sessionId, studentId, UserRole.Student, ct);
-        if (session is null)
-            return NotFound(new { success = false, message = "جلسه یافت نشد." });
+        var ctx = await _scheduling.GetStudentBookingContextAsync(studentId, ct);
+        if (!ctx.HasActiveEnrollment)
+            return NotFound(new { success = false, message = "ثبت‌نام فعالی برای شما یافت نشد." });
 
         var today = _jalali.TodayIran();
+        var currentWeekStart = _jalali.GetStartOfPersianWeek(today);
+        var minWeekStart = currentWeekStart;
+
+        Task<List<RescheduleAvailableSlotDto>> GetSlotsForDateAsync(DateOnly d)
+            => sessionId.HasValue && sessionId.Value != 0
+                ? _requests.GetAvailableRescheduleSlotsAsync(studentId, sessionId.Value, d, ownTeacherOnly: true, ct)
+                : _requests.GetAvailableMakeupSlotsAsync(studentId, d, ct);
+
+        if (today >= currentWeekStart.AddDays(6))
+        {
+            minWeekStart = currentWeekStart.AddDays(7);
+        }
+        else if (today == currentWeekStart.AddDays(5))
+        {
+            var fridaySlots = await GetSlotsForDateAsync(currentWeekStart.AddDays(6));
+            if (fridaySlots.Count == 0)
+                minWeekStart = currentWeekStart.AddDays(7);
+        }
+
+        var anchor = _jalali.TryParseJalali(jalaliDate, out var parsed) ? parsed : minWeekStart;
+        var weekStart = _jalali.GetStartOfPersianWeek(anchor);
+        if (weekStart < minWeekStart)
+            weekStart = minWeekStart;
+
         var days = new List<object>();
+        var lastShownDate = weekStart.AddDays(5);
 
         for (var i = 0; i < 7; i++)
         {
-            var d = today.AddDays(i);
+            var d = weekStart.AddDays(i);
+            var isPastOrToday = d <= today;
+            var daySlots = isPastOrToday ? [] : await GetSlotsForDateAsync(d);
+
+            if (i == 6 && daySlots.Count == 0)
+                continue;
+
+            if (i == 6)
+                lastShownDate = d;
+
             var jd = _jalali.ToJalali(d);
-            var daySlots = await _requests.GetAvailableRescheduleSlotsAsync(studentId, sessionId, d, ct);
 
             days.Add(new
             {
@@ -115,18 +146,20 @@ public class RequestsController(
                 dayOfWeekName = jd.DayOfWeekName,
                 monthName = jd.MonthName,
                 isToday = d == today,
+                isPastOrToday,
+                isSelectable = !isPastOrToday,
                 slots = daySlots.Select(s => new
                 {
                     teacherId = s.TeacherId,
                     teacherName = s.TeacherName,
-                    isDifferentTeacher = s.TeacherId != session.TeacherId,
                     jalaliDate = jd.Formatted,
-                    jalaliDateFa = s.JalaliDate,
+                    jalaliDateFa = jd.FormattedPersianDigits,
                     dayOfWeekName = s.DayOfWeekName,
                     startTime = s.IntervalStart.ToString("HH:mm"),
                     startTimeFa = _jalali.FormatTime(s.IntervalStart),
                     actualClassEnd = s.ActualClassEnd.ToString("HH:mm"),
                     actualClassEndFa = _jalali.FormatTime(s.ActualClassEnd),
+                    timeRangeFa = $"{_jalali.FormatTime(s.IntervalStart)} تا {_jalali.FormatTime(s.ActualClassEnd)}",
                     roomId = s.RoomId,
                     roomName = s.RoomName,
                     durationMinutes = s.DurationMinutes,
@@ -135,13 +168,53 @@ public class RequestsController(
             });
         }
 
+        var jStart = _jalali.ToJalali(weekStart);
+        var jEnd = _jalali.ToJalali(lastShownDate);
+        var weekTitle = $"هفته {PersianTextHelper.ToPersianDigits(jStart.Day)} {jStart.MonthName} تا {PersianTextHelper.ToPersianDigits(jEnd.Day)} {jEnd.MonthName} {PersianTextHelper.ToPersianDigits(jEnd.Year)}";
+        var duration = ctx.DurationMinutes > 0 ? ctx.DurationMinutes : 20;
+
         return Ok(new
         {
             success = true,
-            durationMinutes = session.DurationMinutes,
-            durationMinutesFa = PersianTextHelper.ToPersianDigits(session.DurationMinutes),
+            durationMinutes = duration,
+            durationMinutesFa = PersianTextHelper.ToPersianDigits(duration),
+            weekTitle,
+            weekStartJalali = _jalali.FormatJalaliDate(weekStart, persianDigits: false),
+            prevWeekJalali = _jalali.FormatJalaliDate(weekStart.AddDays(-7), persianDigits: false),
+            nextWeekJalali = _jalali.FormatJalaliDate(weekStart.AddDays(7), persianDigits: false),
+            canGoPrevWeek = weekStart > minWeekStart,
             days
         });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = nameof(UserRole.Student))]
+    public async Task<IActionResult> BookMakeup([FromBody] BookMakeupRequestDto req, CancellationToken ct)
+    {
+        if (!_jalali.TryParseJalali(req.ProposedJalaliDate, out var proposedDate))
+            return BadRequest(new { success = false, message = "تاریخ انتخاب‌شده معتبر نیست." });
+
+        if (!TimeOnly.TryParseExact(PhoneNumberNormalizer.ToEnglishDigits(req.ProposedStartTime), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var proposedStart))
+            return BadRequest(new { success = false, message = "ساعت انتخاب‌شده معتبر نیست." });
+
+        var res = await _requests.BookMakeupClassAsync(
+            GetUserId(), proposedDate, proposedStart, req.ProposedRoomId, ct);
+
+        return res.Success
+            ? Ok(new { success = true, message = res.Message, id = res.CreatedId })
+            : BadRequest(new { success = false, message = res.Message });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = nameof(UserRole.Student))]
+    public async Task<IActionResult> CancelMakeup([FromBody] CancelMakeupRequestDto req, CancellationToken ct)
+    {
+        var res = await _requests.CancelMakeupClassAsync(GetUserId(), req.SessionId, ct);
+        return res.Success
+            ? Ok(new { success = true, message = res.Message })
+            : BadRequest(new { success = false, message = res.Message });
     }
 
     [HttpGet]
@@ -154,12 +227,12 @@ public class RequestsController(
             return NotFound(new { success = false, message = "جلسه یافت نشد." });
 
         if (!_jalali.TryParseJalali(jalaliDate, out var date))
-            return BadRequest(new { success = false, message = "فرمت تاریخ جلالی معتبر نیست." });
+            return BadRequest(new { success = false, message = "فرمت تاریخ معتبر نیست." });
 
-        if (date < _jalali.TodayIran())
-            return Ok(new { success = true, slots = Array.Empty<object>(), message = "تاریخ پیشنهادی نمی‌تواند در گذشته باشد." });
+        if (date <= _jalali.TodayIran())
+            return Ok(new { success = true, slots = Array.Empty<object>(), message = "تنها روزهای آینده قابل انتخاب هستند." });
 
-        var slots = await _requests.GetAvailableRescheduleSlotsAsync(studentId, sessionId, date, ct);
+        var slots = await _requests.GetAvailableRescheduleSlotsAsync(studentId, sessionId, date, ownTeacherOnly: true, ct);
 
         var dto = slots.Select(s => new
         {

@@ -10,9 +10,6 @@
 
 <div class="hn-page-head">
     <div>
-        <div class="hn-breadcrumbs">
-            <span>هم‌نوا</span><span>/</span><span>حضور و غیاب</span>
-        </div>
         <h1 class="hn-page-title">ثبت و مدیریت حضور و غیاب</h1>
     </div>
 </div>
@@ -91,10 +88,10 @@
                     <th>هنرجو</th>
                     <th>استاد</th>
                     <th>ساز</th>
-                    <th>تاریخ جلالی</th>
+                    <th>تاریخ </th>
                     <th>ساعت</th>
                     @* <th>مدت</th> *@
-                    @* <th>نوع جلسه</th> *@
+                    <th>نوع جلسه</th>
                     <th>وضعیت حضور</th>
                     @* <th>وضعیت ثبت</th> *@
                     <th>آخرین تغییر</th>
@@ -113,7 +110,7 @@
                         <td>@s.JalaliDate (@s.DayOfWeekName)</td>
                         <td>@PersianTextHelper.ToPersianDigits($"{s.StartTime:HH:mm}-{s.EndTime:HH:mm}")</td>
                         @* <td>@PersianTextHelper.ToPersianDigits(s.DurationMinutes) دقیقه</td> *@
-                        @* <td><span class="hn-badge @(s.SessionType == SessionType.MakeUp ? "hn-badge--makeup" : "hn-badge--pending")">@s.SessionTypeLabel</span></td> *@
+                        <td><span class="hn-badge @(s.SessionType == SessionType.MakeUp ? "hn-badge--makeup" : "hn-badge--pending")">@s.SessionTypeLabel</span></td>
                         <td>
                             <span class="hn-badge @Badge(s.AttendanceStatus)">@s.AttendanceStatusLabel</span>
                         </td>

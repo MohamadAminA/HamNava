@@ -5,15 +5,21 @@ using Microsoft.EntityFrameworkCore;
 using HamNavaMusic.Application.Common;
 using HamNavaMusic.Application.Configuration;
 using HamNavaMusic.Application.Interfaces;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HamNavaMusic.Infrastructure.Services;
 
 public class DashboardNavigationService(
     HamNavaDbContext db,
-    IJalaliDateService jalali) : IDashboardNavigationService
+    IJalaliDateService jalali,
+    ILogger<DashboardNavigationService>? logger = null) : IDashboardNavigationService
 {
     private readonly HamNavaDbContext _db = db;
     private readonly IJalaliDateService _jalali = jalali;
+
+    private readonly ILogger<DashboardNavigationService> _logger =
+        logger ?? NullLogger<DashboardNavigationService>.Instance;
 
     public async Task<DashboardShellViewModel> BuildShellAsync(
         ClaimsPrincipal principal,
@@ -65,7 +71,10 @@ public class DashboardNavigationService(
             _ => 0
         };
 
-        var menuItems = BuildMenuForRole(role, pendingAttendanceCount, pendingRequestsCount);
+        var hasStudentPractices = role == UserRole.Student &&
+            await _db.PracticeAssignments.AnyAsync(p => p.StudentId == userId, ct);
+
+        var menuItems = BuildMenuForRole(role, pendingAttendanceCount, pendingRequestsCount, hasStudentPractices);
 
         var notificationDtos = notifications.Select(n => new NotificationItemDto(
             n.Id,
@@ -136,7 +145,7 @@ public class DashboardNavigationService(
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task LogAuditAsync(
+    public Task LogAuditAsync(
         int? userId,
         UserRole? role,
         string action,
@@ -146,18 +155,16 @@ public class DashboardNavigationService(
         string? ipAddress = null,
         CancellationToken ct = default)
     {
-        _db.AuditLogs.Add(new AuditLog
-        {
-            UserId = userId,
-            UserRole = role,
-            Action = action,
-            EntityName = entityName,
-            EntityId = entityId,
-            Details = details,
-            IpAddress = ipAddress,
-            CreatedAt = DateTimeOffset.UtcNow
-        });
-        await _db.SaveChangesAsync(ct);
+        _logger.LogInformation(
+            "AuditEvent {AuditAction} on {EntityName} ({EntityId}) by UserId={UserId} Role={UserRole} Ip={IpAddress} Details={Details}",
+            action,
+            entityName,
+            entityId,
+            userId,
+            role?.ToString(),
+            ipAddress,
+            details);
+        return Task.CompletedTask;
     }
 
     public static string GetRoleDisplayName(UserRole role) => role switch
@@ -170,7 +177,7 @@ public class DashboardNavigationService(
     };
 
     private static IReadOnlyList<SidebarMenuItem> BuildMenuForRole(UserRole role, int pendingAttendanceCount,
-        int pendingRequestsCount)
+        int pendingRequestsCount, bool hasStudentPractices = true)
     {
         return role switch
         {
@@ -178,6 +185,8 @@ public class DashboardNavigationService(
             [
                 new("dashboard", "داشبورد مدیریت", "Admin", "Dashboard", "Index",
                     "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"),
+                new("reports", "گزارشات تحلیلی", "Admin", "Reports", "Index",
+                    "M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"),
                 new("calendar", "فهرست کلاس ها", "", "Calendar", "Index",
                     "M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10z"),
                 new("attendance", "مدیریت حضور و غیاب", "", "Attendance", "Index",
@@ -220,8 +229,6 @@ public class DashboardNavigationService(
                     "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z"),
                 new("practice", "دفتر تمرین هنرجویان", "Teacher", "Dashboard", "Practice",
                     "M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"),
-                new("media", "ویدیوها و جزوات آموزشی", "Teacher", "Dashboard", "Media",
-                    "M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"),
                 new("rentals", "اجاره ساز هنرجویان", "Teacher", "Dashboard", "Rentals",
                     "M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"),
                 new("wallet", "کیف پول و درآمد من", "Teacher", "Dashboard", "Wallet",
@@ -244,23 +251,24 @@ public class DashboardNavigationService(
                     "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"),
                 new("enroll", "ثبت‌نام و انتخاب پلن", "Student", "Dashboard", "Enroll",
                     "M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"),
-                new("calendar", "تقویم و برنامه کلاسی", "", "Calendar", "Index",
-                    "M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10z"),
-                new("book", "انتخاب زمان کلاس", "Student", "Dashboard", "SelectTime",
+                new("book", "تغییر زمان کلاس", "Student", "Dashboard", "SelectTime",
                     "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7-.8 1.3z"),
-                new("practice", "تمرین‌ها و دفتر تمرین", "Student", "Dashboard", "Practice",
-                    "M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-2 16H8v-2h4v2zm4-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"),
-                new("media", "ویدیوها و جزوات آموزشی", "Student", "Dashboard", "Media",
-                    "M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"),
+                ..(hasStudentPractices
+                    ? new SidebarMenuItem[]
+                    {
+                        new("practice", "تمرین‌ها", "Student", "Dashboard", "Practice",
+                            "M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-2 16H8v-2h4v2zm4-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z")
+                    }
+                    : []),
                 new("rentals", "درخواست اجاره ساز", "Student", "Dashboard", "Rentals",
                     "M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"),
                 new("payments", "پرداخت‌ها و سوابق مالی", "Student", "Dashboard", "Payments",
                     "M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"),
-                new("certificates", "گواهینامه‌های پایان دوره", "Student", "Dashboard", "Certificates",
-                    "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"),
+                // new("certificates", "گواهینامه‌های پایان دوره", "Student", "Dashboard", "Certificates",
+                //     "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"),
                 new("requests-absence", "درخواست غیبت موجه", "", "Requests", "Absence",
                     "M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"),
-                new("requests-reschedule", "تغییر زمان کلاس", "", "Requests", "Reschedule",
+                new("requests-reschedule", "انتخاب کلاس جبرانی", "", "Requests", "Reschedule",
                     "M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"),
                 new("attendance", "سوابق حضور و غیاب", "Student", "Dashboard", "AttendanceHistory",
                     "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"),

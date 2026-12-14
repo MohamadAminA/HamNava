@@ -11,11 +11,7 @@
 
 <div class="hn-page-head">
     <div>
-        <div class="hn-breadcrumbs">
-            <span>مدیریت</span><span>/</span><span>هنرجویان و ثبت‌نام‌ها</span>
-        </div>
-        <h1 class="hn-page-title">مدیریت هنرجویان، پلن‌های ثبت‌نام و تخصیص استاد</h1>
-        <p class="hn-page-subtitle">تعرفه هر جلسه به‌صورت خودکار بر اساس پلن انتخابی، تعرفه اختصاصی استاد و نوع پرداخت (عادی یا یکجا) در سرور محاسبه و ثبت می‌شود.</p>
+        <h1 class="hn-page-title">مدیریت هنرجویان و ثبت‌نام‌ها</h1>
     </div>
     <div class="hn-actions-row">
         <a asp-area="Admin" asp-controller="Settings" asp-action="Index" asp-route-tab="pricing" class="hn-btn hn-btn-outline">تنظیمات پلن‌ها و تعرفه اساتید</a>
@@ -112,7 +108,7 @@
                     <input type="number" name="periodMonths" id="en-period-months" class="hn-input hn-ltr" value="1" min="1" max="36"/>
                 </div>
                 <div class="hn-field">
-                    <label class="hn-label">تاریخ شروع دوره (جلالی)</label>
+                    <label class="hn-label">تاریخ شروع دوره </label>
                     <input type="text" name="periodStartJalali" id="en-start-jalali" class="hn-input hn-ltr" value="@Model.TodayJalali" required/>
                 </div>
                 <div class="hn-field">
@@ -155,11 +151,11 @@
                 </div>
                 <div class="hn-field">
                     <label class="hn-label">کد تخفیف (اختیاری)</label>
-                    <input type="text" name="discountCode" class="hn-input hn-ltr" placeholder="مثلاً SPRING20" maxlength="32" />
+                    <input type="text" name="discountCode" class="hn-input hn-ltr" placeholder="مثلاً SPRING20" maxlength="32"/>
                 </div>
                 <div class="hn-field">
                     <label class="hn-label">ساعت شروع کلاس هفتگی (ثبت در برنامه هفتگی)</label>
-                    <input type="time" name="weeklyStartTime" id="en-weekly-start-time" class="hn-input hn-ltr" />
+                    <input type="time" name="weeklyStartTime" id="en-weekly-start-time" class="hn-input hn-ltr"/>
                     <div id="en-teacher-avail-hint" style="font-size:0.74rem; color:var(--hn-text-muted); margin-top:4px;"></div>
                 </div>
             </div>
@@ -262,8 +258,8 @@
                         </button>
                         <form asp-action="ToggleEnrollmentActive" method="post" style="display:inline;">
                             @Html.AntiForgeryToken()
-                            <input type="hidden" name="enrollmentId" value="@e.EnrollmentId" />
-                            <input type="hidden" name="isActive" value="@(e.IsActive ? "false" : "true")" />
+                            <input type="hidden" name="enrollmentId" value="@e.EnrollmentId"/>
+                            <input type="hidden" name="isActive" value="@(e.IsActive ? "false" : "true")"/>
                             <button type="submit" class="hn-btn @(e.IsActive ? "hn-btn-danger" : "hn-btn-warm") hn-btn-sm">
                                 @(e.IsActive ? "آرشیو / غیرفعال" : "فعال‌سازی مجدد")
                             </button>
@@ -272,7 +268,7 @@
                         {
                             <form asp-action="IssueCertificate" method="post" style="display:inline;">
                                 @Html.AntiForgeryToken()
-                                <input type="hidden" name="enrollmentId" value="@e.EnrollmentId" />
+                                <input type="hidden" name="enrollmentId" value="@e.EnrollmentId"/>
                                 <button type="submit" class="hn-btn hn-btn-outline hn-btn-sm">صدور گواهینامه</button>
                             </form>
                         }
@@ -351,15 +347,15 @@
                 }
 
                 quoteBox.innerHTML = `
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px;">
-                            <div><strong>پلن مؤثر:</strong> ${res.planName} (${D.toPersianDigits(res.durationMinutes)} دقیقه) ${res.hasTeacherOverride ? '<span class="hn-badge hn-badge--auth-abs">تعرفه اختصاصی استاد</span>' : '<span class="hn-badge hn-badge--open">پیش‌فرض سیستم</span>'}</div>
-                            <div><strong>دوره:</strong> ${D.toPersianDigits(res.periodMonths)} ماه (${res.periodStartJalali} تا ${res.periodEndJalali})</div>
-                            <div><strong>تعداد جلسات واقعی:</strong> <strong>${D.toPersianDigits(res.sessionCount)} جلسه</strong></div>
-                            <div><strong>تعرفه هر جلسه:</strong> ${Number(res.appliedPricePerSession).toLocaleString('fa-IR')} تومان <span style="font-size:0.75rem; color:var(--hn-text-muted);">(عادی: ${Number(res.standardPricePerSession).toLocaleString('fa-IR')} / یکجا: ${Number(res.discountedPricePerSession).toLocaleString('fa-IR')})</span></div>
-                            <div><strong>تخفیف دوره:</strong> <span style="color:#1F5758; font-weight:700;">${Number(res.discountAmount).toLocaleString('fa-IR')} تومان</span></div>
-                            <div><strong>مبلغ نهایی قابل پرداخت:</strong> <strong style="color:var(--hn-teal-deep); font-size:0.96rem;">${Number(res.finalTotalAmount).toLocaleString('fa-IR')} تومان</strong></div>
-                        </div>
-                    `;
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px;">
+                                <div><strong>پلن مؤثر:</strong> ${res.planName} (${D.toPersianDigits(res.durationMinutes)} دقیقه) ${res.hasTeacherOverride ? '<span class="hn-badge hn-badge--auth-abs">تعرفه اختصاصی استاد</span>' : '<span class="hn-badge hn-badge--open">پیش‌فرض سیستم</span>'}</div>
+                                <div><strong>دوره:</strong> ${D.toPersianDigits(res.periodMonths)} ماه (${res.periodStartJalali} تا ${res.periodEndJalali})</div>
+                                <div><strong>تعداد جلسات واقعی:</strong> <strong>${D.toPersianDigits(res.sessionCount)} جلسه</strong></div>
+                                <div><strong>تعرفه هر جلسه:</strong> ${Number(res.appliedPricePerSession).toLocaleString('fa-IR')} تومان <span style="font-size:0.75rem; color:var(--hn-text-muted);">(عادی: ${Number(res.standardPricePerSession).toLocaleString('fa-IR')} / یکجا: ${Number(res.discountedPricePerSession).toLocaleString('fa-IR')})</span></div>
+                                <div><strong>تخفیف دوره:</strong> <span style="color:#1F5758; font-weight:700;">${Number(res.discountAmount).toLocaleString('fa-IR')} تومان</span></div>
+                                <div><strong>مبلغ نهایی قابل پرداخت:</strong> <strong style="color:var(--hn-teal-deep); font-size:0.96rem;">${Number(res.finalTotalAmount).toLocaleString('fa-IR')} تومان</strong></div>
+                            </div>
+                        `;
             }
 
             teacherSel?.addEventListener('change', loadTeacherPlans);
@@ -380,34 +376,34 @@
                     const remaining = Number(btn.dataset.remaining || 0);
 
                     D.openModal('ثبت پرداخت شهریه هنرجو', `
-                            <div style="padding:10px; border-radius:10px; background:var(--hn-surface-muted); font-size:0.86rem; margin-bottom:14px;">
-                                <strong>هنرجو:</strong> ${studentName} • <strong>مانده قابل پرداخت:</strong> ${remaining.toLocaleString('fa-IR')} تومان
-                            </div>
-                            <form id="student-payment-form">
-                                <div class="hn-field" style="margin-bottom:12px;">
-                                    <label class="hn-label">مبلغ پرداختی (تومان)</label>
-                                    <input id="sp-amount" type="number" min="1" max="${Math.round(remaining)}" step="1" class="hn-input hn-ltr" value="${Math.round(remaining)}" required />
+                                <div style="padding:10px; border-radius:10px; background:var(--hn-surface-muted); font-size:0.86rem; margin-bottom:14px;">
+                                    <strong>هنرجو:</strong> ${studentName} • <strong>مانده قابل پرداخت:</strong> ${remaining.toLocaleString('fa-IR')} تومان
                                 </div>
-                                <div class="hn-field" style="margin-bottom:12px;">
-                                    <label class="hn-label">روش پرداخت</label>
-                                    <select id="sp-method" class="hn-select">
-                                        <option value="کارت به کارت">کارت به کارت</option>
-                                        <option value="نقدی">نقدی</option>
-                                        <option value="درگاه بانکی">درگاه بانکی</option>
-                                        <option value="انتقال بانکی">انتقال بانکی</option>
-                                    </select>
-                                </div>
-                                <div class="hn-field" style="margin-bottom:12px;">
-                                    <label class="hn-label">شماره پیگیری / مرجع (اختیاری)</label>
-                                    <input id="sp-ref" type="text" maxlength="100" class="hn-input hn-ltr" />
-                                </div>
-                                <div class="hn-field" style="margin-bottom:14px;">
-                                    <label class="hn-label">توضیحات (اختیاری)</label>
-                                    <input id="sp-notes" type="text" maxlength="500" class="hn-input" />
-                                </div>
-                                <button type="submit" class="hn-btn hn-btn-primary">ثبت پرداخت و صدور فاکتور</button>
-                            </form>
-                        `);
+                                <form id="student-payment-form">
+                                    <div class="hn-field" style="margin-bottom:12px;">
+                                        <label class="hn-label">مبلغ پرداختی (تومان)</label>
+                                        <input id="sp-amount" type="number" min="1" max="${Math.round(remaining)}" step="1" class="hn-input hn-ltr" value="${Math.round(remaining)}" required />
+                                    </div>
+                                    <div class="hn-field" style="margin-bottom:12px;">
+                                        <label class="hn-label">روش پرداخت</label>
+                                        <select id="sp-method" class="hn-select">
+                                            <option value="کارت به کارت">کارت به کارت</option>
+                                            <option value="نقدی">نقدی</option>
+                                            <option value="درگاه بانکی">درگاه بانکی</option>
+                                            <option value="انتقال بانکی">انتقال بانکی</option>
+                                        </select>
+                                    </div>
+                                    <div class="hn-field" style="margin-bottom:12px;">
+                                        <label class="hn-label">شماره پیگیری / مرجع (اختیاری)</label>
+                                        <input id="sp-ref" type="text" maxlength="100" class="hn-input hn-ltr" />
+                                    </div>
+                                    <div class="hn-field" style="margin-bottom:14px;">
+                                        <label class="hn-label">توضیحات (اختیاری)</label>
+                                        <input id="sp-notes" type="text" maxlength="500" class="hn-input" />
+                                    </div>
+                                    <button type="submit" class="hn-btn hn-btn-primary">ثبت پرداخت و صدور فاکتور</button>
+                                </form>
+                            `);
 
                     document.getElementById('student-payment-form')?.addEventListener('submit', async (e) => {
                         e.preventDefault();
@@ -438,17 +434,17 @@
                     const body = items.length === 0
                         ? '<div class="hn-empty">هنوز پرداختی برای این دوره ثبت نشده است.</div>'
                         : `<div class="hn-table-wrap"><table class="hn-table" style="min-width:520px;">
-                                <thead><tr><th>شماره فاکتور</th><th>مبلغ</th><th>روش</th><th>تعرفه هر جلسه</th><th>تاریخ</th></tr></thead>
-                                <tbody>${items.map((p) => `
-                                    <tr>
-                                        <td class="hn-ltr"><strong>${p.invoiceNumber}</strong></td>
-                                        <td class="hn-ltr" style="color:#1F5758; font-weight:700;">${Number(p.amount).toLocaleString('fa-IR')} تومان</td>
-                                        <td>${p.paymentMethod}</td>
-                                        <td class="hn-ltr">${Number(p.pricePerSession).toLocaleString('fa-IR')}</td>
-                                        <td>${p.paidAtJalali}</td>
-                                    </tr>
-                                `).join('')}</tbody>
-                              </table></div>`;
+                                    <thead><tr><th>شماره فاکتور</th><th>مبلغ</th><th>روش</th><th>تعرفه هر جلسه</th><th>تاریخ</th></tr></thead>
+                                    <tbody>${items.map((p) => `
+                                        <tr>
+                                            <td class="hn-ltr"><strong>${p.invoiceNumber}</strong></td>
+                                            <td class="hn-ltr" style="color:#1F5758; font-weight:700;">${Number(p.amount).toLocaleString('fa-IR')} تومان</td>
+                                            <td>${p.paymentMethod}</td>
+                                            <td class="hn-ltr">${Number(p.pricePerSession).toLocaleString('fa-IR')}</td>
+                                            <td>${p.paidAtJalali}</td>
+                                        </tr>
+                                    `).join('')}</tbody>
+                                  </table></div>`;
                     D.openModal(`سوابق پرداخت و فاکتورهای ${studentName}`, body);
                 });
             });

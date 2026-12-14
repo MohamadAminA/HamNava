@@ -96,7 +96,7 @@ public class PracticeNotebookService(
         if (!string.IsNullOrWhiteSpace(req.DueDateJalali))
         {
             if (!_jalali.TryParseJalali(req.DueDateJalali, out var parsed))
-                return new ServiceResult(false, "تاریخ مهلت تمرین جلالی معتبر نیست.");
+                return new ServiceResult(false, "تاریخ مهلت تمرین  معتبر نیست.");
             dueDate = parsed;
         }
 

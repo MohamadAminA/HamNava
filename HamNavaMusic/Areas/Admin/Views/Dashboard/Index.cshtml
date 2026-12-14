@@ -11,17 +11,11 @@
 
 <div class="hn-page-head">
     <div>
-        <div class="hn-breadcrumbs">
-            <span>هم‌نوا</span>
-            <span>/</span>
-            <span>مدیریت</span>
-        </div>
         <h1 class="hn-page-title">نمای کلی آموزشگاه موسیقی هم‌نوا</h1>
-        <p class="hn-page-subtitle">مدیریت متمرکز کلاس‌ها، حضور و غیاب، زمان‌بندی اساتید و درخواست‌ها</p>
     </div>
 
     <div class="hn-actions-row">
-        <a asp-area="" asp-controller="Calendar" asp-action="Index" class="hn-btn hn-btn-primary">تقویم جلالی و Drag & Drop</a>
+        <a asp-area="" asp-controller="Calendar" asp-action="Index" class="hn-btn hn-btn-primary">تقویم</a>
         <a asp-area="" asp-controller="Attendance" asp-action="Index" asp-route-onlyUnrecorded="true" class="hn-btn hn-btn-outline">ثبت حضور و غیاب‌های معوق</a>
     </div>
 </div>
@@ -94,25 +88,27 @@
             <div class="hn-table-wrap">
                 <table class="hn-table">
                     <thead>
-                        <tr>
-                            <th>ساعت</th>
-                            <th>استاد</th>
-                            <th>هنرجو</th>
-                            <th>ساز</th>
-                            <th>وضعیت</th>
-                        </tr>
+                    <tr>
+                        <th>ساعت</th>
+                        <th>استاد</th>
+                        <th>هنرجو</th>
+                        <th>ساز</th>
+                        <th>وضعیت</th>
+                    </tr>
                     </thead>
                     <tbody>
-                        @foreach (var s in Model.TodaySessions)
-                        {
-                            <tr>
-                                <td>@PersianTextHelper.ToPersianDigits($"{s.StartTime:HH:mm} - {s.EndTime:HH:mm}")</td>
-                                <td>@s.TeacherName</td>
-                                <td>@(s.StudentName ?? "کلاس خالی")</td>
-                                <td>@(s.InstrumentName ?? "—")</td>
-                                <td><span class="hn-badge @GetBadgeClass(s.AttendanceStatus)">@s.AttendanceStatusLabel</span></td>
-                            </tr>
-                        }
+                    @foreach (var s in Model.TodaySessions)
+                    {
+                        <tr>
+                            <td>@PersianTextHelper.ToPersianDigits($"{s.StartTime:HH:mm} - {s.EndTime:HH:mm}")</td>
+                            <td>@s.TeacherName</td>
+                            <td>@(s.StudentName ?? "کلاس خالی")</td>
+                            <td>@(s.InstrumentName ?? "—")</td>
+                            <td>
+                                <span class="hn-badge @GetBadgeClass(s.AttendanceStatus)">@s.AttendanceStatusLabel</span>
+                            </td>
+                        </tr>
+                    }
                     </tbody>
                 </table>
             </div>
@@ -151,6 +147,7 @@
 </div>
 
 @functions {
+
     static string GetBadgeClass(AttendanceStatus status) => status switch
     {
         AttendanceStatus.Present => "hn-badge--present",
@@ -160,4 +157,5 @@
         AttendanceStatus.ClassCancelled => "hn-badge--cancelled",
         _ => "hn-badge--pending"
     };
+
 }

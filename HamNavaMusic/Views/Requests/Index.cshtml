@@ -11,13 +11,7 @@
 
 <div class="hn-page-head">
     <div>
-        <div class="hn-breadcrumbs"><span>هم‌نوا</span><span>/</span><span>درخواست‌ها</span></div>
-        <h1 class="hn-page-title">مدیریت درخواست‌های غیبت موجه و تغییر زمان کلاس</h1>
-        <p class="hn-page-subtitle">
-            @(Model.CurrentRole == UserRole.Student
-                ? "درخواست‌های غیبت موجه با رعایت مهلت زمانی و سهمیه دوره و درخواست‌های جابه‌جایی تنها از زمان‌های آزاد استاد فعلی شما ثبت می‌شوند."
-                : "بررسی، تأیید یا رد درخواست‌های غیبت موجه و تغییر زمان هنرجویان")
-        </p>
+        <h1 class="hn-page-title">درخواست‌های غیبت موجه و تغییر زمان</h1>
     </div>
 </div>
 
@@ -37,7 +31,9 @@
 
     <div class="hn-grid-2">
         <section class="hn-card">
-            <div class="hn-card-head"><h2 class="hn-card-title">ثبت درخواست غیبت موجه</h2></div>
+            <div class="hn-card-head">
+                <h2 class="hn-card-title">ثبت درخواست غیبت موجه</h2>
+            </div>
             @if (!Model.EligibleSessionsForRequest.Any())
             {
                 <div class="hn-empty">جلسه آینده‌ی واجد شرایطی برای ثبت درخواست غیبت موجه ندارید.</div>
@@ -64,7 +60,9 @@
         </section>
 
         <section class="hn-card">
-            <div class="hn-card-head"><h2 class="hn-card-title">ثبت درخواست تغییر زمان کلاس</h2></div>
+            <div class="hn-card-head">
+                <h2 class="hn-card-title">ثبت درخواست تغییر زمان کلاس</h2>
+            </div>
             @if (!Model.EligibleSessionsForRequest.Any())
             {
                 <div class="hn-empty">جلسه آینده‌ی واجد شرایطی برای جابه‌جایی وجود ندارد.</div>
@@ -83,9 +81,9 @@
                             </select>
                         </div>
                         <div class="hn-field">
-                            <label class="hn-label">تاریخ جلالی پیشنهادی جدید</label>
+                            <label class="hn-label">تاریخ پیشنهادی جدید</label>
                             <div style="display:flex; gap:6px;">
-                                <input id="resched-date" class="hn-input hn-ltr" value="@Model.TodayJalali" required />
+                                <input id="resched-date" class="hn-input hn-ltr" value="@Model.TodayJalali" required/>
                                 <button type="button" id="resched-load-slots" class="hn-btn hn-btn-outline hn-btn-sm">نوبت‌ها</button>
                             </div>
                         </div>
@@ -110,7 +108,9 @@
 }
 
 <section class="hn-card">
-    <div class="hn-card-head"><h2 class="hn-card-title">سوابق و صف بررسی درخواست‌ها</h2></div>
+    <div class="hn-card-head">
+        <h2 class="hn-card-title">سوابق و صف بررسی درخواست‌ها</h2>
+    </div>
     @if (!Model.Requests.Any())
     {
         <div class="hn-empty">درخواستی ثبت نشده است.</div>
@@ -120,58 +120,62 @@
         <div class="hn-table-wrap">
             <table class="hn-table">
                 <thead>
-                    <tr>
-                        <th>نوع درخواست</th>
-                        <th>هنرجو</th>
-                        <th>استاد</th>
-                        <th>جلسه اصلی</th>
-                        <th>زمان پیشنهادی</th>
-                        <th>دلیل</th>
-                        <th>وضعیت</th>
-                        <th>عملیات</th>
-                    </tr>
+                <tr>
+                    <th>نوع درخواست</th>
+                    <th>هنرجو</th>
+                    <th>استاد</th>
+                    <th>جلسه اصلی</th>
+                    <th>زمان پیشنهادی</th>
+                    <th>دلیل</th>
+                    <th>وضعیت</th>
+                    <th>عملیات</th>
+                </tr>
                 </thead>
                 <tbody>
-                    @foreach (var r in Model.Requests)
-                    {
-                        <tr>
-                            <td><strong>@r.RequestTypeLabel</strong></td>
-                            <td>@r.StudentName</td>
-                            <td>@r.TeacherName</td>
-                            <td>@r.OriginalJalaliDate (@PersianTextHelper.ToPersianDigits(r.OriginalStartTime.ToString("HH:mm")))</td>
-                            <td>
-                                @if (r.ProposedJalaliDate is not null)
+                @foreach (var r in Model.Requests)
+                {
+                    <tr>
+                        <td>
+                            <strong>@r.RequestTypeLabel</strong>
+                        </td>
+                        <td>@r.StudentName</td>
+                        <td>@r.TeacherName</td>
+                        <td>@r.OriginalJalaliDate (@PersianTextHelper.ToPersianDigits(r.OriginalStartTime.ToString("HH:mm")))</td>
+                        <td>
+                            @if (r.ProposedJalaliDate is not null)
+                            {
+                                <span>@r.ProposedJalaliDate (@PersianTextHelper.ToPersianDigits(r.ProposedStartTime!.Value.ToString("HH:mm")))</span>
+                                if (!string.IsNullOrWhiteSpace(r.ProposedTeacherName) && r.ProposedTeacherName != r.TeacherName)
                                 {
-                                    <span>@r.ProposedJalaliDate (@PersianTextHelper.ToPersianDigits(r.ProposedStartTime!.Value.ToString("HH:mm")))</span>
-                                    if (!string.IsNullOrWhiteSpace(r.ProposedTeacherName) && r.ProposedTeacherName != r.TeacherName)
-                                    {
-                                        <div style="font-size:0.75rem; color:var(--hn-text-muted);">استاد مقصد: @r.ProposedTeacherName</div>
-                                    }
+                                    <div style="font-size:0.75rem; color:var(--hn-text-muted);">استاد مقصد: @r.ProposedTeacherName</div>
                                 }
-                                else
-                                {
-                                    <span>—</span>
-                                }
-                            </td>
-                            <td>@(string.IsNullOrWhiteSpace(r.Reason) ? "—" : r.Reason)</td>
-                            <td><span class="hn-badge @ReqBadge(r.Status)">@r.StatusLabel</span></td>
-                            <td style="display:flex; gap:6px;">
-                                @if (r.CanCancel)
-                                {
-                                    <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-req-cancel" data-id="@r.Id">لغو</button>
-                                }
-                                @if (r.CanReview)
-                                {
-                                    <button type="button" class="hn-btn hn-btn-primary hn-btn-sm js-req-review" data-id="@r.Id" data-approve="true">تأیید</button>
-                                    <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-req-review" data-id="@r.Id" data-approve="false">رد</button>
-                                }
-                                @if (!r.CanCancel && !r.CanReview)
-                                {
-                                    <span style="font-size:0.76rem; color:var(--hn-text-muted);">@(r.ReviewerNotes ?? "—")</span>
-                                }
-                            </td>
-                        </tr>
-                    }
+                            }
+                            else
+                            {
+                                <span>—</span>
+                            }
+                        </td>
+                        <td>@(string.IsNullOrWhiteSpace(r.Reason) ? "—" : r.Reason)</td>
+                        <td>
+                            <span class="hn-badge @ReqBadge(r.Status)">@r.StatusLabel</span>
+                        </td>
+                        <td style="display:flex; gap:6px;">
+                            @if (r.CanCancel)
+                            {
+                                <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-req-cancel" data-id="@r.Id">لغو</button>
+                            }
+                            @if (r.CanReview)
+                            {
+                                <button type="button" class="hn-btn hn-btn-primary hn-btn-sm js-req-review" data-id="@r.Id" data-approve="true">تأیید</button>
+                                <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-req-review" data-id="@r.Id" data-approve="false">رد</button>
+                            }
+                            @if (!r.CanCancel && !r.CanReview)
+                            {
+                                <span style="font-size:0.76rem; color:var(--hn-text-muted);">@(r.ReviewerNotes ?? "—")</span>
+                            }
+                        </td>
+                    </tr>
+                }
                 </tbody>
             </table>
         </div>
@@ -183,6 +187,7 @@
 }
 
 @functions {
+
     static string ReqBadge(StudentRequestStatus st) => st switch
     {
         StudentRequestStatus.Completed or StudentRequestStatus.Approved => "hn-badge--present",
@@ -190,4 +195,5 @@
         StudentRequestStatus.Cancelled or StudentRequestStatus.Superseded => "hn-badge--cancelled",
         _ => "hn-badge--pending"
     };
+
 }

@@ -1,22 +1,93 @@
 @model List<HamNavaMusic.Application.Interfaces.AttendanceSessionItemDto>
 @using HamNavaMusic.Application.Common
 @using HamNavaMusic.Application.Interfaces
+@using HamNavaMusic.Domain.Entities
 @{
     Layout = "_DashboardLayout";
     ViewData["Title"] = "جلسات جبرانی";
     ViewData["SectionTitle"] = "جلسات جبرانی";
     ViewData["ActiveMenu"] = "makeups";
     var originals = ViewData["EligibleOriginals"] as List<AttendanceSessionItemDto> ?? [];
+    var enrollments = ViewData["Enrollments"] as List<AdminEnrollmentListItemDto> ?? [];
+    var rooms = ViewData["Rooms"] as List<LookupItemDto> ?? [];
+    var selectedStudentId = ViewData["SelectedStudentId"] as int?;
+    var todayJalali = ViewData["TodayJalali"]?.ToString() ?? "";
 }
 
 <div class="hn-page-head">
     <div>
-        <div class="hn-breadcrumbs"><span>پنل استاد</span><span>/</span><span>جلسات جبرانی</span></div>
         <h1 class="hn-page-title">مدیریت جلسات جبرانی</h1>
-        <p class="hn-page-subtitle">پیگیری جلسات جبرانی ایجادشده و جلسات غیبت موجه / تعطیلی نیازمند جبران</p>
     </div>
-    <a asp-area="" asp-controller="Calendar" asp-action="Index" class="hn-btn hn-btn-primary">تنظیم جلسه جبرانی از تقویم</a>
+    <div class="hn-actions-row">
+        @if (selectedStudentId.HasValue)
+        {
+            <a asp-action="MakeUpClasses" class="hn-btn hn-btn-outline">نمایش همه هنرجویان</a>
+        }
+        <a asp-area="" asp-controller="Calendar" asp-action="Index" class="hn-btn hn-btn-outline">تقویم کلاس‌ها</a>
+    </div>
 </div>
+
+<section class="hn-card" style="margin-bottom:20px;">
+    <div class="hn-card-head">
+        <h2 class="hn-card-title">افزودن جلسه جبرانی جدید برای هنرجو</h2>
+    </div>
+    @if (!enrollments.Any())
+    {
+        <div class="hn-empty">هنرجوی فعالی نزد شما ثبت‌نام نشده است.</div>
+    }
+    else
+    {
+        <form id="teacher-add-makeup-form" class="hn-form-grid" style="align-items:end;">
+            @Html.AntiForgeryToken()
+            <div class="hn-field">
+                <label class="hn-label" for="mk-student">هنرجو</label>
+                <select id="mk-student" class="hn-select" required>
+                    @foreach (var e in enrollments)
+                    {
+                        <option value="@e.StudentId"
+                                data-duration="@e.DurationMinutes"
+                                selected="@(selectedStudentId == e.StudentId ? "selected" : null)">
+                            @e.StudentName (@e.InstrumentName)
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="hn-field">
+                <label class="hn-label" for="mk-date">تاریخ شمسی</label>
+                <input id="mk-date" type="text" class="hn-input hn-ltr" value="@todayJalali" placeholder="1405/09/25" required />
+            </div>
+
+            <div class="hn-field">
+                <label class="hn-label" for="mk-start">ساعت شروع</label>
+                <input id="mk-start" type="text" class="hn-input hn-ltr" value="14:00" placeholder="14:00" required />
+            </div>
+
+            <div class="hn-field">
+                <label class="hn-label" for="mk-duration">مدت (دقیقه)</label>
+                <input id="mk-duration" type="number" min="15" max="180" class="hn-input hn-ltr" value="20" />
+            </div>
+
+            @if (rooms.Any())
+            {
+                <div class="hn-field">
+                    <label class="hn-label" for="mk-room">اتاق (اختیاری)</label>
+                    <select id="mk-room" class="hn-select">
+                        <option value="">بدون اتاق مشخص</option>
+                        @foreach (var r in rooms)
+                        {
+                            <option value="@r.Id">@r.Name</option>
+                        }
+                    </select>
+                </div>
+            }
+
+            <div class="hn-field">
+                <button type="submit" id="mk-add-btn" class="hn-btn hn-btn-primary">ثبت جلسه جبرانی</button>
+            </div>
+        </form>
+    }
+</section>
 
 <div class="hn-grid-2">
     <section class="hn-card">
@@ -56,7 +127,7 @@
         {
             <div class="hn-table-wrap">
                 <table class="hn-table">
-                    <thead><tr><th>تاریخ</th><th>ساعت</th><th>هنرجو</th><th>وضعیت حضور</th></tr></thead>
+                    <thead><tr><th>تاریخ</th><th>ساعت</th><th>هنرجو</th><th>وضعیت حضور</th><th>عملیات</th></tr></thead>
                     <tbody>
                         @foreach (var m in Model)
                         {
@@ -65,6 +136,20 @@
                                 <td>@PersianTextHelper.ToPersianDigits($"{m.StartTime:HH:mm} - {m.EndTime:HH:mm}")</td>
                                 <td>@m.StudentName</td>
                                 <td><span class="hn-badge hn-badge--makeup">@m.AttendanceStatusLabel</span></td>
+                                <td>
+                                    @if (m.BookingStatus == SessionBookingStatus.Booked && m.AttendanceStatus == AttendanceStatus.Pending)
+                                    {
+                                        <button type="button"
+                                                class="hn-btn hn-btn-danger hn-btn-sm js-teacher-delete-makeup"
+                                                data-session-id="@m.SessionId">
+                                            حذف
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span style="font-size:0.78rem; color:var(--hn-text-muted);">—</span>
+                                    }
+                                </td>
                             </tr>
                         }
                     </tbody>
@@ -73,3 +158,69 @@
         }
     </section>
 </div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const D = window.HamNavaDashboard;
+            if (!D) return;
+
+            const studentSel = document.getElementById('mk-student');
+            const durationInput = document.getElementById('mk-duration');
+            const syncDuration = () => {
+                const opt = studentSel?.selectedOptions?.[0];
+                const d = Number(opt?.dataset?.duration || 0);
+                if (durationInput && d >= 15) durationInput.value = String(d);
+            };
+            studentSel?.addEventListener('change', syncDuration);
+            syncDuration();
+
+            const form = document.getElementById('teacher-add-makeup-form');
+            const addBtn = document.getElementById('mk-add-btn');
+            form?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!addBtn) return;
+                addBtn.disabled = true;
+                try {
+                    const roomEl = document.getElementById('mk-room');
+                    const res = await D.postJson('/Teacher/Dashboard/AddMakeup', {
+                        studentId: Number(studentSel.value),
+                        jalaliDate: document.getElementById('mk-date').value,
+                        startTime: document.getElementById('mk-start').value,
+                        durationMinutes: Number(durationInput?.value || 0) || null,
+                        roomId: roomEl && roomEl.value ? Number(roomEl.value) : null
+                    });
+                    D.showToast(res.message, res.success ? 'success' : 'error');
+                    if (res.success) {
+                        setTimeout(() => location.reload(), 600);
+                    } else {
+                        addBtn.disabled = false;
+                    }
+                } catch {
+                    D.showToast('خطا در ارتباط با سرور.', 'error');
+                    addBtn.disabled = false;
+                }
+            });
+
+            document.querySelectorAll('.js-teacher-delete-makeup').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const sessionId = Number(btn.dataset.sessionId);
+                    if (!sessionId) return;
+                    btn.disabled = true;
+                    try {
+                        const res = await D.postJson('/Teacher/Dashboard/DeleteMakeup', { sessionId });
+                        D.showToast(res.message, res.success ? 'success' : 'error');
+                        if (res.success) {
+                            setTimeout(() => location.reload(), 550);
+                        } else {
+                            btn.disabled = false;
+                        }
+                    } catch {
+                        D.showToast('خطا در ارتباط با سرور.', 'error');
+                        btn.disabled = false;
+                    }
+                });
+            });
+        })();
+    </script>
+}

@@ -2,17 +2,14 @@
 @using HamNavaMusic.Domain.Entities
 @{
     Layout = "_DashboardLayout";
-    ViewData["Title"] = "تقویم جلالی و مدیریت جلسات";
-    ViewData["SectionTitle"] = "تقویم جلالی کلاس‌ها";
+    ViewData["Title"] = "تقویم  و مدیریت جلسات";
+    ViewData["SectionTitle"] = "تقویم  کلاس‌ها";
     ViewData["ActiveMenu"] = "calendar";
     var canManage = Model.CurrentRole is UserRole.Admin or UserRole.Teacher;
 }
 
 <div class="hn-page-head">
     <div>
-        <div class="hn-breadcrumbs">
-            <span>هم‌نوا</span><span>/</span><span>فهرست کلاس ها</span>
-        </div>
         <h1 class="hn-page-title">تقویم هفتگی اساتید و زمان‌بندی هنرجویان</h1>
     </div>
 

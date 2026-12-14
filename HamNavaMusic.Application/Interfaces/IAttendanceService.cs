@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using HamNavaMusic.Domain.Entities;
 
 using HamNavaMusic.Application.Common;
@@ -63,6 +63,14 @@ public interface IAttendanceService
     Task<ServiceResult> RecordOrUpdateAttendanceAsync(
         int actorUserId,
         UserRole actorRole,
+        int sessionId,
+        AttendanceStatus newStatus,
+        string? reason,
+        string? notes,
+        CancellationToken ct = default);
+
+    Task<ServiceResult> ApplyStudentAuthorizedAbsenceChangeAsync(
+        int studentId,
         int sessionId,
         AttendanceStatus newStatus,
         string? reason,

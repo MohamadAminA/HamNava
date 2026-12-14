@@ -15,6 +15,12 @@ public enum Gender
     Male = 2
 }
 
+public enum OtpChannel
+{
+    Sms = 1,
+    Email = 2
+}
+
 public enum OtpRequestStatus
 {
     Sent = 1,

@@ -170,13 +170,12 @@ public class RemainingDashboardFeaturesTests
     }
 
     [Fact]
-    public async Task PracticeNotebook_And_EducationalMedia_EnforceTeacherStudentScoping()
+    public async Task PracticeNotebook_EnforcesTeacherStudentScoping()
     {
         var (db, jalali, nav, _, _, _, _) = TestFixtureFactory.CreateContext();
         var (_, teacher1, teacher2, _, student1, _, _, _) = await TestFixtureFactory.SeedActorsAsync(db);
 
         var practice = new PracticeNotebookService(db, jalali, nav);
-        var media = new EducationalMediaService(db, jalali, nav);
 
         // Teacher2 does not have student1 -> cannot assign practice
         var unauthPractice = await practice.SaveAssignmentByTeacherAsync(teacher2.Id, new SavePracticeAssignmentRequestDto(
@@ -195,32 +194,6 @@ public class RemainingDashboardFeaturesTests
         var reviewRes = await practice.ReviewAssignmentByTeacherAsync(teacher1.Id,
             new ReviewPracticeAssignmentDto(okPractice.CreatedId.Value, PracticeAssignmentStatus.Completed, "عالی بود"));
         Assert.True(reviewRes.Success);
-
-        // Media upload & authorization
-        var tempRoot = Path.Combine(Path.GetTempPath(), $"hn_media_test_{Guid.NewGuid():N}");
-        try
-        {
-            await using var ms = new MemoryStream(Encoding.UTF8.GetBytes("fake-png-bytes"));
-            var upRes = await media.UploadByTeacherAsync(
-                teacher1.Id,
-                new UploadEducationalMediaRequestDto(student1.Id, 2, null, "نت قطعه", null, null, EducationalMediaVisibility.AssignedStudentOnly, true),
-                ms, "sheet.png", "image/png", ms.Length, tempRoot);
-            Assert.True(upRes.Success);
-
-            var student1Media = await media.GetStudentAuthorizedMediaAsync(student1.Id);
-            Assert.Single(student1Media);
-
-            var accessStudent1 = await media.AuthorizeFileAccessAsync(upRes.CreatedId!.Value, student1.Id, UserRole.Student, tempRoot);
-            Assert.True(accessStudent1.Authorized);
-
-            // Teacher2 cannot access Teacher1's media
-            var accessTeacher2 = await media.AuthorizeFileAccessAsync(upRes.CreatedId.Value, teacher2.Id, UserRole.Teacher, tempRoot);
-            Assert.False(accessTeacher2.Authorized);
-        }
-        finally
-        {
-            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, true);
-        }
     }
 
     [Fact]
@@ -373,8 +346,10 @@ public class RemainingDashboardFeaturesTests
         var auth = new AuthService(
             db,
             new DevelopmentOtpSmsSender(Options.Create(new SmsProviderOptions()), true),
+            new SmtpOtpEmailSender(Options.Create(new EmailSettings { Enabled = false })),
             Options.Create(new OtpOptions { HmacSecret = "test-secret-key-1234567890" }),
-            Options.Create(new SmsSettings { Enabled = false }));
+            Options.Create(new SmsSettings { Enabled = false }),
+            Options.Create(new EmailSettings { Enabled = false }));
 
         // Record same visitor key twice -> counted once
         Assert.True(await auth.RecordReferralLinkVisitAsync(referrer.ReferralCode, "sess-abc", "127.0.0.1"));

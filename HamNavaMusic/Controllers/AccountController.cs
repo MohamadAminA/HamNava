@@ -17,12 +17,16 @@ public class AccountController(
     IAuthService authService,
     ISchedulingService schedulingService,
     IJalaliDateService jalali,
-    IOptions<SmsSettings> smsSettings) : Controller
+    IOptions<SmsSettings> smsSettings,
+    IOptions<EmailSettings> emailSettings,
+    ILogger<AccountController> logger) : Controller
 {
     private readonly IAuthService _authService = authService;
     private readonly ISchedulingService _schedulingService = schedulingService;
     private readonly IJalaliDateService _jalali = jalali;
     private readonly SmsSettings _smsSettings = smsSettings.Value;
+    private readonly EmailSettings _emailSettings = emailSettings.Value;
+    private readonly ILogger<AccountController> _logger = logger;
 
     private const string ReferralCookieName = "hn_ref_code";
 
@@ -61,7 +65,8 @@ public class AccountController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> Login(string? returnUrl = null, [FromQuery(Name = "ref")] string? refCode = null, CancellationToken ct = default)
+    public async Task<IActionResult> Login(string? returnUrl = null, [FromQuery(Name = "ref")] string? refCode = null,
+        CancellationToken ct = default)
     {
         if (!string.IsNullOrWhiteSpace(refCode))
         {
@@ -74,7 +79,8 @@ public class AccountController(
                 Expires = DateTimeOffset.UtcNow.AddDays(30)
             });
 
-            if (await _authService.RecordReferralLinkVisitAsync(normalized, visitorKey, HttpContext.Connection.RemoteIpAddress?.ToString(), ct))
+            if (await _authService.RecordReferralLinkVisitAsync(normalized, visitorKey,
+                    HttpContext.Connection.RemoteIpAddress?.ToString(), ct))
             {
                 Response.Cookies.Append(ReferralCookieName, normalized, new CookieOptions
                 {
@@ -87,12 +93,15 @@ public class AccountController(
 
         if (User.Identity?.IsAuthenticated == true)
         {
-            if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl) && User.IsInRole(nameof(UserRole.Student)))
+            if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl) &&
+                User.IsInRole(nameof(UserRole.Student)))
                 return LocalRedirect(returnUrl);
             return Redirect(GetPanelUrlForCurrentUser());
         }
 
         ViewData["SmsEnabled"] = _smsSettings.Enabled;
+        ViewData["EmailEnabled"] = _emailSettings.Enabled;
+        ViewData["OtpRequired"] = _smsSettings.Enabled || _emailSettings.Enabled;
         ViewData["ReturnUrl"] = !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         return View();
     }
@@ -102,7 +111,7 @@ public class AccountController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RequestOtp([FromBody] PhoneStepViewModel model, CancellationToken ct)
+    public async Task<IActionResult> RequestOtp([FromBody] AuthIdentifierStepViewModel model, CancellationToken ct)
     {
         if (!ModelState.IsValid)
         {
@@ -110,13 +119,21 @@ public class AccountController(
             {
                 success = false,
                 errorKind = nameof(OtpErrorKind.InvalidPhone),
-                message = "لطفاً شماره موبایل معتبر وارد کنید."
+                message = "لطفاً اطلاعات ورود معتبر وارد کنید."
             });
         }
 
-        var result = await _authService.RequestOtpAsync(model.PhoneNumber, ct);
+        var result = await _authService.RequestOtpAsync(model.Identifier, ct);
         if (!result.Success)
         {
+            _logger.LogWarning(
+                "OTP request failed {EventKind} Identifier={Identifier} Channel={Channel} ErrorKind={ErrorKind} Reason={Reason}",
+                "OtpRequestFailed",
+                model.Identifier,
+                result.Channel.ToString(),
+                result.ErrorKind.ToString(),
+                result.Message);
+
             return StatusCode(result.ErrorKind == OtpErrorKind.ServerError ? 500 : 400, new
             {
                 success = false,
@@ -127,13 +144,15 @@ public class AccountController(
         }
 
         if (!result.RequiresOtp)
-            return await CompletePhoneAuthenticationAsync(result.NormalizedPhone, result.NeedsRegistration, result.User, result.Message, requiresOtp: false, model.ReturnUrl);
+            return await CompleteAuthenticationAsync(result.Channel, result.NormalizedTarget, result.NeedsRegistration, result.User,
+                result.Message, requiresOtp: false, model.ReturnUrl);
 
         return Ok(new
         {
             success = true,
             requiresOtp = true,
-            phoneNumber = result.NormalizedPhone,
+            target = result.NormalizedTarget,
+            channel = result.Channel == OtpChannel.Email ? "email" : "sms",
             isExistingUser = result.IsExistingUser,
             cooldownSeconds = result.CooldownSeconds,
             message = result.Message
@@ -154,9 +173,17 @@ public class AccountController(
             });
         }
 
-        var result = await _authService.VerifyOtpAsync(model.PhoneNumber, model.Code, ct);
+        var result = await _authService.VerifyOtpAsync(model.Identifier, model.Code, ct);
         if (!result.Success)
         {
+            _logger.LogWarning(
+                "User login failed {EventKind} Identifier={Identifier} Channel={Channel} ErrorKind={ErrorKind} Reason={Reason}",
+                "UserLoginFailed",
+                model.Identifier,
+                result.Channel.ToString(),
+                result.ErrorKind.ToString(),
+                result.Message);
+
             return BadRequest(new
             {
                 success = false,
@@ -165,11 +192,13 @@ public class AccountController(
             });
         }
 
-        return await CompletePhoneAuthenticationAsync(result.NormalizedPhone, result.NeedsRegistration, result.User, result.Message, requiresOtp: true, model.ReturnUrl);
+        return await CompleteAuthenticationAsync(result.Channel, result.NormalizedTarget, result.NeedsRegistration, result.User,
+            result.Message, requiresOtp: true, model.ReturnUrl);
     }
 
-    private async Task<IActionResult> CompletePhoneAuthenticationAsync(
-        string normalizedPhone,
+    private async Task<IActionResult> CompleteAuthenticationAsync(
+        OtpChannel channel,
+        string normalizedTarget,
         bool needsRegistration,
         User? user,
         string message,
@@ -182,14 +211,15 @@ public class AccountController(
 
         if (needsRegistration)
         {
-            var token = _authService.CreateRegistrationToken(normalizedPhone);
+            var token = _authService.CreateRegistrationToken(channel, normalizedTarget);
             var cookieRef = Request.Cookies[ReferralCookieName];
             return Ok(new
             {
                 success = true,
                 requiresOtp,
                 needsRegistration = true,
-                phoneNumber = normalizedPhone,
+                target = normalizedTarget,
+                channel = channel == OtpChannel.Email ? "email" : "sms",
                 registrationToken = token,
                 redirectUrl = Url.Action(nameof(Register), new { token, refCode = cookieRef }),
                 message
@@ -197,6 +227,15 @@ public class AccountController(
         }
 
         await SignInUserAsync(user!);
+        _logger.LogInformation(
+            "User login succeeded {EventKind} UserId={UserId} UserRole={UserRole} PhoneNumber={PhoneNumber} AuthChannel={AuthChannel} AuthFlow={AuthFlow}",
+            "UserLogin",
+            user!.Id,
+            user.Role.ToString(),
+            user.PhoneNumber,
+            channel.ToString(),
+            requiresOtp ? "Otp" : "Direct");
+
         var targetUrl = user!.Role == UserRole.Student && safeReturnUrl is not null
             ? safeReturnUrl
             : GetPanelUrlForRole(user.Role);
@@ -206,9 +245,85 @@ public class AccountController(
             success = true,
             requiresOtp,
             needsRegistration = false,
-            phoneNumber = normalizedPhone,
+            target = normalizedTarget,
+            channel = channel == OtpChannel.Email ? "email" : "sms",
             redirectUrl = targetUrl,
             message
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RequestSecondaryOtp([FromBody] SecondaryOtpRequestViewModel model, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || !_authService.ValidateRegistrationToken(model.RegistrationToken, out var primaryChannel, out _))
+        {
+            return BadRequest(new
+            {
+                success = false,
+                errorKind = nameof(OtpErrorKind.Expired),
+                message = "نشست ثبت‌نام معتبر نیست یا منقضی شده است."
+            });
+        }
+
+        var expectedChannel = primaryChannel == OtpChannel.Sms ? OtpChannel.Email : OtpChannel.Sms;
+        var result = await _authService.RequestSecondaryOtpAsync(model.RegistrationToken, model.Target, expectedChannel, ct);
+        if (!result.Success)
+        {
+            return StatusCode(result.ErrorKind == OtpErrorKind.ServerError ? 500 : 400, new
+            {
+                success = false,
+                errorKind = result.ErrorKind.ToString(),
+                cooldownSeconds = result.CooldownSeconds,
+                message = result.Message
+            });
+        }
+
+        return Ok(new
+        {
+            success = true,
+            requiresOtp = result.RequiresOtp,
+            target = result.NormalizedTarget,
+            channel = result.Channel == OtpChannel.Email ? "email" : "sms",
+            cooldownSeconds = result.CooldownSeconds,
+            verificationToken = result.VerificationToken,
+            message = result.Message
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> VerifySecondaryOtp([FromBody] SecondaryOtpVerifyViewModel model, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || !_authService.ValidateRegistrationToken(model.RegistrationToken, out var primaryChannel, out _))
+        {
+            return BadRequest(new
+            {
+                success = false,
+                errorKind = nameof(OtpErrorKind.InvalidCode),
+                message = "لطفاً کد تأیید ۴ رقمی را وارد کنید."
+            });
+        }
+
+        var expectedChannel = primaryChannel == OtpChannel.Sms ? OtpChannel.Email : OtpChannel.Sms;
+        var result = await _authService.VerifySecondaryOtpAsync(model.RegistrationToken, model.Target, expectedChannel, model.Code, ct);
+        if (!result.Success)
+        {
+            return BadRequest(new
+            {
+                success = false,
+                errorKind = result.ErrorKind.ToString(),
+                message = result.Message
+            });
+        }
+
+        return Ok(new
+        {
+            success = true,
+            target = result.NormalizedTarget,
+            channel = result.Channel == OtpChannel.Email ? "email" : "sms",
+            verificationToken = result.VerificationToken,
+            message = result.Message
         });
     }
 
@@ -218,7 +333,7 @@ public class AccountController(
         if (User.Identity?.IsAuthenticated == true)
             return Redirect(GetPanelUrlForCurrentUser());
 
-        if (string.IsNullOrWhiteSpace(token) || !_authService.ValidateRegistrationToken(token, out var phone))
+        if (string.IsNullOrWhiteSpace(token) || !_authService.ValidateRegistrationToken(token, out var primaryChannel, out var verifiedTarget))
             return RedirectToAction(nameof(Login));
 
         var effectiveRef = !string.IsNullOrWhiteSpace(refCode)
@@ -227,9 +342,14 @@ public class AccountController(
 
         ViewBag.RegistrationToken = token;
         ViewBag.ReferralFromLink = !string.IsNullOrWhiteSpace(effectiveRef);
+        ViewBag.OtpRequired = _smsSettings.Enabled || _emailSettings.Enabled;
         var model = new RegisterViewModel
         {
-            PhoneNumber = phone,
+            PrimaryChannel = primaryChannel,
+            PhoneNumber = primaryChannel == OtpChannel.Sms ? verifiedTarget : string.Empty,
+            Email = primaryChannel == OtpChannel.Email ? verifiedTarget : null,
+            SmsVerificationEnabled = _smsSettings.Enabled,
+            EmailVerificationEnabled = _emailSettings.Enabled,
             ReferralCode = effectiveRef,
             Instruments = await _authService.GetActiveInstrumentsAsync(null, ct)
         };
@@ -240,34 +360,67 @@ public class AccountController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterViewModel model, string registrationToken, CancellationToken ct)
     {
-        if (!_authService.ValidateRegistrationToken(registrationToken, out var verifiedPhone))
+        if (!_authService.ValidateRegistrationToken(registrationToken, out var primaryChannel, out var verifiedTarget))
         {
-            ModelState.AddModelError(string.Empty, "نشست تأیید شماره موبایل منقضی شده است. لطفاً دوباره وارد شوید.");
+            ModelState.AddModelError(string.Empty, "نشست تأیید هویت منقضی شده است. لطفاً دوباره وارد شوید.");
             return RedirectToAction(nameof(Login));
         }
 
-        model.PhoneNumber = verifiedPhone;
-        model.Instruments = await _authService.GetActiveInstrumentsAsync(null, ct);
-
-        if (!ModelState.IsValid)
+        model.PrimaryChannel = primaryChannel;
+        model.SmsVerificationEnabled = _smsSettings.Enabled;
+        model.EmailVerificationEnabled = _emailSettings.Enabled;
+        if (primaryChannel == OtpChannel.Sms)
         {
-            ViewBag.RegistrationToken = registrationToken;
-            return View(model);
+            model.PhoneNumber = verifiedTarget;
+            ModelState.Remove(nameof(model.PhoneNumber));
+        }
+        else
+        {
+            model.Email = verifiedTarget;
+            ModelState.Remove(nameof(model.Email));
+            if (string.IsNullOrWhiteSpace(model.PhoneNumber))
+                ModelState.AddModelError(nameof(model.PhoneNumber), "لطفاً شماره موبایل خود را وارد کنید.");
         }
 
-        if (string.IsNullOrWhiteSpace(model.ReferralCode) && Request.Cookies.TryGetValue(ReferralCookieName, out var cookieRefCode))
+        model.Instruments = await _authService.GetActiveInstrumentsAsync(null, ct);
+        ViewBag.RegistrationToken = registrationToken;
+        ViewBag.OtpRequired = _smsSettings.Enabled || _emailSettings.Enabled;
+
+        if (!ModelState.IsValid)
+            return View(model);
+
+        if (string.IsNullOrWhiteSpace(model.ReferralCode) &&
+            Request.Cookies.TryGetValue(ReferralCookieName, out var cookieRefCode))
             model.ReferralCode = cookieRefCode;
 
-        var result = await _authService.RegisterStudentAsync(model, verifiedPhone, ct);
+        var result = await _authService.RegisterStudentAsync(
+            model,
+            primaryChannel,
+            verifiedTarget,
+            model.SecondaryVerificationToken,
+            ct);
+
         if (!result.Success || result.User is null)
         {
+            _logger.LogWarning(
+                "User registration failed {EventKind} PrimaryChannel={PrimaryChannel} PrimaryTarget={PrimaryTarget} Reason={Reason}",
+                "UserRegistrationFailed",
+                primaryChannel.ToString(),
+                verifiedTarget,
+                result.Message);
             ModelState.AddModelError(string.Empty, result.Message);
-            ViewBag.RegistrationToken = registrationToken;
             return View(model);
         }
 
         Response.Cookies.Delete(ReferralCookieName);
         await SignInUserAsync(result.User);
+        _logger.LogInformation(
+            "User login succeeded {EventKind} UserId={UserId} UserRole={UserRole} PhoneNumber={PhoneNumber} AuthFlow={AuthFlow}",
+            "UserLogin",
+            result.User.Id,
+            result.User.Role.ToString(),
+            result.User.PhoneNumber,
+            "Registration");
 
         if (model.PreferredInstrumentId.HasValue)
             return RedirectToAction(nameof(SelectClassTime));
@@ -291,11 +444,12 @@ public class AccountController(
     [Authorize(Roles = nameof(UserRole.Student))]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SelectInstrument(SelectInstrumentViewModel model, string? actionType, CancellationToken ct)
+    public async Task<IActionResult> SelectInstrument(SelectInstrumentViewModel model, string? actionType,
+        CancellationToken ct)
     {
         var userId = GetCurrentUserId();
-        if (actionType == "skip")
-            return RedirectToAction(nameof(SelectClassTime));
+        if (actionType == "skip" || !model.SelectedInstrumentId.HasValue)
+            return RedirectToAction("Index", "Dashboard", new { area = "Student" });
 
         var result = await _authService.SaveStudentInstrumentAsync(userId, model.SelectedInstrumentId, ct);
         if (!result.Success)
@@ -310,20 +464,48 @@ public class AccountController(
 
     [Authorize(Roles = nameof(UserRole.Student))]
     [HttpGet]
-    public async Task<IActionResult> SelectClassTime(
-        int? enrollmentId = null,
-        int? year = null,
-        int? month = null,
-        string? date = null,
-        CancellationToken ct = default)
+    public async Task<IActionResult> SelectClassTime(CancellationToken ct = default)
     {
         var userId = GetCurrentUserId();
-        DateOnly? parsedDate = DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
-            ? d
-            : null;
+        var vm = await _schedulingService.BuildOnboardingWeeklySelectTimeAsync(userId, ct);
+        if (!vm.HasSelectedInstrument)
+            return RedirectToAction("Index", "Dashboard", new { area = "Student" });
 
-        var vm = await _schedulingService.BuildSelectClassTimePageAsync(userId, enrollmentId, year, month, parsedDate, ct);
         return View(vm);
+    }
+
+    [Authorize(Roles = nameof(UserRole.Student))]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> BookOnboardingClassTime([FromBody] BookOnboardingClassTimeRequestDto req,
+        CancellationToken ct = default)
+    {
+        if (req.TeacherId <= 0)
+            return BadRequest(new { success = false, message = "لطفاً یک زمان آزاد از برنامه مدرس انتخاب کنید." });
+
+        var normalizedTime = PhoneNumberNormalizer.ToEnglishDigits(req.StartTime).Trim();
+        if (!TimeOnly.TryParseExact(normalizedTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None,
+                out var parsedStart))
+            return BadRequest(new { success = false, message = "ساعت انتخاب‌شده معتبر نیست." });
+
+        var res = await _schedulingService.BookOnboardingWeeklyClassTimeAsync(
+            GetCurrentUserId(),
+            req.TeacherId,
+            req.DayOfWeek,
+            parsedStart,
+            req.RoomId,
+            ct);
+
+        if (!res.Success)
+            return BadRequest(new { success = false, message = res.Message });
+
+        TempData["SuccessMessage"] = res.Message;
+        return Ok(new
+        {
+            success = true,
+            message = res.Message,
+            redirectUrl = Url.Action("Index", "Dashboard", new { area = "Student" })
+        });
     }
 
     [Authorize(Roles = nameof(UserRole.Student))]
@@ -336,23 +518,27 @@ public class AccountController(
         CancellationToken ct = default)
     {
         var userId = GetCurrentUserId();
-        DateOnly? requestedDate = DateOnly.TryParseExact(selectedDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+        DateOnly? requestedDate = DateOnly.TryParseExact(selectedDate, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var d)
             ? d
             : null;
 
-        var calendar = await _schedulingService.GetStudentCalendarMonthAsync(userId, year, month, enrollmentId, requestedDate, ct);
+        var calendar =
+            await _schedulingService.GetStudentCalendarMonthAsync(userId, year, month, enrollmentId, requestedDate, ct);
 
         var activeDayIso = calendar.Days.FirstOrDefault(day => day.IsCurrentMonth && day.IsSelected)?.GregorianDateIso
                            ?? calendar.FirstAvailableDateIso;
 
         StudentDaySlotsResponseDto? daySlots = null;
         if (!string.IsNullOrEmpty(activeDayIso)
-            && DateOnly.TryParseExact(activeDayIso, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var activeDate))
+            && DateOnly.TryParseExact(activeDayIso, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
+                out var activeDate))
         {
             foreach (var day in calendar.Days)
                 day.IsSelected = day.IsCurrentMonth && day.GregorianDateIso == activeDayIso;
 
-            daySlots = await _schedulingService.GetStudentDayTwentyMinuteSlotsAsync(userId, activeDate, enrollmentId, ct);
+            daySlots = await _schedulingService.GetStudentDayTwentyMinuteSlotsAsync(userId, activeDate, enrollmentId,
+                ct);
         }
 
         return Ok(new
@@ -368,29 +554,38 @@ public class AccountController(
 
     [Authorize(Roles = nameof(UserRole.Student))]
     [HttpGet]
-    public async Task<IActionResult> GetDayTimeSlots(string date, int? enrollmentId = null, CancellationToken ct = default)
+    public async Task<IActionResult> GetDayTimeSlots(string date, int? enrollmentId = null,
+        CancellationToken ct = default)
     {
-        if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDate)
+        if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
+                out var parsedDate)
             && !_jalali.TryParseJalali(date, out parsedDate))
         {
             return BadRequest(new { success = false, message = "تاریخ انتخاب‌شده معتبر نیست." });
         }
 
-        var response = await _schedulingService.GetStudentDayTwentyMinuteSlotsAsync(GetCurrentUserId(), parsedDate, enrollmentId, ct);
+        var response =
+            await _schedulingService.GetStudentDayTwentyMinuteSlotsAsync(GetCurrentUserId(), parsedDate, enrollmentId,
+                ct);
         return Ok(response);
     }
 
     [Authorize(Roles = nameof(UserRole.Student))]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> BookClassTime([FromBody] BookTwentyMinuteClassTimeRequestDto req, CancellationToken ct)
+    public async Task<IActionResult> BookClassTime([FromBody] BookTwentyMinuteClassTimeRequestDto req,
+        CancellationToken ct)
     {
-        if (!DateOnly.TryParseExact(req.SelectedDateIso, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDate))
-            return BadRequest(new { success = false, isConflict = false, message = "لطفاً ابتدا یک روز معتبر را از تقویم انتخاب کنید." });
+        if (!DateOnly.TryParseExact(req.SelectedDateIso, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var parsedDate))
+            return BadRequest(new
+                { success = false, isConflict = false, message = "لطفاً ابتدا یک روز معتبر را از تقویم انتخاب کنید." });
 
         var normalizedTime = PhoneNumberNormalizer.ToEnglishDigits(req.SelectedStartTime).Trim();
-        if (!TimeOnly.TryParseExact(normalizedTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedStart))
-            return BadRequest(new { success = false, isConflict = false, message = "لطفاً یک بازه ۲۰ دقیقه‌ای معتبر انتخاب کنید." });
+        if (!TimeOnly.TryParseExact(normalizedTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None,
+                out var parsedStart))
+            return BadRequest(new
+                { success = false, isConflict = false, message = "لطفاً یک بازه ۲۰ دقیقه‌ای معتبر انتخاب کنید." });
 
         var result = await _schedulingService.BookStudentTwentyMinuteClassTimeAsync(
             GetCurrentUserId(),
@@ -424,41 +619,43 @@ public class AccountController(
     [Authorize(Roles = nameof(UserRole.Student))]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SelectClassTime(SelectClassTimeViewModel model, string? actionType, CancellationToken ct)
+    public async Task<IActionResult> SelectClassTime(
+        int? TeacherId,
+        DayOfWeek? DayOfWeek,
+        string? StartTime,
+        int? RoomId,
+        string? actionType,
+        CancellationToken ct)
     {
         var userId = GetCurrentUserId();
-        var skip = string.Equals(actionType, "skip", StringComparison.OrdinalIgnoreCase);
+        if (string.Equals(actionType, "skip", StringComparison.OrdinalIgnoreCase))
+            return RedirectToAction("Index", "Dashboard", new { area = "Student" });
 
-        DateOnly? parsedDate = DateOnly.TryParseExact(model.SelectedDateIso, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
-            ? d
-            : null;
-        var normalizedTime = PhoneNumberNormalizer.ToEnglishDigits(model.SelectedStartTime).Trim();
-        TimeOnly? parsedStart = TimeOnly.TryParseExact(normalizedTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)
-            ? t
-            : null;
+        var normalizedTime = PhoneNumberNormalizer.ToEnglishDigits(StartTime).Trim();
+        if (!TeacherId.HasValue || TeacherId.Value <= 0 || !DayOfWeek.HasValue ||
+            !TimeOnly.TryParseExact(normalizedTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedStart))
+        {
+            var reloaded = await _schedulingService.BuildOnboardingWeeklySelectTimeAsync(userId, ct);
+            if (!reloaded.HasSelectedInstrument)
+                return RedirectToAction("Index", "Dashboard", new { area = "Student" });
+            reloaded.ErrorMessage = "لطفاً ابتدا یک زمان آزاد را از جدول انتخاب کنید.";
+            return View(reloaded);
+        }
 
-        var result = await _schedulingService.BookStudentTwentyMinuteClassTimeAsync(
+        var result = await _schedulingService.BookOnboardingWeeklyClassTimeAsync(
             userId,
-            parsedDate,
+            TeacherId.Value,
+            DayOfWeek.Value,
             parsedStart,
-            model.EnrollmentId,
-            skip,
+            RoomId,
             ct);
 
         if (!result.Success)
         {
-            int? targetYear = null;
-            int? targetMonth = null;
-            if (parsedDate.HasValue)
-            {
-                var j = _jalali.ToJalali(parsedDate.Value);
-                targetYear = j.Year;
-                targetMonth = j.Month;
-            }
-
-            var reloaded = await _schedulingService.BuildSelectClassTimePageAsync(userId, model.EnrollmentId, targetYear, targetMonth, parsedDate, ct);
+            var reloaded = await _schedulingService.BuildOnboardingWeeklySelectTimeAsync(userId, ct);
+            if (!reloaded.HasSelectedInstrument)
+                return RedirectToAction("Index", "Dashboard", new { area = "Student" });
             reloaded.ErrorMessage = result.Message;
-            ModelState.AddModelError(string.Empty, result.Message);
             return View(reloaded);
         }
 
@@ -493,6 +690,8 @@ public class AccountController(
             CookieAuthenticationDefaults.AuthenticationScheme,
             principal,
             new AuthenticationProperties { IsPersistent = true });
+
+        await _authService.RecordUserLoginAsync(user.Id, user.Role);
     }
 
     private int GetCurrentUserId()
@@ -505,7 +704,8 @@ public class AccountController(
     {
         if (User.IsInRole(nameof(UserRole.Admin))) return Url.Action("Index", "Dashboard", new { area = "Admin" })!;
         if (User.IsInRole(nameof(UserRole.Teacher))) return Url.Action("Index", "Dashboard", new { area = "Teacher" })!;
-        if (User.IsInRole(nameof(UserRole.Referrer))) return Url.Action("Index", "Dashboard", new { area = "Referrer" })!;
+        if (User.IsInRole(nameof(UserRole.Referrer)))
+            return Url.Action("Index", "Dashboard", new { area = "Referrer" })!;
         return Url.Action("Index", "Dashboard", new { area = "Student" })!;
     }
 

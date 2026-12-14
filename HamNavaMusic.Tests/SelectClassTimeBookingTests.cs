@@ -136,7 +136,6 @@ public class SelectClassTimeBookingTests
         Assert.Equal(20, savedSession!.DurationMinutes);
         Assert.Equal(SessionBookingStatus.Booked, savedSession.BookingStatus);
         Assert.Contains(await db.SchedulingHistories.ToListAsync(), h => h.ClassSessionId == savedSession.Id && h.ActionType == "StudentSelfBook");
-        Assert.Contains(await db.AuditLogs.ToListAsync(), a => a.Action == "SelectClassTimeBook" && a.UserId == student1.Id);
 
         // Student2 attempts to book same 14:00-14:20 -> MUST fail with exact Persian message
         var second = await scheduling.BookStudentTwentyMinuteClassTimeAsync(student2.Id, targetDate, new TimeOnly(14, 0), enroll2.Id, false);

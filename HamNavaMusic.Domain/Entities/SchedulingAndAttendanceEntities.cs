@@ -9,6 +9,7 @@ public class AcademySetting
     public int AbsenceNoticeDeadlineHours { get; set; } = 24;
     public int DefaultAuthorizedAbsenceQuota { get; set; } = 2;
     public int DefaultRescheduleQuota { get; set; } = 2;
+    public int NewStudentFreeSessionsCount { get; set; } = 2;
     public int DefaultSessionDurationMinutes { get; set; } = 45;
 
     [Column(TypeName = "numeric(18,2)")]
@@ -608,29 +609,5 @@ public class UserNotification
     public string? ActionUrl { get; set; }
 
     public bool IsRead { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
-}
-
-public class AuditLog
-{
-    public int Id { get; set; }
-    public int? UserId { get; set; }
-    public UserRole? UserRole { get; set; }
-
-    [Required, MaxLength(100)]
-    public string Action { get; set; } = string.Empty;
-
-    [Required, MaxLength(100)]
-    public string EntityName { get; set; } = string.Empty;
-
-    [MaxLength(64)]
-    public string? EntityId { get; set; }
-
-    [MaxLength(1000)]
-    public string? Details { get; set; }
-
-    [MaxLength(64)]
-    public string? IpAddress { get; set; }
-
     public DateTimeOffset CreatedAt { get; set; }
 }

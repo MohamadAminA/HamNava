@@ -15,11 +15,13 @@ public class OtpOptions
 
 public class SmsProviderOptions
 {
-    public const string SectionName = "SmsProviderOptions";
+    public const string SectionName = SmsSettings.SectionName;
 
     public string ProviderName { get; set; } = "Development";
     public string ApiKey { get; set; } = string.Empty;
     public string SenderNumber { get; set; } = string.Empty;
+    public string VerifyTemplateName { get; set; } = "verify";
+    public string BaseUrl { get; set; } = "https://api.kavenegar.com/v1";
 }
 
 public class SmsSettings
@@ -27,4 +29,18 @@ public class SmsSettings
     public const string SectionName = "SmsSettings";
 
     public bool Enabled { get; set; } = true;
+}
+
+public class EmailSettings
+{
+    public const string SectionName = "EmailSettings";
+
+    public bool Enabled { get; set; } = true;
+    public string FromEmail { get; set; } = string.Empty;
+    public string FromPassword { get; set; } = string.Empty;
+    public string ToEmail { get; set; } = string.Empty;
+    public string SmtpHost { get; set; } = "smtp.gmail.com";
+    public int SmtpPort { get; set; } = 587;
+    public bool EnableSsl { get; set; } = true;
+    public int Timeout { get; set; } = 30000;
 }

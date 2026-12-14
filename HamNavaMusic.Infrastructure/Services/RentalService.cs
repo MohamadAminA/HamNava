@@ -307,7 +307,7 @@ public class RentalService(
             return new ServiceResult(false, "ساز انتخاب‌شده برای اجاره فعال نیست.");
 
         if (!_jalali.TryParseJalali(req.StartJalaliDate, out var startDate))
-            return new ServiceResult(false, "تاریخ شروع اجاره جلالی معتبر نیست.");
+            return new ServiceResult(false, "تاریخ شروع اجاره  معتبر نیست.");
 
         var today = _jalali.TodayIran();
         if (startDate < today)

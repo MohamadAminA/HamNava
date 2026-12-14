@@ -4,6 +4,7 @@ using HamNavaMusic.Application.Interfaces;
 using HamNavaMusic.Domain.Entities;
 using HamNavaMusic.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace HamNavaMusic.Infrastructure.Services;
@@ -15,7 +16,9 @@ public class SmsService(
     IOptions<SmsProviderOptions> providerOptions,
     IOptions<SmsSettings> smsSettings,
     bool isDevelopment = true,
-    string? contentRootPath = null) : ISmsService
+    string? contentRootPath = null,
+    ILogger<SmsService>? logger = null,
+    IKavenegarSmsClient? kavenegarClient = null) : ISmsService
 {
     private readonly HamNavaDbContext _db = db;
     private readonly IJalaliDateService _jalali = jalali;
@@ -24,6 +27,8 @@ public class SmsService(
     private readonly SmsSettings _smsSettings = smsSettings.Value;
     private readonly bool _isDevelopment = isDevelopment;
     private readonly string? _contentRootPath = contentRootPath;
+    private readonly ILogger<SmsService>? _logger = logger;
+    private readonly IKavenegarSmsClient? _kavenegarClient = kavenegarClient;
 
     public async Task<List<TeacherSmsStudentOptionDto>> GetTeacherAuthorizedStudentsAsync(
         int teacherId,
@@ -162,6 +167,7 @@ public class SmsService(
 
         var batchId = Guid.NewGuid();
         var now = DateTimeOffset.UtcNow;
+        var batchMode = distinctIds.Count > 1 ? "Group" : "Individual";
         var sentCount = 0;
         var failedCount = 0;
 
@@ -180,20 +186,84 @@ public class SmsService(
                 providerResp = "شماره موبایل گیرنده معتبر نیست.";
                 failedCount++;
             }
-            else if (!_smsSettings.Enabled || _isDevelopment || string.Equals(_provider.ProviderName, "Development", StringComparison.OrdinalIgnoreCase))
+            else if (!_smsSettings.Enabled
+                || string.Equals(_provider.ProviderName, "Development", StringComparison.OrdinalIgnoreCase)
+                || (_isDevelopment && string.IsNullOrWhiteSpace(_provider.ProviderName)))
             {
                 status = SmsDeliveryStatus.Simulated;
                 providerResp = $"ارسال آزمایشی (Development) — {_provider.ProviderName}";
                 sentCount++;
                 await AppendDevSmsLogAsync(student.PhoneNumber, personalized, ct);
             }
+            else if (string.Equals(_provider.ProviderName, "Kavenegar", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(_provider.ApiKey))
+                {
+                    providerResp = "کلید API کاوه‌نگار پیکربندی نشده است.";
+                    failedCount++;
+                }
+                else if (_kavenegarClient is null)
+                {
+                    providerResp = "کلاینت سرویس پیامک کاوه‌نگار ثبت نشده است.";
+                    failedCount++;
+                }
+                else
+                {
+                    var normalizedPhone = PhoneNumberNormalizer.Normalize(student.PhoneNumber);
+                    var sendResult = await _kavenegarClient.SendSmsAsync(
+                        normalizedPhone,
+                        personalized,
+                        _provider.SenderNumber,
+                        ct);
+
+                    if (sendResult.Success)
+                    {
+                        status = SmsDeliveryStatus.Sent;
+                        var rawResp = sendResult.MessageId.HasValue
+                            ? $"کاوه‌نگار (شناسه: {sendResult.MessageId.Value}) — {sendResult.DeliveryStatusText ?? sendResult.Message}"
+                            : sendResult.Message;
+                        providerResp = TruncateProviderResponse(rawResp);
+                        sentCount++;
+                    }
+                    else
+                    {
+                        status = SmsDeliveryStatus.Failed;
+                        providerResp = TruncateProviderResponse(sendResult.Message);
+                        failedCount++;
+                    }
+                }
+            }
             else
             {
-                status = string.IsNullOrWhiteSpace(_provider.ApiKey) ? SmsDeliveryStatus.Failed : SmsDeliveryStatus.Sent;
-                providerResp = status == SmsDeliveryStatus.Sent
-                    ? $"ارسال از طریق {_provider.ProviderName}"
-                    : "کلید API سرویس پیامک پیکربندی نشده است.";
-                if (status == SmsDeliveryStatus.Sent) sentCount++; else failedCount++;
+                providerResp = TruncateProviderResponse($"ارائه‌دهنده پیامک '{_provider.ProviderName}' پشتیبانی نمی‌شود.");
+                failedCount++;
+            }
+
+            if (status == SmsDeliveryStatus.Failed)
+            {
+                _logger?.LogWarning(
+                    "SMS delivery failed {EventKind} SmsSection={SmsSection} BatchMode={BatchMode} BatchId={BatchId} TeacherId={TeacherId} StudentId={StudentId} PhoneNumber={PhoneNumber} Reason={Reason}",
+                    "SmsFailed",
+                    "TeacherSms (پیامک اساتید)",
+                    batchMode,
+                    batchId,
+                    teacherId,
+                    student.Id,
+                    student.PhoneNumber,
+                    providerResp);
+            }
+            else
+            {
+                _logger?.LogInformation(
+                    "SMS dispatched {EventKind} SmsSection={SmsSection} BatchMode={BatchMode} BatchId={BatchId} TeacherId={TeacherId} StudentId={StudentId} PhoneNumber={PhoneNumber} SmsStatus={SmsStatus}",
+                    "SmsSent",
+                    "TeacherSms (پیامک اساتید)",
+                    batchMode,
+                    batchId,
+                    teacherId,
+                    student.Id,
+                    student.PhoneNumber,
+                    status.ToString());
             }
 
             _db.SmsMessageLogs.Add(new SmsMessageLog
@@ -269,5 +339,14 @@ public class SmsService(
         {
             // ignore dev log errors
         }
+    }
+
+    private static string TruncateProviderResponse(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return string.Empty;
+
+        var trimmed = value.Trim();
+        return trimmed.Length <= 300 ? trimmed : trimmed[..300];
     }
 }

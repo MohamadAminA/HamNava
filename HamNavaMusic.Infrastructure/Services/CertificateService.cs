@@ -19,16 +19,29 @@ public class CertificateService(
     private readonly IJalaliDateService _jalali = jalali;
     private readonly IDashboardNavigationService _nav = nav;
 
+    private static readonly string ResolvedFontFamily;
+
     static CertificateService()
     {
         QuestPDF.Settings.License = LicenseType.Community;
-        TryRegisterSystemFont(@"C:\Windows\Fonts\tahoma.ttf");
-        TryRegisterSystemFont(@"C:\Windows\Fonts\tahomabd.ttf");
-        TryRegisterSystemFont(@"C:\Windows\Fonts\arial.ttf");
-        TryRegisterSystemFont("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+        if (TryRegisterSystemFont(@"C:\Windows\Fonts\tahoma.ttf"))
+        {
+            TryRegisterSystemFont(@"C:\Windows\Fonts\tahomabd.ttf");
+            ResolvedFontFamily = "Tahoma";
+        }
+        else if (TryRegisterSystemFont("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))
+        {
+            TryRegisterSystemFont("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf");
+            ResolvedFontFamily = "DejaVu Sans";
+        }
+        else
+        {
+            TryRegisterSystemFont(@"C:\Windows\Fonts\arial.ttf");
+            ResolvedFontFamily = "Arial";
+        }
     }
 
-    private static void TryRegisterSystemFont(string path)
+    private static bool TryRegisterSystemFont(string path)
     {
         try
         {
@@ -36,12 +49,15 @@ public class CertificateService(
             {
                 using var fs = File.OpenRead(path);
                 FontManager.RegisterFontFromStream(fs);
+                return true;
             }
         }
         catch
         {
             // Ignore if font cannot be loaded
         }
+
+        return false;
     }
 
     public async Task<List<CourseCertificateItemDto>> GetStudentCertificatesAsync(int studentId, CancellationToken ct = default)
@@ -252,7 +268,7 @@ public class CertificateService(
                 page.Margin(28);
                 page.PageColor("#FDF9F3");
                 page.ContentFromRightToLeft();
-                page.DefaultTextStyle(x => x.FontFamily("Tahoma").FontSize(13).FontColor("#2E1A0F"));
+                page.DefaultTextStyle(x => x.FontFamily(ResolvedFontFamily).FontSize(13).FontColor("#2E1A0F"));
 
                 page.Content().Border(4).BorderColor("#1F5758").Padding(14).Border(1.5f).BorderColor("#C28B4E").Padding(28).Column(col =>
                 {
@@ -279,8 +295,6 @@ public class CertificateService(
                             c.Item().Text($"تاریخ صدور: {dto.IssuedAtJalali}").FontSize(11).FontColor("#5B4334");
                         });
                     });
-
-                    col.Item().PaddingTop(12).AlignCenter().Text("استعلام آنلاین اصالت مدرک از طریق نشانی /Certificates/Verify امکان‌پذیر است.").FontSize(10).FontColor("#7B6658");
                 });
             });
         });

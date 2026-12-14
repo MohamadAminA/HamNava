@@ -430,6 +430,52 @@ ol {
     transform: scale(1.05);
 }
 
+/* Mobile Header Drawer for Shared Header Module */
+.header-mobile-drawer {
+    max-width: 1330px;
+    margin: 10px auto 0;
+    padding: 12px 16px;
+    border-radius: 24px;
+    background: rgba(43, 22, 8, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1.5px solid rgba(216, 192, 172, 0.28);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.header-mobile-drawer[hidden] {
+    display: none !important;
+}
+
+.header-mobile-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    color: var(--text-ivory);
+    font-size: 0.95rem;
+    font-weight: 700;
+    background: rgba(251, 240, 208, 0.08);
+    border: 1px solid rgba(244, 234, 211, 0.14);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.header-mobile-link:hover {
+    background: rgba(167, 123, 89, 0.3);
+    border-color: rgba(244, 234, 211, 0.3);
+}
+
+@media (min-width: 961px) {
+    .header-mobile-drawer {
+        display: none !important;
+    }
+}
+
 /* ==========================================================================
    SECTION 2 — HERO / MAIN BANNER
    ========================================================================== */
@@ -1761,7 +1807,7 @@ ol {
 .map-neshan-overlay-btn {
     position: absolute;
     top: 12px;
-    right: 12px;
+    left: 12px;
     z-index: 4;
     display: inline-flex;
     align-items: center;
@@ -1920,16 +1966,16 @@ ol {
     position: relative;
     background: var(--bg-chocolate);
     color: var(--text-light);
-    padding: clamp(20px, 6.5vw, 40px) 0 clamp(20px, 4.5vw, 30px);
+    padding: clamp(38px, 6vw, 76px) 0 clamp(20px, 4.5vw, 30px);
     margin-top: 0px;
 }
 
 .footer-wave-top {
     position: absolute;
-    top: -34px;
+    top: -2px;
     inset-inline: 0;
     width: 100%;
-    height: 46px;
+    height: clamp(18px, 2.65vw, 42px);
     pointer-events: none;
     overflow: hidden;
 }
@@ -1938,6 +1984,7 @@ ol {
     display: block;
     width: 100%;
     height: 100%;
+    transform: rotate(180deg) scaleY(-1);
 }
 
 .footer-grid {

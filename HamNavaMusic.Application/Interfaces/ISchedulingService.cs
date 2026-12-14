@@ -326,4 +326,16 @@ public interface ISchedulingService
         int weeklyScheduleId,
         DateOnly sessionDate,
         CancellationToken ct = default);
+
+    Task<SelectClassTimeWeeklyViewModel> BuildOnboardingWeeklySelectTimeAsync(
+        int studentId,
+        CancellationToken ct = default);
+
+    Task<ServiceResult> BookOnboardingWeeklyClassTimeAsync(
+        int studentId,
+        int teacherId,
+        DayOfWeek dayOfWeek,
+        TimeOnly startTime,
+        int? roomId = null,
+        CancellationToken ct = default);
 }

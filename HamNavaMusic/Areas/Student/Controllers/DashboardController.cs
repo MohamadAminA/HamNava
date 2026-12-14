@@ -20,7 +20,6 @@ public class DashboardController(
     IPricingService pricing,
     IDiscountService discounts,
     IPracticeNotebookService practice,
-    IEducationalMediaService media,
     IRentalService rentals,
     ICertificateService certificates) : BaseDashboardController
 {
@@ -32,7 +31,6 @@ public class DashboardController(
     private readonly IPricingService _pricing = pricing;
     private readonly IDiscountService _discounts = discounts;
     private readonly IPracticeNotebookService _practice = practice;
-    private readonly IEducationalMediaService _media = media;
     private readonly IRentalService _rentals = rentals;
     private readonly ICertificateService _certificates = certificates;
 
@@ -161,10 +159,43 @@ public class DashboardController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> SelectTime(string? date = null, CancellationToken ct = default)
+    public async Task<IActionResult> SelectTime(CancellationToken ct = default)
     {
-        var weekModel = await _scheduling.GetStudentWeeklySelectTimeAsync(CurrentUserId, date, ct);
-        return View(weekModel);
+        var vm = await _scheduling.BuildOnboardingWeeklySelectTimeAsync(CurrentUserId, ct);
+        return View(vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangeWeeklyClassTime([FromBody] BookOnboardingClassTimeRequestDto req,
+        CancellationToken ct = default)
+    {
+        if (req.TeacherId <= 0)
+            return BadRequest(new { success = false, message = "لطفاً یک زمان آزاد از برنامه مدرس انتخاب کنید." });
+
+        var normalizedTime = PhoneNumberNormalizer.ToEnglishDigits(req.StartTime).Trim();
+        if (!TimeOnly.TryParseExact(normalizedTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None,
+                out var parsedStart))
+            return BadRequest(new { success = false, message = "ساعت انتخاب‌شده معتبر نیست." });
+
+        var res = await _scheduling.BookOnboardingWeeklyClassTimeAsync(
+            CurrentUserId,
+            req.TeacherId,
+            req.DayOfWeek,
+            parsedStart,
+            req.RoomId,
+            ct);
+
+        if (!res.Success)
+            return BadRequest(new { success = false, message = res.Message });
+
+        TempData["SuccessMessage"] = res.Message;
+        return Ok(new
+        {
+            success = true,
+            message = res.Message,
+            redirectUrl = Url.Action(nameof(SelectTime))
+        });
     }
 
     [HttpGet]
@@ -205,7 +236,7 @@ public class DashboardController(
             });
 
         if (!_jalali.TryParseJalali(jalaliDate, out var date))
-            return BadRequest(new { success = false, message = "فرمت تاریخ جلالی معتبر نیست." });
+            return BadRequest(new { success = false, message = "فرمت تاریخ  معتبر نیست." });
 
         if (date < _jalali.TodayIran())
             return Ok(new
@@ -279,16 +310,6 @@ public class DashboardController(
     {
         var res = await _practice.SubmitProgressByStudentAsync(CurrentUserId, req, ct);
         return res.Success ? Ok(new { success = true, message = res.Message }) : BadRequest(new { success = false, message = res.Message });
-    }
-
-    // 4.2 Educational Videos & Images
-    [HttpGet]
-    public async Task<IActionResult> Media(int? instrumentId = null, CancellationToken ct = default)
-    {
-        ViewBag.MediaItems = await _media.GetStudentAuthorizedMediaAsync(CurrentUserId, instrumentId, ct);
-        ViewBag.Instruments = await _management.GetInstrumentsAsync(ct);
-        ViewBag.SelectedInstrumentId = instrumentId;
-        return View();
     }
 
     // 4.3 Instrument Rental Requests

@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+.git/
+.github/
+AI/
+out/
+**/App_Data/
+HamNavaMusic/wwwroot/uploads/
+**/*.user
+**/*.suo
+*.log
+.env
+deploy/.env

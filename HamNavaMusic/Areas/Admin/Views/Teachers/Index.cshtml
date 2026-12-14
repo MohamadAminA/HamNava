@@ -10,9 +10,7 @@
 
 <div class="hn-page-head">
     <div>
-        <div class="hn-breadcrumbs"><span>مدیریت</span><span>/</span><span>اساتید و اتاق‌ها</span></div>
         <h1 class="hn-page-title">مدیریت اساتید و اتاق‌های آموزش</h1>
-        <p class="hn-page-subtitle">تعریف اساتید، اتاق‌ها، ظرفیت هر اتاق (تک‌نفره) و سازهای مجاز در هر اتاق</p>
     </div>
 </div>
 
@@ -142,16 +140,40 @@
         <div class="hn-table-wrap">
             <table class="hn-table">
                 <thead>
-                    <tr><th>کد</th><th>نام اتاق</th><th>ظرفیت</th><th>سازهای سازگار</th></tr>
+                    <tr><th>کد</th><th>نام اتاق</th><th>ظرفیت</th><th>سازهای سازگار</th><th>وضعیت</th><th>عملیات</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var r in Model.Rooms)
                     {
+                        var roomInstIds = r.RoomInstruments.Select(ri => ri.InstrumentId).ToList();
                         <tr>
                             <td class="hn-ltr">@r.Code</td>
                             <td><strong>@r.Name</strong></td>
                             <td>@PersianTextHelper.ToPersianDigits(r.Capacity) هنرجو</td>
-                            <td>@string.Join("، ", r.RoomInstruments.Select(ri => ri.Instrument.Name))</td>
+                            <td>@(r.RoomInstruments.Any() ? string.Join("، ", r.RoomInstruments.Select(ri => ri.Instrument.Name)) : "همه")</td>
+                            <td>
+                                <span class="hn-badge @(r.IsActive ? "hn-badge--present" : "hn-badge--cancelled")">@(r.IsActive ? "فعال" : "غیرفعال")</span>
+                            </td>
+                            <td>
+                                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                    <button type="button"
+                                            class="hn-btn hn-btn-outline hn-btn-sm js-edit-room"
+                                            data-room-id="@r.Id"
+                                            data-room-name="@r.Name"
+                                            data-room-code="@r.Code"
+                                            data-room-capacity="@r.Capacity"
+                                            data-room-active="@(r.IsActive ? "true" : "false")"
+                                            data-room-notes="@(r.Notes ?? string.Empty)"
+                                            data-room-instruments="@string.Join(",", roomInstIds)">
+                                        ویرایش
+                                    </button>
+                                    <form asp-action="DeleteRoom" method="post" style="display:inline;" onsubmit="return confirm('آیا از حذف کامل این اتاق مطمئن هستید؟');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="roomId" value="@r.Id" />
+                                        <button type="submit" class="hn-btn hn-btn-danger hn-btn-sm">حذف</button>
+                                    </form>
+                                </div>
+                            </td>
                         </tr>
                     }
                 </tbody>
@@ -159,3 +181,87 @@
         </div>
     </section>
 </div>
+
+@section Scripts {
+<script>
+(() => {
+    const saveUrl = '@Url.Action("SaveRoom")';
+    const instruments = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Instruments.Select(i => new { id = i.Id, name = i.Name })));
+
+    function esc(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    document.querySelectorAll('.js-edit-room').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const id = btn.dataset.roomId || '';
+            const name = btn.dataset.roomName || '';
+            const code = btn.dataset.roomCode || '';
+            const capacity = btn.dataset.roomCapacity || '1';
+            const isActive = btn.dataset.roomActive === 'true';
+            const notes = btn.dataset.roomNotes || '';
+            const selectedIds = (btn.dataset.roomInstruments || '')
+                .split(',')
+                .filter(Boolean)
+                .map(Number);
+
+            const token = window.HamNavaDashboard.getAntiForgeryToken();
+            const checkboxes = instruments.map((inst) => {
+                const checked = selectedIds.includes(inst.id) ? 'checked' : '';
+                return `<label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                    <input type="checkbox" name="instrumentIds" value="${inst.id}" ${checked} />
+                    <span>${esc(inst.name)}</span>
+                </label>`;
+            }).join('');
+
+            const html = `
+                <form action="${saveUrl}" method="post">
+                    <input type="hidden" name="__RequestVerificationToken" value="${esc(token)}" />
+                    <input type="hidden" name="roomId" value="${esc(id)}" />
+                    <div class="hn-form-grid">
+                        <div class="hn-field">
+                            <label class="hn-label">نام اتاق</label>
+                            <input name="name" class="hn-input" value="${esc(name)}" required />
+                        </div>
+                        <div class="hn-field">
+                            <label class="hn-label">کد اتاق</label>
+                            <input name="code" class="hn-input hn-ltr" value="${esc(code)}" required />
+                        </div>
+                        <div class="hn-field">
+                            <label class="hn-label">ظرفیت</label>
+                            <input type="number" name="capacity" class="hn-input hn-ltr" value="${esc(capacity)}" min="1" required />
+                        </div>
+                        <div class="hn-field">
+                            <label class="hn-label">وضعیت</label>
+                            <select name="isActive" class="hn-select">
+                                <option value="true" ${isActive ? 'selected' : ''}>فعال</option>
+                                <option value="false" ${!isActive ? 'selected' : ''}>غیرفعال</option>
+                            </select>
+                        </div>
+                        <div class="hn-field" style="grid-column:1 / -1;">
+                            <label class="hn-label">سازهای مجاز اتاق</label>
+                            <div style="display:flex; flex-wrap:wrap; gap:10px; padding:6px 0;">
+                                ${checkboxes}
+                            </div>
+                        </div>
+                        <div class="hn-field" style="grid-column:1 / -1;">
+                            <label class="hn-label">توضیحات</label>
+                            <input name="notes" class="hn-input" value="${esc(notes)}" maxlength="300" />
+                        </div>
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+                        <button type="button" class="hn-btn hn-btn-outline" onclick="window.HamNavaDashboard.closeModal()">انصراف</button>
+                        <button type="submit" class="hn-btn hn-btn-primary">ذخیره تغییرات</button>
+                    </div>
+                </form>`;
+
+            window.HamNavaDashboard.openModal('ویرایش اتاق آموزش', html);
+        });
+    });
+})();
+</script>
+}

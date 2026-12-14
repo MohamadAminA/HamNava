@@ -14,14 +14,16 @@
                  alt="لوگوی آکادمی موسیقی هم نوا"
                  loading="eager"
                  fetchpriority="high"
-                 decoding="async" />
+                 decoding="async"/>
         </a>
 
         <ul class="header-nav">
             <li>
                 <a href="@(isHome ? "#hero" : "/")"
                    class="nav-link @(isHome ? "nav-link--active" : null)"
-                   data-decorative="@decorativeAttr">صفحه اصلی</a>
+                   data-decorative="@decorativeAttr">
+                    صفحه اصلی
+                </a>
             </li>
             <li>
                 <a href="@($"{prefix}#teachers")" class="nav-link" data-decorative="@decorativeAttr">اساتید</a>
@@ -57,16 +59,16 @@
                 <a href="@dashboardUrl" class="auth-pill auth-pill--user" title="ورود به داشبورد">
                     <span class="auth-pill-avatar" aria-hidden="true">
                         <svg viewBox="0 0 24 24">
-                            <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2c0 .55.45 1 1 1h18c.55 0 1-.45 1-1v-2c0-3.33-6.67-5-10-5z" />
+                            <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2c0 .55.45 1 1 1h18c.55 0 1-.45 1-1v-2c0-3.33-6.67-5-10-5z"/>
                         </svg>
                     </span>
                     <span class="auth-pill-name">@fullName</span>
-                    <span class="auth-pill-badge">
+                    @* <span class="auth-pill-badge">
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M4 13h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zm0 8h6c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1zm10 0h6c.55 0 1-.45 1-1v-8c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zM13 4v4c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1z" />
                         </svg>
                         <span>داشبورد</span>
-                    </span>
+                    </span> *@
                 </a>
             }
             else
@@ -74,7 +76,7 @@
                 <a href="/Account/Login" class="auth-pill">
                     <span>ثبت نام / ورود</span>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2c0 .55.45 1 1 1h18c.55 0 1-.45 1-1v-2c0-3.33-6.67-5-10-5z" />
+                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2c0 .55.45 1 1 1h18c.55 0 1-.45 1-1v-2c0-3.33-6.67-5-10-5z"/>
                     </svg>
                 </a>
             }
@@ -87,9 +89,9 @@
                     aria-controls="header-mobile-drawer"
                     aria-label="منو">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-                    <line x1="4" y1="7" x2="20" y2="7" />
-                    <line x1="4" y1="12" x2="20" y2="12" />
-                    <line x1="4" y1="17" x2="20" y2="17" />
+                    <line x1="4" y1="7" x2="20" y2="7"/>
+                    <line x1="4" y1="12" x2="20" y2="12"/>
+                    <line x1="4" y1="17" x2="20" y2="17"/>
                 </svg>
             </button>
         </div>
