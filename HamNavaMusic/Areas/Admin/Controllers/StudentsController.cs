@@ -27,11 +27,11 @@ public class StudentsController(
     public sealed record AdminQuotePreviewRequestDto(
         int PlanId,
         int? TeacherId,
-        EnrollmentPaymentType PaymentType,
         int? PeriodMonths,
         string? PeriodStartJalali,
         List<DayOfWeek>? ScheduledDaysOfWeek,
-        int? ManualTotalSessions);
+        int? ManualTotalSessions,
+        EnrollmentPaymentType PaymentType = EnrollmentPaymentType.Standard);
 
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -83,7 +83,7 @@ public class StudentsController(
             new EnrollmentQuoteRequestDto(
                 req.PlanId,
                 req.TeacherId,
-                req.PaymentType,
+                EnrollmentPaymentType.Standard,
                 req.PeriodMonths,
                 startDate,
                 req.ScheduledDaysOfWeek,
@@ -99,11 +99,13 @@ public class StudentsController(
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateStudent(string phoneNumber, string firstName, string lastName, string? email,
-        Gender gender, CancellationToken ct)
+        Gender gender = Gender.Unspecified, CancellationToken ct = default)
     {
         var res = await _management.CreateUserAsync(CurrentUserId, phoneNumber, firstName, lastName, UserRole.Student,
             email, gender, ct);
         TempData[res.Success ? "SuccessMessage" : "ErrorMessage"] = res.Message;
+        if (res.Success && res.CreatedId.HasValue)
+            TempData["CreatedStudentId"] = res.CreatedId.Value;
         return RedirectToAction(nameof(Index));
     }
 
@@ -115,7 +117,6 @@ public class StudentsController(
         int teacherId,
         int instrumentId,
         int planId,
-        EnrollmentPaymentType paymentType,
         int? periodMonths,
         string? periodStartJalali,
         List<DayOfWeek>? scheduledDaysOfWeek,
@@ -130,6 +131,7 @@ public class StudentsController(
         int? weeklyRoomId = null,
         bool isActive = true,
         string? discountCode = null,
+        EnrollmentPaymentType paymentType = EnrollmentPaymentType.Standard,
         CancellationToken ct = default)
     {
         var dto = new SaveStudentEnrollmentRequestDto(

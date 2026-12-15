@@ -7,6 +7,7 @@
     ViewData["Title"] = "مدیریت هنرجویان و ثبت‌نام‌ها";
     ViewData["SectionTitle"] = "مدیریت هنرجویان";
     ViewData["ActiveMenu"] = "students";
+    var createdStudentId = TempData["CreatedStudentId"] as int?;
 }
 
 <div class="hn-page-head">
@@ -65,7 +66,7 @@
                     <select name="studentId" class="hn-select" required>
                         @foreach (var s in Model.Students)
                         {
-                            <option value="@s.Id">@s.FullName (@PersianTextHelper.ToPersianDigits(s.PhoneNumber))</option>
+                            <option value="@s.Id" selected="@(createdStudentId == s.Id ? "selected" : null)">@s.FullName (@PersianTextHelper.ToPersianDigits(s.PhoneNumber))</option>
                         }
                     </select>
                 </div>
@@ -97,14 +98,7 @@
                     </select>
                 </div>
                 <div class="hn-field">
-                    <label class="hn-label">نوع پرداخت</label>
-                    <select name="paymentType" id="en-payment-type" class="hn-select" required>
-                        <option value="1">پرداخت عادی (شهریه استاندارد هر جلسه)</option>
-                        <option value="2">پرداخت یکجا دوره‌ای (با تخفیف هر جلسه)</option>
-                    </select>
-                </div>
-                <div class="hn-field" id="en-standard-months-wrap">
-                    <label class="hn-label">مدت دوره عادی (ماه)</label>
+                    <label class="hn-label">مدت دوره (ماه)</label>
                     <input type="number" name="periodMonths" id="en-period-months" class="hn-input hn-ltr" value="1" min="1" max="36"/>
                 </div>
                 <div class="hn-field">
@@ -182,7 +176,7 @@
                 <th>هنرجو</th>
                 <th>استاد / ساز</th>
                 <th>پلن و مدت</th>
-                <th>نوع پرداخت / دوره</th>
+                <th>دوره</th>
                 <th>شهریه هر جلسه</th>
                 <th>مبلغ کل / تخفیف</th>
                 <th>پرداخت‌شده / مانده</th>
@@ -210,8 +204,7 @@
                         <div style="font-size:0.76rem; color:var(--hn-text-muted);">@PersianTextHelper.ToPersianDigits(e.DurationMinutes) دقیقه</div>
                     </td>
                     <td>
-                        <span class="hn-badge @(e.PaymentType == EnrollmentPaymentType.Upfront ? "hn-badge--present" : "hn-badge--pending")">@e.PaymentTypeLabel</span>
-                        <div style="font-size:0.74rem; color:var(--hn-text-muted); margin-top:3px;">
+                        <div style="font-size:0.78rem; color:var(--hn-text-muted);">
                             @PersianTextHelper.ToPersianDigits(e.PeriodMonths) ماه
                             @if (!string.IsNullOrEmpty(e.PeriodStartJalali) && !string.IsNullOrEmpty(e.PeriodEndJalali))
                             {
@@ -306,8 +299,6 @@
             const D = window.HamNavaDashboard;
             const teacherSel = document.getElementById('en-teacher-id');
             const planSel = document.getElementById('en-plan-id');
-            const payTypeSel = document.getElementById('en-payment-type');
-            const monthsWrap = document.getElementById('en-standard-months-wrap');
             const monthsInput = document.getElementById('en-period-months');
             const startInput = document.getElementById('en-start-jalali');
             const manualInput = document.getElementById('en-manual-sessions');
@@ -328,7 +319,7 @@
                 currentPlans.forEach((p) => {
                     const opt = document.createElement('option');
                     opt.value = p.planId;
-                    opt.textContent = `${p.planName} (${D.toPersianDigits(p.durationMinutes)} دقیقه) — عادی: ${Number(p.standardPricePerSession).toLocaleString('fa-IR')} / یکجا: ${Number(p.discountedPricePerSession).toLocaleString('fa-IR')} تومان${p.hasTeacherOverride ? ' ★ تعرفه استاد' : ''}`;
+                    opt.textContent = `${p.planName} (${D.toPersianDigits(p.durationMinutes)} دقیقه) — ${Number(p.standardPricePerSession).toLocaleString('fa-IR')} تومان${p.hasTeacherOverride ? ' ★ تعرفه استاد' : ''}`;
                     planSel.appendChild(opt);
                 });
                 if (prevVal && [...planSel.options].some((o) => o.value === prevVal)) {
@@ -346,15 +337,12 @@
 
             async function refreshQuote() {
                 if (!D || !planSel?.value) return;
-                const isUpfront = payTypeSel.value === '2';
-                if (monthsWrap) monthsWrap.style.display = isUpfront ? 'none' : '';
 
                 const selectedDays = [...dayBoxes].filter((cb) => cb.checked).map((cb) => Number(cb.value));
                 const payload = {
                     planId: Number(planSel.value),
                     teacherId: teacherSel.value ? Number(teacherSel.value) : null,
-                    paymentType: Number(payTypeSel.value),
-                    periodMonths: isUpfront ? null : Number(monthsInput.value || 1),
+                    periodMonths: Number(monthsInput.value || 1),
                     periodStartJalali: startInput.value,
                     scheduledDaysOfWeek: selectedDays,
                     manualTotalSessions: selectedDays.length === 0 ? Number(manualInput.value || 1) : null
@@ -371,8 +359,7 @@
                                 <div><strong>پلن مؤثر:</strong> ${res.planName} (${D.toPersianDigits(res.durationMinutes)} دقیقه) ${res.hasTeacherOverride ? '<span class="hn-badge hn-badge--auth-abs">تعرفه اختصاصی استاد</span>' : '<span class="hn-badge hn-badge--open">پیش‌فرض سیستم</span>'}</div>
                                 <div><strong>دوره:</strong> ${D.toPersianDigits(res.periodMonths)} ماه (${res.periodStartJalali} تا ${res.periodEndJalali})</div>
                                 <div><strong>تعداد جلسات واقعی:</strong> <strong>${D.toPersianDigits(res.sessionCount)} جلسه</strong></div>
-                                <div><strong>تعرفه هر جلسه:</strong> ${Number(res.appliedPricePerSession).toLocaleString('fa-IR')} تومان <span style="font-size:0.75rem; color:var(--hn-text-muted);">(عادی: ${Number(res.standardPricePerSession).toLocaleString('fa-IR')} / یکجا: ${Number(res.discountedPricePerSession).toLocaleString('fa-IR')})</span></div>
-                                <div><strong>تخفیف دوره:</strong> <span style="color:#1F5758; font-weight:700;">${Number(res.discountAmount).toLocaleString('fa-IR')} تومان</span></div>
+                                <div><strong>تعرفه هر جلسه:</strong> ${Number(res.appliedPricePerSession).toLocaleString('fa-IR')} تومان</div>
                                 <div><strong>مبلغ نهایی قابل پرداخت:</strong> <strong style="color:var(--hn-teal-deep); font-size:0.96rem;">${Number(res.finalTotalAmount).toLocaleString('fa-IR')} تومان</strong></div>
                             </div>
                         `;
@@ -380,7 +367,6 @@
 
             teacherSel?.addEventListener('change', loadTeacherPlans);
             planSel?.addEventListener('change', refreshQuote);
-            payTypeSel?.addEventListener('change', refreshQuote);
             monthsInput?.addEventListener('input', refreshQuote);
             startInput?.addEventListener('change', refreshQuote);
             manualInput?.addEventListener('input', refreshQuote);

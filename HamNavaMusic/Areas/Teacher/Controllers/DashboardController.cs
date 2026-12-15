@@ -22,7 +22,9 @@ public class DashboardController(
     IJalaliDateService jalali,
     IStudentRequestService requests,
     ITermPaymentService termPayments,
-    ISchedulingService scheduling) : BaseDashboardController
+    ISchedulingService scheduling,
+    IPricingService pricing,
+    ITeacherAvailabilityService availability) : BaseDashboardController
 {
     private readonly IAcademyManagementService _management = management;
     private readonly IAttendanceService _attendance = attendance;
@@ -35,6 +37,15 @@ public class DashboardController(
     private readonly IStudentRequestService _requests = requests;
     private readonly ITermPaymentService _termPayments = termPayments;
     private readonly ISchedulingService _scheduling = scheduling;
+    private readonly IPricingService _pricing = pricing;
+    private readonly ITeacherAvailabilityService _availability = availability;
+
+    public sealed record TeacherQuotePreviewRequestDto(
+        int PlanId,
+        int? PeriodMonths,
+        string? PeriodStartJalali,
+        List<DayOfWeek>? ScheduledDaysOfWeek,
+        int? ManualTotalSessions);
 
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -48,13 +59,137 @@ public class DashboardController(
         var enrollments = await _management.GetEnrollmentsAsync(CurrentUserId, ct);
         var studentIds = enrollments.Select(e => e.StudentId).Distinct().ToList();
         var allStudents = await _management.GetUsersByRoleAsync(UserRole.Student, ct);
+        var allInstruments = await _management.GetInstrumentsAsync(ct);
+        var teacherInstrumentMap = await _management.GetTeacherInstrumentIdsMapAsync(ct);
+        var teacherInstruments = teacherInstrumentMap.TryGetValue(CurrentUserId, out var assignedInstrumentIds) &&
+                                 assignedInstrumentIds.Count > 0
+            ? allInstruments.Where(i => assignedInstrumentIds.Contains(i.Id)).ToList()
+            : allInstruments;
+        var plans = await _pricing.GetActivePlansForTeacherAsync(CurrentUserId, ct);
+        var availabilities = (await _availability.GetRulesAsync(CurrentUserId, ct))
+            .Where(r => r.IsActive && r.DayOfWeek != DayOfWeek.Friday)
+            .Select(r => $"{r.DayOfWeekName} {r.StartTime:HH\\:mm}-{r.EndTime:HH\\:mm}")
+            .ToList();
+
         ViewData["Rooms"] = await _management.GetRoomsAsync(ct);
         ViewData["TodayJalali"] = _jalali.FormatJalaliDate(_jalali.TodayIran(), persianDigits: false);
         ViewData["CardReceipts"] = await _termPayments.GetCardReceiptsForReviewerAsync(CurrentUserId, UserRole.Teacher, ct);
+        ViewData["AllStudents"] = allStudents.OrderByDescending(u => u.Id).ToList();
+        ViewData["TeacherInstruments"] = teacherInstruments;
+        ViewData["TeacherPlans"] = plans;
+        ViewData["TeacherAvailHint"] = availabilities.Count > 0
+            ? "بازه‌های حضور شما: " + string.Join(" | ", availabilities)
+            : "برای شما هنوز بازه حضور فعالی ثبت نشده است.";
         ViewData["StudentWallets"] = allStudents
             .Where(u => studentIds.Contains(u.Id))
             .ToDictionary(u => u.Id, u => u.WalletBalance);
         return View(enrollments);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateStudent(
+        string phoneNumber,
+        string firstName,
+        string lastName,
+        Gender gender = Gender.Unspecified,
+        CancellationToken ct = default)
+    {
+        var res = await _management.CreateUserAsync(CurrentUserId, phoneNumber, firstName, lastName, UserRole.Student,
+            null, gender, ct);
+        TempData[res.Success ? "SuccessMessage" : "ErrorMessage"] = res.Message;
+        if (res.Success && res.CreatedId.HasValue)
+            TempData["CreatedStudentId"] = res.CreatedId.Value;
+        return RedirectToAction(nameof(Students));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CalculateQuote([FromBody] TeacherQuotePreviewRequestDto req, CancellationToken ct)
+    {
+        var startDate = _jalali.TodayIran();
+        if (!string.IsNullOrWhiteSpace(req.PeriodStartJalali) &&
+            !_jalali.TryParseJalali(req.PeriodStartJalali, out startDate))
+            return BadRequest(new { success = false, message = "تاریخ شروع دوره معتبر نیست." });
+
+        var quote = await _pricing.CalculateEnrollmentQuoteAsync(
+            new EnrollmentQuoteRequestDto(
+                req.PlanId,
+                CurrentUserId,
+                EnrollmentPaymentType.Standard,
+                req.PeriodMonths,
+                startDate,
+                req.ScheduledDaysOfWeek,
+                req.ManualTotalSessions),
+            allowManualSessionCount: true,
+            ct);
+
+        return quote.Success
+            ? Ok(quote)
+            : BadRequest(new { success = false, message = quote.ErrorMessage });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveEnrollment(
+        int studentId,
+        int? instrumentId = null,
+        int? planId = null,
+        int? periodMonths = null,
+        string? periodStartJalali = null,
+        List<DayOfWeek>? scheduledDaysOfWeek = null,
+        int? manualTotalSessions = null,
+        string? weeklyStartTime = null,
+        CancellationToken ct = default)
+    {
+        var resolvedInstrumentId = instrumentId ?? 0;
+        if (resolvedInstrumentId <= 0)
+        {
+            var allInstruments = await _management.GetInstrumentsAsync(ct);
+            var teacherInstrumentMap = await _management.GetTeacherInstrumentIdsMapAsync(ct);
+            var preferred = teacherInstrumentMap.TryGetValue(CurrentUserId, out var assignedIds) && assignedIds.Count > 0
+                ? allInstruments.FirstOrDefault(i => assignedIds.Contains(i.Id))
+                : allInstruments.FirstOrDefault();
+            resolvedInstrumentId = preferred?.Id ?? 0;
+        }
+
+        var resolvedPlanId = planId ?? 0;
+        if (resolvedPlanId <= 0)
+        {
+            var plans = await _pricing.GetActivePlansForTeacherAsync(CurrentUserId, ct);
+            resolvedPlanId = plans.FirstOrDefault()?.PlanId ?? 0;
+        }
+
+        var settings = await _management.GetSettingsAsync(ct);
+        var startJalali = string.IsNullOrWhiteSpace(periodStartJalali)
+            ? _jalali.FormatJalaliDate(_jalali.TodayIran(), persianDigits: false)
+            : periodStartJalali;
+
+        var dto = new SaveStudentEnrollmentRequestDto(
+            null,
+            studentId,
+            CurrentUserId,
+            resolvedInstrumentId,
+            resolvedPlanId,
+            EnrollmentPaymentType.Standard,
+            periodMonths ?? 1,
+            startJalali,
+            scheduledDaysOfWeek,
+            manualTotalSessions ?? 4,
+            settings.DefaultAuthorizedAbsenceQuota,
+            settings.DefaultRescheduleQuota,
+            true,
+            0m,
+            null,
+            null,
+            null,
+            weeklyStartTime,
+            null,
+            null);
+
+        var res = await _management.CreateOrUpdateEnrollmentAsync(CurrentUserId, dto, ct);
+        TempData[res.Success ? "SuccessMessage" : "ErrorMessage"] = res.Message;
+        return RedirectToAction(nameof(Students));
     }
 
     [HttpPost]

@@ -11,12 +11,132 @@
     var cardReceipts = ViewData["CardReceipts"] as List<TermOrderReviewItemDto> ?? [];
     var pendingReceipts = cardReceipts.Where(r => r.Status == TermPaymentOrderStatus.PendingCardReview).ToList();
     var studentWallets = ViewData["StudentWallets"] as Dictionary<int, decimal> ?? new Dictionary<int, decimal>();
+    var allStudents = ViewData["AllStudents"] as List<User> ?? [];
+    var teacherInstruments = ViewData["TeacherInstruments"] as List<Instrument> ?? [];
+    var teacherPlans = ViewData["TeacherPlans"] as List<ResolvedTeacherPlanDto> ?? [];
+    var todayJalali = ViewData["TodayJalali"] as string ?? string.Empty;
+    var teacherAvailHint = ViewData["TeacherAvailHint"] as string ?? string.Empty;
+    var createdStudentId = TempData["CreatedStudentId"] as int?;
 }
 
 <div class="hn-page-head">
     <div>
         <h1 class="hn-page-title">هنرجویان من</h1>
     </div>
+</div>
+
+<div class="hn-grid-2" style="margin-bottom:18px;">
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">ثبت هنرجوی جدید</h2>
+        </div>
+        <form asp-action="CreateStudent" method="post">
+            @Html.AntiForgeryToken()
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label">شماره موبایل</label>
+                    <input name="phoneNumber" class="hn-input hn-ltr" placeholder="09123456789" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">نام</label>
+                    <input name="firstName" class="hn-input" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">نام خانوادگی</label>
+                    <input name="lastName" class="hn-input" required />
+                </div>
+            </div>
+            <div style="margin-top:14px;">
+                <button type="submit" class="hn-btn hn-btn-warm">افزودن هنرجو</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">ثبت‌نام دوره برای هنرجو</h2>
+        </div>
+        <form asp-action="SaveEnrollment" method="post" id="teacher-enrollment-form">
+            @Html.AntiForgeryToken()
+            <div class="hn-form-grid">
+                <div class="hn-field">
+                    <label class="hn-label">هنرجو</label>
+                    <select name="studentId" class="hn-select" required>
+                        @foreach (var s in allStudents)
+                        {
+                            <option value="@s.Id" selected="@(createdStudentId == s.Id ? "selected" : null)">@s.FullName (@PersianTextHelper.ToPersianDigits(s.PhoneNumber))</option>
+                        }
+                    </select>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">ساز</label>
+                    <select name="instrumentId" class="hn-select" required>
+                        @foreach (var inst in teacherInstruments)
+                        {
+                            <option value="@inst.Id">@inst.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">پلن آموزشی</label>
+                    <select name="planId" id="tch-en-plan-id" class="hn-select" required>
+                        @foreach (var p in teacherPlans)
+                        {
+                            <option value="@p.PlanId">@p.PlanName (@PersianTextHelper.ToPersianDigits(p.DurationMinutes) دقیقه) — @PersianTextHelper.ToPersianDigits(p.StandardPricePerSession.ToString("N0")) تومان</option>
+                        }
+                    </select>
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">مدت دوره (ماه)</label>
+                    <input type="number" name="periodMonths" id="tch-en-period-months" class="hn-input hn-ltr" value="1" min="1" max="36" />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">تاریخ شروع دوره</label>
+                    <input type="text" name="periodStartJalali" id="tch-en-start-jalali" class="hn-input hn-ltr" value="@todayJalali" required />
+                </div>
+                <div class="hn-field">
+                    <label class="hn-label">تعداد جلسات دستی (در صورت عدم انتخاب روز هفتگی)</label>
+                    <input type="number" name="manualTotalSessions" id="tch-en-manual-sessions" class="hn-input hn-ltr" value="4" min="1" max="500" />
+                </div>
+                <div class="hn-field" style="grid-column:1 / -1;">
+                    <label class="hn-label">روزهای کلاس هفتگی (برای محاسبه خودکار تعداد جلسات در دوره)</label>
+                    <div style="display:flex; flex-wrap:wrap; gap:10px; padding:8px 10px; border-radius:10px; border:1px solid var(--hn-border); background:var(--hn-surface-muted);">
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                            <input type="checkbox" name="scheduledDaysOfWeek" value="6" class="tch-en-weekday-cb" checked /> <span>شنبه</span>
+                        </label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                            <input type="checkbox" name="scheduledDaysOfWeek" value="0" class="tch-en-weekday-cb" /> <span>یکشنبه</span>
+                        </label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                            <input type="checkbox" name="scheduledDaysOfWeek" value="1" class="tch-en-weekday-cb" /> <span>دوشنبه</span>
+                        </label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                            <input type="checkbox" name="scheduledDaysOfWeek" value="2" class="tch-en-weekday-cb" /> <span>سه‌شنبه</span>
+                        </label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                            <input type="checkbox" name="scheduledDaysOfWeek" value="3" class="tch-en-weekday-cb" /> <span>چهارشنبه</span>
+                        </label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+                            <input type="checkbox" name="scheduledDaysOfWeek" value="4" class="tch-en-weekday-cb" /> <span>پنج‌شنبه</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="hn-field" style="grid-column:1 / -1;">
+                    <label class="hn-label">ساعت شروع کلاس هفتگی (اختیاری)</label>
+                    <input type="time" name="weeklyStartTime" class="hn-input hn-ltr" />
+                    <div style="font-size:0.74rem; color:var(--hn-text-muted); margin-top:4px;">@teacherAvailHint</div>
+                </div>
+            </div>
+
+            <div id="tch-en-quote-box" style="margin-top:14px; padding:14px; border-radius:12px; border:1px solid var(--hn-border-strong); background:var(--hn-surface-muted); font-size:0.85rem;">
+                در حال محاسبه تعرفه و تعداد جلسات از سرور...
+            </div>
+
+            <div style="margin-top:14px;">
+                <button type="submit" class="hn-btn hn-btn-primary">ثبت و فعال‌سازی دوره</button>
+            </div>
+        </form>
+    </section>
 </div>
 
 @if (cardReceipts.Any())
@@ -195,6 +315,48 @@
         (() => {
             const D = window.HamNavaDashboard;
             if (!D) return;
+
+            const planSel = document.getElementById('tch-en-plan-id');
+            const monthsInput = document.getElementById('tch-en-period-months');
+            const startInput = document.getElementById('tch-en-start-jalali');
+            const manualInput = document.getElementById('tch-en-manual-sessions');
+            const quoteBox = document.getElementById('tch-en-quote-box');
+            const dayBoxes = document.querySelectorAll('.tch-en-weekday-cb');
+
+            async function refreshTeacherQuote() {
+                if (!planSel?.value || !quoteBox) return;
+                const selectedDays = [...dayBoxes].filter((cb) => cb.checked).map((cb) => Number(cb.value));
+                const payload = {
+                    planId: Number(planSel.value),
+                    periodMonths: Number(monthsInput?.value || 1),
+                    periodStartJalali: startInput?.value || '',
+                    scheduledDaysOfWeek: selectedDays,
+                    manualTotalSessions: selectedDays.length === 0 ? Number(manualInput?.value || 1) : null
+                };
+
+                const res = await D.postJson('/Teacher/Dashboard/CalculateQuote', payload);
+                if (!res || res.success === false) {
+                    quoteBox.innerHTML = `<span style="color:#991B1B;">${res?.message || 'خطا در محاسبه تعرفه'}</span>`;
+                    return;
+                }
+
+                quoteBox.innerHTML = `
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px;">
+                        <div><strong>پلن مؤثر:</strong> ${res.planName} (${D.toPersianDigits(res.durationMinutes)} دقیقه) ${res.hasTeacherOverride ? '<span class="hn-badge hn-badge--auth-abs">تعرفه اختصاصی شما</span>' : '<span class="hn-badge hn-badge--open">پیش‌فرض سیستم</span>'}</div>
+                        <div><strong>دوره:</strong> ${D.toPersianDigits(res.periodMonths)} ماه (${res.periodStartJalali} تا ${res.periodEndJalali})</div>
+                        <div><strong>تعداد جلسات واقعی:</strong> <strong>${D.toPersianDigits(res.sessionCount)} جلسه</strong></div>
+                        <div><strong>تعرفه هر جلسه:</strong> ${Number(res.appliedPricePerSession).toLocaleString('fa-IR')} تومان</div>
+                        <div><strong>مبلغ نهایی:</strong> <strong style="color:var(--hn-teal-deep); font-size:0.96rem;">${Number(res.finalTotalAmount).toLocaleString('fa-IR')} تومان</strong></div>
+                    </div>
+                `;
+            }
+
+            planSel?.addEventListener('change', refreshTeacherQuote);
+            monthsInput?.addEventListener('input', refreshTeacherQuote);
+            startInput?.addEventListener('change', refreshTeacherQuote);
+            manualInput?.addEventListener('input', refreshTeacherQuote);
+            dayBoxes.forEach((cb) => cb.addEventListener('change', refreshTeacherQuote));
+            refreshTeacherQuote();
 
             document.querySelectorAll('.js-receipt-approve').forEach((btn) => {
                 btn.addEventListener('click', async () => {

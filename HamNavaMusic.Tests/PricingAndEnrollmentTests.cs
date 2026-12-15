@@ -1,9 +1,12 @@
+using System.Security.Claims;
 using HamNavaMusic.Application.Interfaces;
 using HamNavaMusic.Application.ViewModels;
 using HamNavaMusic.Controllers;
 using HamNavaMusic.Domain.Entities;
 using HamNavaMusic.Infrastructure.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -400,5 +403,96 @@ public class PricingAndEnrollmentTests
         Assert.True(edited.IsPopular);
         Assert.Equal("انتخاب حرفه‌ای", edited.PopularBadgeText);
         Assert.Equal(13, edited.DiscountPercentage); // (90,000 / 700,000) * 100 = 12.857... -> 13
+    }
+
+    [Fact]
+    public async Task TeacherStudentsController_CreatesStudentAndEnrollsWithDefaults_WithoutPaymentType()
+    {
+        var (db, jalali, nav, availability, scheduling, attendance, requests) = TestFixtureFactory.CreateContext();
+        var (admin, teacher1, _, _, _, _, _, _) = await TestFixtureFactory.SeedActorsAsync(db);
+        var pricing = new PricingService(db, jalali, nav);
+        var management = new AcademyManagementService(db, jalali, scheduling, requests, nav, pricing);
+
+        await management.SaveTeacherInstrumentsAsync(admin.Id, teacher1.Id, [2]);
+
+        var httpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+            [
+                new Claim(ClaimTypes.NameIdentifier, teacher1.Id.ToString()),
+                new Claim(ClaimTypes.Role, nameof(UserRole.Teacher))
+            ], "Test"))
+        };
+
+        var controller = new HamNavaMusic.Areas.Teacher.Controllers.DashboardController(
+            management,
+            attendance,
+            null!,
+            null!,
+            null!,
+            null!,
+            null!,
+            jalali,
+            requests,
+            null!,
+            scheduling,
+            pricing,
+            availability)
+        {
+            ControllerContext = new ControllerContext { HttpContext = httpContext },
+            TempData = new TempDataDictionary(httpContext, new TestTempDataProvider())
+        };
+
+        var createResult = Assert.IsType<RedirectToActionResult>(
+            await controller.CreateStudent("09127776655", "باران", "کریمی"));
+        Assert.Equal("Students", createResult.ActionName);
+
+        var createdStudent = await db.Users.SingleAsync(u => u.PhoneNumber == "09127776655");
+        Assert.Equal(UserRole.Student, createdStudent.Role);
+        Assert.Equal(Gender.Unspecified, createdStudent.Gender);
+        Assert.Equal(createdStudent.Id, controller.TempData["CreatedStudentId"]);
+
+        var enrollResult = Assert.IsType<RedirectToActionResult>(
+            await controller.SaveEnrollment(createdStudent.Id));
+        Assert.Equal("Students", enrollResult.ActionName);
+
+        var enrollment = await db.StudentEnrollments.SingleAsync(e => e.StudentId == createdStudent.Id);
+        var settings = await management.GetSettingsAsync();
+        Assert.Equal(teacher1.Id, enrollment.TeacherId);
+        Assert.Equal(2, enrollment.InstrumentId);
+        Assert.Equal(1, enrollment.EnrollmentPlanId);
+        Assert.Equal(EnrollmentPaymentType.Standard, enrollment.PaymentType);
+        Assert.Equal(1, enrollment.PeriodMonths);
+        Assert.Equal(4, enrollment.TotalSessions);
+        Assert.Equal(settings.DefaultAuthorizedAbsenceQuota, enrollment.MaxAuthorizedAbsences);
+        Assert.Equal(settings.DefaultRescheduleQuota, enrollment.MaxReschedules);
+        Assert.Equal(0m, enrollment.PaidAmount);
+        Assert.True(enrollment.IsActive);
+
+        // Verify Admin CalculateQuote also defaults to Standard when payment type is omitted
+        var adminController = new HamNavaMusic.Areas.Admin.Controllers.StudentsController(
+            management,
+            pricing,
+            availability,
+            jalali,
+            null!,
+            null!);
+        var quoteResult = Assert.IsType<OkObjectResult>(await adminController.CalculateQuote(
+            new HamNavaMusic.Areas.Admin.Controllers.StudentsController.AdminQuotePreviewRequestDto(
+                1, teacher1.Id, 1, null, null, 4), CancellationToken.None));
+        var quote = Assert.IsType<EnrollmentQuoteDto>(quoteResult.Value);
+        Assert.Equal(EnrollmentPaymentType.Standard, quote.PaymentType);
+    }
+
+    private sealed class TestTempDataProvider : ITempDataProvider
+    {
+        private readonly Dictionary<string, object?> _data = [];
+        public IDictionary<string, object?> LoadTempData(HttpContext context) => _data;
+        public void SaveTempData(HttpContext context, IDictionary<string, object?> values)
+        {
+            _data.Clear();
+            foreach (var kv in values)
+                _data[kv.Key] = kv.Value;
+        }
     }
 }
