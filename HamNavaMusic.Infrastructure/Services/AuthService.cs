@@ -29,6 +29,7 @@ public class AuthService(
     private readonly EmailSettings _emailSettings = emailSettings.Value;
 
     private bool BothOtpChannelsDisabled => !_smsSettings.Enabled && !_emailSettings.Enabled;
+    private bool ShouldSkipOtp => !_otp.ValidateCode || BothOtpChannelsDisabled;
 
     public async Task<OtpRequestResult> RequestOtpAsync(string rawIdentifier, CancellationToken ct = default)
     {
@@ -38,7 +39,7 @@ public class AuthService(
             return new OtpRequestResult(false, target, channel, false, 0, errorMessage, errorKind);
         }
 
-        if (BothOtpChannelsDisabled)
+        if (ShouldSkipOtp)
         {
             var existingUser = await FindUserByChannelAsync(channel, target, ct);
             if (existingUser is not null)
@@ -91,7 +92,7 @@ public class AuthService(
             return new OtpVerifyResult(false, target, channel, false, null, errorMessage, errorKind);
         }
 
-        if (BothOtpChannelsDisabled)
+        if (ShouldSkipOtp)
         {
             return new OtpVerifyResult(false, target, channel, false, null,
                 "تأیید کد یک‌بارمصرف در حال حاضر غیرفعال است.", OtpErrorKind.ServerError);
@@ -159,7 +160,7 @@ public class AuthService(
                 dupMsg, OtpErrorKind.DuplicateTarget);
         }
 
-        if (!IsChannelEnabled(expectedChannel))
+        if (!ShouldValidateChannelOtp(expectedChannel))
         {
             var token = CreateSecondaryVerificationToken(expectedChannel, normalizedTarget);
             return new SecondaryOtpRequestResult(true, normalizedTarget, expectedChannel, 0,
@@ -198,7 +199,7 @@ public class AuthService(
                 invalidMessage, invalidKind);
         }
 
-        if (!IsChannelEnabled(expectedChannel))
+        if (!ShouldValidateChannelOtp(expectedChannel))
         {
             var token = CreateSecondaryVerificationToken(expectedChannel, normalizedTarget);
             return new SecondaryOtpVerifyResult(true, normalizedTarget, expectedChannel, token,
@@ -267,7 +268,7 @@ public class AuthService(
                 dupMsg, OtpErrorKind.DuplicateTarget);
         }
 
-        if (!IsChannelEnabled(channel))
+        if (!ShouldValidateChannelOtp(channel))
         {
             if (channel == OtpChannel.Sms)
                 user.PhoneNumber = normalizedTarget;
@@ -328,7 +329,7 @@ public class AuthService(
                 dupMsg, OtpErrorKind.DuplicateTarget);
         }
 
-        if (IsChannelEnabled(channel))
+        if (ShouldValidateChannelOtp(channel))
         {
             var verifyResult = await VerifyOtpCoreAsync(normalizedTarget, channel, rawCode, ct);
             if (!verifyResult.Success)
@@ -378,7 +379,7 @@ public class AuthService(
                 if (!AuthIdentifierHelper.IsValidEmail(email))
                     return new OperationResult(false, "فرمت ایمیل واردشده معتبر نیست.");
 
-                if (_emailSettings.Enabled)
+                if (ShouldValidateChannelOtp(OtpChannel.Email))
                 {
                     if (string.IsNullOrWhiteSpace(secondaryVerificationToken) ||
                         !ValidateSecondaryVerificationToken(secondaryVerificationToken, OtpChannel.Email, out var verifiedEmail) ||
@@ -399,7 +400,7 @@ public class AuthService(
             if (!PhoneNumberNormalizer.IsValidIranianMobile(phone))
                 return new OperationResult(false, "لطفاً یک شماره موبایل معتبر ایرانی (مانند 09123456789) وارد کنید.");
 
-            if (_smsSettings.Enabled)
+            if (ShouldValidateChannelOtp(OtpChannel.Sms))
             {
                 if (string.IsNullOrWhiteSpace(secondaryVerificationToken) ||
                     !ValidateSecondaryVerificationToken(secondaryVerificationToken, OtpChannel.Sms, out var verifiedPhone) ||
@@ -662,6 +663,8 @@ public class AuthService(
 
         return true;
     }
+
+    private bool ShouldValidateChannelOtp(OtpChannel channel) => _otp.ValidateCode && IsChannelEnabled(channel);
 
     private bool IsChannelEnabled(OtpChannel channel) => channel switch
     {

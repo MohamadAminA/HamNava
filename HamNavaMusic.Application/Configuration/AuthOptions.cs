@@ -11,6 +11,7 @@ public class OtpOptions
     public int SubsequentResendCooldownSeconds { get; set; } = 120;
     public int DailyRequestLimit { get; set; } = 10;
     public int MaxFailedAttempts { get; set; } = 10;
+    public bool ValidateCode { get; set; } = true;
 }
 
 public class SmsProviderOptions
@@ -43,4 +44,14 @@ public class EmailSettings
     public int SmtpPort { get; set; } = 587;
     public bool EnableSsl { get; set; } = true;
     public int Timeout { get; set; } = 30000;
+}
+
+public class ZarinpalSettings
+{
+    public const string SectionName = "ZarinpalSettings";
+
+    public bool Enabled { get; set; } = false;
+    public string MerchantId { get; set; } = string.Empty;
+    public bool Sandbox { get; set; } = true;
+    public string CallbackBaseUrl { get; set; } = string.Empty;
 }

@@ -73,6 +73,7 @@ try
     builder.Services.Configure<SmsProviderOptions>(builder.Configuration.GetSection(SmsProviderOptions.SectionName));
     builder.Services.Configure<SmsSettings>(builder.Configuration.GetSection(SmsSettings.SectionName));
     builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
+    builder.Services.Configure<ZarinpalSettings>(builder.Configuration.GetSection(ZarinpalSettings.SectionName));
     builder.Services.AddInfrastructure(
         builder.Configuration,
         builder.Environment.IsDevelopment(),

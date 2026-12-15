@@ -249,7 +249,7 @@ public class DashboardNavigationService(
             [
                 new("dashboard", "داشبورد هنرجو", "Student", "Dashboard", "Index",
                     "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"),
-                new("enroll", "ثبت‌نام و انتخاب پلن", "Student", "Dashboard", "Enroll",
+                new("enroll", "ثبت نام ترم", "Student", "Dashboard", "Enroll",
                     "M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"),
                 new("book", "تغییر زمان کلاس", "Student", "Dashboard", "SelectTime",
                     "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7-.8 1.3z"),

@@ -19,8 +19,8 @@
             : "شماره موبایل یا ایمیل خود را وارد کنید";
 
     var inputType = smsOnly ? "tel" : emailOnly ? "email" : "text";
-    var inputMode = smsOnly ? "numeric" : "email";
-    var autoComplete = smsOnly ? "tel" : emailOnly ? "email" : "username";
+    var inputMode = smsOnly ? "tel" : emailOnly ? "email" : "text";
+    var autoComplete = smsEnabled ? "tel" : emailOnly ? "email" : "username";
     var maxLength = smsOnly ? 16 : 200;
 }
 <div id="step-phone" class="auth-step">

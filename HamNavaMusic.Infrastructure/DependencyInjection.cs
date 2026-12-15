@@ -89,6 +89,16 @@ public static class DependencyInjection
             sp.GetService<ILogger<SmsService>>(),
             sp.GetService<IKavenegarSmsClient>()));
         AddDiagnosticScoped<ICertificateService, CertificateService>(services);
+        services.AddSingleton<IZarinpalGatewayClient>(sp =>
+        {
+            var handler = new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2) };
+            var httpClient = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) };
+            return new ZarinpalGatewayClient(
+                httpClient,
+                sp.GetRequiredService<IOptions<ZarinpalSettings>>(),
+                sp.GetService<ILogger<ZarinpalGatewayClient>>());
+        });
+        AddDiagnosticScoped<ITermPaymentService, TermPaymentService>(services);
 
         return services;
     }

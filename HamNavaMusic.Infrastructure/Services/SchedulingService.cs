@@ -760,22 +760,24 @@ public partial class SchedulingService(
             .FirstOrDefaultAsync(ct);
 
         var today = _jalali.TodayIran();
+        var twoWeeksEnd = today.AddDays(14);
         var upcoming = await _db.ClassSessions
             .AsNoTracking()
             .Include(s => s.Teacher)
             .Include(s => s.Student)
             .Include(s => s.Room)
             .Include(s => s.Instrument)
-            .Where(s => s.StudentId == studentId && s.SessionDate >= today &&
+            .Where(s => s.StudentId == studentId &&
+                        s.SessionDate >= today &&
+                        s.SessionDate <= twoWeeksEnd &&
                         s.BookingStatus == SessionBookingStatus.Booked)
             .OrderBy(s => s.SessionDate)
             .ThenBy(s => s.StartTime)
-            .Take(12)
             .ToListAsync(ct);
 
         var upcomingDtos = upcoming.Select(s => MapToDto(s, studentId, UserRole.Student)).ToList();
 
-        // Also include upcoming occurrences from active StudentWeeklySchedules for the next 30 days
+        // Also include upcoming occurrences from active StudentWeeklySchedules for the next 2 weeks
         var activeSchedules = await _db.StudentWeeklySchedules
             .AsNoTracking()
             .Include(ws => ws.Teacher)
@@ -792,7 +794,7 @@ public partial class SchedulingService(
                 .Select(s => (s.WeeklyScheduleId!.Value, s.SessionDate))
                 .ToHashSet();
 
-            var endHorizon = today.AddDays(30);
+            var endHorizon = twoWeeksEnd;
             for (var d = today; d <= endHorizon; d = d.AddDays(1))
             {
                 foreach (var ws in activeSchedules)
@@ -816,7 +818,6 @@ public partial class SchedulingService(
             upcomingDtos = upcomingDtos
                 .OrderBy(s => s.SessionDate)
                 .ThenBy(s => s.StartTime)
-                .Take(12)
                 .ToList();
         }
 

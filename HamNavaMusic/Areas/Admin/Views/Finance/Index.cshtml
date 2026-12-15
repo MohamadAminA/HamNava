@@ -54,6 +54,140 @@
 
 <section class="hn-card">
     <div class="hn-card-head">
+        <h2 class="hn-card-title">
+            بررسی فیش‌های کارت‌به‌کارت هنرجویان
+            @{
+                var pendingCardCount = Model.CardReceipts.Count(r => r.Status == HamNavaMusic.Domain.Entities.TermPaymentOrderStatus.PendingCardReview);
+            }
+            @if (pendingCardCount > 0)
+            {
+                <span class="hn-badge hn-badge--pending" style="margin-inline-start:8px;">@PersianTextHelper.ToPersianDigits(pendingCardCount) در انتظار بررسی</span>
+            }
+        </h2>
+    </div>
+    @if (!Model.CardReceipts.Any())
+    {
+        <div class="hn-empty">هنوز فیش کارت‌به‌کارتی بارگذاری نشده است.</div>
+    }
+    else
+    {
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr>
+                        <th>شماره سفارش</th>
+                        <th>هنرجو</th>
+                        <th>استاد / ساز</th>
+                        <th>پلن و مبلغ واریزی</th>
+                        <th>فیش واریزی</th>
+                        <th>تعداد جلسات</th>
+                        <th>وضعیت / عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.CardReceipts)
+                    {
+                        var sessCount = r.ApprovedSessions ?? r.CalculatedSessions;
+                        <tr>
+                            <td class="hn-ltr">
+                                <strong>@r.OrderNumber</strong>
+                                <div style="font-size:0.74rem; color:var(--hn-text-muted);">@r.ReceiptUploadedAtJalali</div>
+                            </td>
+                            <td>
+                                <strong>@r.StudentName</strong>
+                                <div class="hn-ltr" style="font-size:0.75rem; color:var(--hn-text-muted);">@r.StudentPhone</div>
+                            </td>
+                            <td>
+                                <div>@r.TeacherName</div>
+                                <div style="font-size:0.75rem; color:var(--hn-text-muted);">@r.InstrumentName</div>
+                            </td>
+                            <td>
+                                <div>@r.PlanName (@PersianTextHelper.ToPersianDigits(r.PeriodMonths) ماهه)</div>
+                                <div class="hn-ltr" style="color:#1F5758; font-weight:700;">@PersianTextHelper.ToPersianDigits(r.PayableAmount.ToString("N0")) تومان</div>
+                                @if (r.WalletUsedAmount > 0)
+                                {
+                                    <div style="font-size:0.74rem; color:var(--hn-text-muted);">+ @PersianTextHelper.ToPersianDigits(r.WalletUsedAmount.ToString("N0")) از کیف پول</div>
+                                }
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(r.ReceiptImagePath))
+                                {
+                                    <a href="@r.ReceiptImagePath" target="_blank" class="hn-btn hn-btn-outline hn-btn-sm">مشاهده فیش</a>
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </td>
+                            <td>
+                                @if (r.Status == HamNavaMusic.Domain.Entities.TermPaymentOrderStatus.PendingCardReview)
+                                {
+                                    <input type="number"
+                                           class="hn-input hn-ltr js-adm-receipt-sessions"
+                                           data-order-id="@r.OrderId"
+                                           value="@sessCount"
+                                           min="1"
+                                           max="500"
+                                           style="width:88px;" />
+                                }
+                                else
+                                {
+                                    <strong>@PersianTextHelper.ToPersianDigits(sessCount) جلسه</strong>
+                                }
+                            </td>
+                            <td>
+                                @if (r.Status == HamNavaMusic.Domain.Entities.TermPaymentOrderStatus.PendingCardReview)
+                                {
+                                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                        <button type="button" class="hn-btn hn-btn-primary hn-btn-sm js-adm-receipt-approve" data-id="@r.OrderId">تأیید و فعال‌سازی</button>
+                                        <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-adm-receipt-reject" data-id="@r.OrderId" data-student="@r.StudentName">رد</button>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="hn-badge @(r.Status == HamNavaMusic.Domain.Entities.TermPaymentOrderStatus.Approved ? "hn-badge--present" : "hn-badge--unauth-abs")">@r.StatusLabel</span>
+                                    @if (!string.IsNullOrWhiteSpace(r.ReviewerName))
+                                    {
+                                        <div style="font-size:0.74rem; color:var(--hn-text-muted); margin-top:2px;">توسط @r.ReviewerName</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(r.ReviewerNotes))
+                                    {
+                                        <div style="font-size:0.74rem; color:#991B1B;">@r.ReviewerNotes</div>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="hn-card">
+    <div class="hn-card-head">
+        <h2 class="hn-card-title">مدیریت کیف پول و ثبت واریزی برای هنرجو</h2>
+    </div>
+    <div class="hn-form-grid">
+        <div class="hn-field">
+            <label class="hn-label" for="adm-fin-student">انتخاب هنرجو</label>
+            <select id="adm-fin-student" class="hn-select">
+                @foreach (var s in Model.Students)
+                {
+                    <option value="@s.Id" data-name="@s.FullName">@s.FullName (@PersianTextHelper.ToPersianDigits(s.PhoneNumber)) — کیف پول: @PersianTextHelper.ToPersianDigits(s.WalletBalance.ToString("N0")) تومان</option>
+                }
+            </select>
+        </div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+        <button type="button" class="hn-btn hn-btn-primary hn-btn-sm" id="adm-quick-wallet">شارژ کیف پول هنرجو</button>
+        <button type="button" class="hn-btn hn-btn-warm hn-btn-sm" id="adm-quick-payment">ثبت واریزی در سوابق مالی</button>
+        <button type="button" class="hn-btn hn-btn-outline hn-btn-sm" id="adm-quick-sessions">افزودن / ویرایش جلسات</button>
+    </div>
+</section>
+
+<section class="hn-card">
+    <div class="hn-card-head">
         <h2 class="hn-card-title">وضعیت حساب و تسویه اساتید</h2>
     </div>
     @if (!Model.TeacherBalances.Any())
@@ -464,6 +598,160 @@
                     });
                     D.showToast(res.message, res.success ? 'success' : 'error');
                     if (res.success) setTimeout(() => location.reload(), 600);
+                });
+            });
+
+            document.querySelectorAll('.js-adm-receipt-approve').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const orderId = Number(btn.dataset.id);
+                    const sessInput = document.querySelector(`.js-adm-receipt-sessions[data-order-id="${orderId}"]`);
+                    const editedSessionCount = sessInput ? Number(sessInput.value) : null;
+                    btn.disabled = true;
+                    const res = await D.postJson('/Admin/Finance/ReviewCardReceipt', {
+                        orderId,
+                        approve: true,
+                        editedSessionCount,
+                        notes: null
+                    });
+                    D.showToast(res.message, res.success ? 'success' : 'error');
+                    if (res.success) setTimeout(() => location.reload(), 650);
+                    else btn.disabled = false;
+                });
+            });
+
+            document.querySelectorAll('.js-adm-receipt-reject').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const orderId = Number(btn.dataset.id);
+                    const studentName = btn.dataset.student || '';
+                    D.openModal(`رد فیش واریزی ${studentName}`, `
+                        <form id="adm-reject-receipt-form">
+                            <div class="hn-field" style="margin-bottom:14px;">
+                                <label class="hn-label">علت رد فیش</label>
+                                <textarea id="adm-reject-reason" class="hn-textarea" rows="3" required placeholder="مثال: مبلغ واریزی مغایرت دارد یا تصویر ناخواناست"></textarea>
+                            </div>
+                            <button type="submit" class="hn-btn hn-btn-danger">ثبت رد فیش</button>
+                        </form>
+                    `);
+                    document.getElementById('adm-reject-receipt-form')?.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const res = await D.postJson('/Admin/Finance/ReviewCardReceipt', {
+                            orderId,
+                            approve: false,
+                            editedSessionCount: null,
+                            notes: document.getElementById('adm-reject-reason').value
+                        });
+                        D.showToast(res.message, res.success ? 'success' : 'error');
+                        if (res.success) { D.closeModal(); setTimeout(() => location.reload(), 650); }
+                    });
+                });
+            });
+
+            function getSelectedStudent() {
+                const sel = document.getElementById('adm-fin-student');
+                const opt = sel?.selectedOptions?.[0];
+                return {
+                    id: Number(sel?.value || 0),
+                    name: opt?.dataset?.name || ''
+                };
+            }
+
+            document.getElementById('adm-quick-wallet')?.addEventListener('click', () => {
+                const st = getSelectedStudent();
+                if (!st.id) return;
+                D.openModal(`شارژ کیف پول ${st.name}`, `
+                    <form id="adm-wallet-form">
+                        <div class="hn-field" style="margin-bottom:12px;">
+                            <label class="hn-label">مبلغ (تومان)</label>
+                            <input id="adm-wallet-amt" type="number" min="1000" step="1000" class="hn-input hn-ltr" required />
+                        </div>
+                        <div class="hn-field" style="margin-bottom:14px;">
+                            <label class="hn-label">توضیحات (اختیاری)</label>
+                            <input id="adm-wallet-desc" type="text" class="hn-input" maxlength="300" />
+                        </div>
+                        <button type="submit" class="hn-btn hn-btn-primary">افزودن به کیف پول</button>
+                    </form>
+                `);
+                document.getElementById('adm-wallet-form')?.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const res = await D.postJson('/Admin/Finance/AddStudentWalletCredit', {
+                        studentId: st.id,
+                        amount: Number(document.getElementById('adm-wallet-amt').value),
+                        description: document.getElementById('adm-wallet-desc').value || null
+                    });
+                    D.showToast(res.message, res.success ? 'success' : 'error');
+                    if (res.success) { D.closeModal(); setTimeout(() => location.reload(), 650); }
+                });
+            });
+
+            document.getElementById('adm-quick-payment')?.addEventListener('click', () => {
+                const st = getSelectedStudent();
+                if (!st.id) return;
+                D.openModal(`ثبت واریزی در سوابق مالی ${st.name}`, `
+                    <form id="adm-manual-pay-form">
+                        <div class="hn-field" style="margin-bottom:12px;">
+                            <label class="hn-label">مبلغ واریزی (تومان)</label>
+                            <input id="adm-mp-amt" type="number" min="1000" step="1000" class="hn-input hn-ltr" required />
+                        </div>
+                        <div class="hn-field" style="margin-bottom:12px;">
+                            <label class="hn-label">روش پرداخت</label>
+                            <select id="adm-mp-method" class="hn-select">
+                                <option value="کارت به کارت">کارت به کارت</option>
+                                <option value="نقدی">نقدی</option>
+                                <option value="درگاه بانکی">درگاه بانکی</option>
+                            </select>
+                        </div>
+                        <div class="hn-field" style="margin-bottom:12px;">
+                            <label class="hn-label">شماره پیگیری (اختیاری)</label>
+                            <input id="adm-mp-ref" type="text" class="hn-input hn-ltr" maxlength="100" />
+                        </div>
+                        <div class="hn-field" style="margin-bottom:14px;">
+                            <label class="hn-label">توضیحات (اختیاری)</label>
+                            <input id="adm-mp-notes" type="text" class="hn-input" maxlength="400" />
+                        </div>
+                        <button type="submit" class="hn-btn hn-btn-primary">ثبت در پرداخت‌ها و سوابق مالی</button>
+                    </form>
+                `);
+                document.getElementById('adm-manual-pay-form')?.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const res = await D.postJson('/Admin/Finance/AddManualStudentPayment', {
+                        studentId: st.id,
+                        enrollmentId: null,
+                        amount: Number(document.getElementById('adm-mp-amt').value),
+                        paymentMethod: document.getElementById('adm-mp-method').value,
+                        referenceCode: document.getElementById('adm-mp-ref').value || null,
+                        notes: document.getElementById('adm-mp-notes').value || null
+                    });
+                    D.showToast(res.message, res.success ? 'success' : 'error');
+                    if (res.success) { D.closeModal(); setTimeout(() => location.reload(), 650); }
+                });
+            });
+
+            document.getElementById('adm-quick-sessions')?.addEventListener('click', () => {
+                const st = getSelectedStudent();
+                if (!st.id) return;
+                D.openModal(`افزودن / ویرایش جلسات ${st.name}`, `
+                    <form id="adm-sess-form">
+                        <div class="hn-field" style="margin-bottom:12px;">
+                            <label class="hn-label">تعداد جلسه (مثبت برای افزودن، منفی برای کسر)</label>
+                            <input id="adm-sess-delta" type="number" class="hn-input hn-ltr" value="1" required />
+                        </div>
+                        <div class="hn-field" style="margin-bottom:14px;">
+                            <label class="hn-label">توضیحات (اختیاری)</label>
+                            <input id="adm-sess-reason" type="text" class="hn-input" maxlength="250" />
+                        </div>
+                        <button type="submit" class="hn-btn hn-btn-primary">ذخیره تغییرات جلسات</button>
+                    </form>
+                `);
+                document.getElementById('adm-sess-form')?.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const res = await D.postJson('/Admin/Finance/AdjustStudentSessions', {
+                        studentId: st.id,
+                        enrollmentId: null,
+                        sessionDelta: Number(document.getElementById('adm-sess-delta').value),
+                        reason: document.getElementById('adm-sess-reason').value || null
+                    });
+                    D.showToast(res.message, res.success ? 'success' : 'error');
+                    if (res.success) { D.closeModal(); setTimeout(() => location.reload(), 650); }
                 });
             });
         })();

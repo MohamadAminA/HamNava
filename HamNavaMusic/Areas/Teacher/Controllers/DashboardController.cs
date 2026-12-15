@@ -20,7 +20,9 @@ public class DashboardController(
     IDiscountService discounts,
     ISmsService sms,
     IJalaliDateService jalali,
-    IStudentRequestService requests) : BaseDashboardController
+    IStudentRequestService requests,
+    ITermPaymentService termPayments,
+    ISchedulingService scheduling) : BaseDashboardController
 {
     private readonly IAcademyManagementService _management = management;
     private readonly IAttendanceService _attendance = attendance;
@@ -31,6 +33,8 @@ public class DashboardController(
     private readonly ISmsService _sms = sms;
     private readonly IJalaliDateService _jalali = jalali;
     private readonly IStudentRequestService _requests = requests;
+    private readonly ITermPaymentService _termPayments = termPayments;
+    private readonly ISchedulingService _scheduling = scheduling;
 
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -42,9 +46,55 @@ public class DashboardController(
     public async Task<IActionResult> Students(CancellationToken ct)
     {
         var enrollments = await _management.GetEnrollmentsAsync(CurrentUserId, ct);
+        var studentIds = enrollments.Select(e => e.StudentId).Distinct().ToList();
+        var allStudents = await _management.GetUsersByRoleAsync(UserRole.Student, ct);
         ViewData["Rooms"] = await _management.GetRoomsAsync(ct);
         ViewData["TodayJalali"] = _jalali.FormatJalaliDate(_jalali.TodayIran(), persianDigits: false);
+        ViewData["CardReceipts"] = await _termPayments.GetCardReceiptsForReviewerAsync(CurrentUserId, UserRole.Teacher, ct);
+        ViewData["StudentWallets"] = allStudents
+            .Where(u => studentIds.Contains(u.Id))
+            .ToDictionary(u => u.Id, u => u.WalletBalance);
         return View(enrollments);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReviewCardReceipt([FromBody] ReviewCardReceiptRequestDto req, CancellationToken ct)
+    {
+        var res = await _termPayments.ReviewCardReceiptAsync(CurrentUserId, UserRole.Teacher, req, ct);
+        return res.Success
+            ? Ok(new { success = true, message = res.Message, id = res.CreatedId })
+            : BadRequest(new { success = false, message = res.Message });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AdjustStudentSessions([FromBody] AdjustStudentSessionsRequestDto req, CancellationToken ct)
+    {
+        var res = await _termPayments.AdjustStudentSessionsAsync(CurrentUserId, UserRole.Teacher, req, ct);
+        return res.Success
+            ? Ok(new { success = true, message = res.Message })
+            : BadRequest(new { success = false, message = res.Message });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddStudentWalletCredit([FromBody] AddStudentWalletCreditRequestDto req, CancellationToken ct)
+    {
+        var res = await _termPayments.AddStudentWalletCreditAsync(CurrentUserId, UserRole.Teacher, req, ct);
+        return res.Success
+            ? Ok(new { success = true, message = res.Message })
+            : BadRequest(new { success = false, message = res.Message });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddManualStudentPayment([FromBody] AddManualStudentPaymentRequestDto req, CancellationToken ct)
+    {
+        var res = await _termPayments.AddManualStudentPaymentAsync(CurrentUserId, UserRole.Teacher, req, ct);
+        return res.Success
+            ? Ok(new { success = true, message = res.Message, id = res.CreatedId })
+            : BadRequest(new { success = false, message = res.Message });
     }
 
     [HttpPost]
@@ -105,12 +155,29 @@ public class DashboardController(
     [HttpGet]
     public async Task<IActionResult> Practice(int? studentId = null, PracticeAssignmentStatus? status = null, CancellationToken ct = default)
     {
+        var today = _jalali.TodayIran();
+        var upcoming = await _scheduling.GetCalendarSessionsAsync(
+            CurrentUserId, UserRole.Teacher, today, today.AddDays(45), null, null, null, null, null, ct);
+
+        var nextSessionMap = upcoming
+            .Where(s => s.StudentId.HasValue && s.AttendanceStatus == AttendanceStatus.Pending)
+            .GroupBy(s => s.StudentId!.Value)
+            .ToDictionary(
+                g => g.Key,
+                g =>
+                {
+                    var next = g.Where(x => x.SessionDate > today).OrderBy(x => x.SessionDate).FirstOrDefault()
+                               ?? g.OrderBy(x => x.SessionDate).First();
+                    return _jalali.FormatJalaliDate(next.SessionDate, persianDigits: false);
+                });
+
         ViewBag.Assignments = await _practice.GetAssignmentsAsync(CurrentUserId, UserRole.Teacher, studentId, status, ct);
         ViewBag.Enrollments = await _management.GetEnrollmentsAsync(CurrentUserId, ct);
         ViewBag.Instruments = await _management.GetInstrumentsAsync(ct);
         ViewBag.StudentFilter = studentId;
         ViewBag.StatusFilter = status;
-        ViewBag.TodayJalali = _jalali.FormatJalaliDate(_jalali.TodayIran(), persianDigits: false);
+        ViewBag.TodayJalali = _jalali.FormatJalaliDate(today, persianDigits: false);
+        ViewBag.StudentNextSessionDates = nextSessionMap;
         return View();
     }
 
@@ -209,10 +276,40 @@ public class DashboardController(
     public async Task<IActionResult> Sms(CancellationToken ct)
     {
         ViewBag.Students = await _sms.GetTeacherAuthorizedStudentsAsync(CurrentUserId, ct);
-        ViewBag.Templates = await _sms.GetTemplatesForTeacherAsync(CurrentUserId, ct);
         ViewBag.History = await _sms.GetTeacherSmsHistoryAsync(CurrentUserId, ct);
         ViewBag.Settings = await _management.GetSettingsAsync(ct);
+        ViewBag.TodayJalali = _jalali.FormatJalaliDate(_jalali.TodayIran(), persianDigits: false);
         return View();
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> StudentsWithClassOnDate(string jalaliDate, CancellationToken ct)
+    {
+        if (!_jalali.TryParseJalali(jalaliDate, out var targetDate))
+            return BadRequest(new { success = false, message = "فرمت تاریخ شمسی معتبر نیست." });
+
+        var sessions = await _scheduling.GetCalendarSessionsAsync(
+            CurrentUserId,
+            UserRole.Teacher,
+            targetDate,
+            targetDate,
+            ct: ct);
+
+        var studentIds = sessions
+            .Where(s => s.StudentId.HasValue
+                        && s.BookingStatus != SessionBookingStatus.Cancelled
+                        && s.AttendanceStatus != AttendanceStatus.ClassCancelled
+                        && s.AttendanceStatus != AttendanceStatus.ClassHoliday)
+            .Select(s => s.StudentId!.Value)
+            .Distinct()
+            .ToList();
+
+        return Ok(new
+        {
+            success = true,
+            jalaliDate = _jalali.FormatJalaliDate(targetDate, persianDigits: true),
+            studentIds
+        });
     }
 
     [HttpPost]

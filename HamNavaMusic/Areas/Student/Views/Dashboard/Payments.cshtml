@@ -9,6 +9,8 @@
     var overview = ViewBag.Overview as StudentOverviewDto;
     var enrollments = ViewBag.MyEnrollments as List<AdminEnrollmentListItemDto> ?? [];
     var payments = overview?.PaymentHistory ?? [];
+    var walletTransactions = overview?.WalletTransactions ?? [];
+    var termOrders = overview?.MyTermOrders ?? [];
 }
 
 <div class="hn-page-head">
@@ -29,6 +31,9 @@
     </div>
     <div class="hn-kpi-card">
         <span class="hn-kpi-label">مجموع تخفیف‌های دریافت‌شده</span><span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits((overview?.TotalDiscountSaved ?? 0m).ToString("N0"))</span><span class="hn-kpi-hint">تومان</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">موجودی کیف پول</span><span class="hn-kpi-value" style="color:#1F5758;">@PersianTextHelper.ToPersianDigits((overview?.WalletBalance ?? 0m).ToString("N0"))</span><span class="hn-kpi-hint">تومان</span>
     </div>
 </div>
 
@@ -124,6 +129,84 @@
         </div>
     }
 </section>
+
+@if (walletTransactions.Any())
+{
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">تراکنش‌های کیف پول من</h2>
+        </div>
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                <tr>
+                    <th>نوع تراکنش</th><th>مبلغ</th><th>موجودی پس از تراکنش</th><th>توضیحات</th><th>ثبت‌کننده</th><th>تاریخ</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var wt in walletTransactions)
+                {
+                    <tr>
+                        <td>@wt.TypeLabel</td>
+                        <td class="hn-ltr" style="font-weight:700; color:@(wt.Amount >= 0 ? "#1F5758" : "var(--hn-caramel)");">
+                            @PersianTextHelper.ToPersianDigits((wt.Amount >= 0 ? "+" : "") + wt.Amount.ToString("N0")) تومان
+                        </td>
+                        <td class="hn-ltr">@PersianTextHelper.ToPersianDigits(wt.BalanceAfter.ToString("N0")) تومان</td>
+                        <td>@(wt.Description ?? "—")</td>
+                        <td>@wt.CreatedByName</td>
+                        <td>@wt.CreatedAtJalali</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@if (termOrders.Any())
+{
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">سفارش‌های ثبت نام ترم و فیش‌های کارت‌به‌کارت</h2>
+        </div>
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                <tr>
+                    <th>شماره سفارش</th><th>پلن</th><th>مبلغ قابل پرداخت</th><th>وضعیت</th><th>توضیحات / عملیات</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var ord in termOrders)
+                {
+                    <tr>
+                        <td class="hn-ltr"><strong>@ord.OrderNumber</strong></td>
+                        <td>@ord.PlanName (@PersianTextHelper.ToPersianDigits(ord.ApprovedSessions ?? ord.CalculatedSessions) جلسه)</td>
+                        <td class="hn-ltr">@PersianTextHelper.ToPersianDigits(ord.PayableAmount.ToString("N0")) تومان</td>
+                        <td>
+                            <span class="hn-badge @(ord.Status == TermPaymentOrderStatus.Approved ? "hn-badge--present" : ord.Status == TermPaymentOrderStatus.Rejected ? "hn-badge--unauth-abs" : "hn-badge--pending")">
+                                @ord.StatusLabel
+                            </span>
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(ord.ReviewerNotes))
+                            {
+                                <div style="font-size:0.78rem; color:var(--hn-text-muted); margin-bottom:4px;">@ord.ReviewerNotes</div>
+                            }
+                            @if (ord.Status == TermPaymentOrderStatus.Rejected || ord.Status == TermPaymentOrderStatus.PendingCardReview)
+                            {
+                                <a asp-area="Student" asp-controller="Dashboard" asp-action="Checkout" asp-route-orderId="@ord.OrderId" class="hn-btn hn-btn-outline hn-btn-sm">
+                                    @(ord.Status == TermPaymentOrderStatus.Rejected ? "بارگذاری مجدد فیش" : "مشاهده")
+                                </a>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
 
 @section Scripts {
     <script>

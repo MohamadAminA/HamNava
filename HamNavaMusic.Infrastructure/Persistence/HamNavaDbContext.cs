@@ -49,6 +49,8 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
     public DbSet<SmsTemplate> SmsTemplates => Set<SmsTemplate>();
     public DbSet<SmsMessageLog> SmsMessageLogs => Set<SmsMessageLog>();
     public DbSet<ReferralLinkVisit> ReferralLinkVisits => Set<ReferralLinkVisit>();
+    public DbSet<TermPaymentOrder> TermPaymentOrders => Set<TermPaymentOrder>();
+    public DbSet<StudentWalletTransaction> StudentWalletTransactions => Set<StudentWalletTransaction>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -62,6 +64,7 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
                   .HasFilter("\"Email\" IS NOT NULL");
             entity.HasIndex(u => u.ReferralCode).IsUnique();
             entity.Property(u => u.CustomReferrerFixedAmount).HasColumnType("numeric(18,2)");
+            entity.Property(u => u.WalletBalance).HasColumnType("numeric(18,2)");
             entity.HasOne(u => u.ReferredByUser)
                   .WithMany()
                   .HasForeignKey(u => u.ReferredByUserId)
@@ -685,6 +688,60 @@ public class HamNavaDbContext(DbContextOptions<HamNavaDbContext> options) : DbCo
                   .WithMany()
                   .HasForeignKey(v => v.ReferrerUserId)
                   .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<TermPaymentOrder>(entity =>
+        {
+            entity.HasIndex(o => o.OrderNumber).IsUnique();
+            entity.HasIndex(o => new { o.StudentId, o.Status, o.CreatedAt });
+            entity.HasIndex(o => new { o.TeacherId, o.Status, o.CreatedAt });
+            entity.HasIndex(o => o.ZarinpalAuthority);
+
+            entity.HasOne(o => o.Student)
+                  .WithMany()
+                  .HasForeignKey(o => o.StudentId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(o => o.Teacher)
+                  .WithMany()
+                  .HasForeignKey(o => o.TeacherId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(o => o.Instrument)
+                  .WithMany()
+                  .HasForeignKey(o => o.InstrumentId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(o => o.EnrollmentPlan)
+                  .WithMany()
+                  .HasForeignKey(o => o.EnrollmentPlanId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(o => o.AppliedDiscountCodeEntity)
+                  .WithMany()
+                  .HasForeignKey(o => o.AppliedDiscountCodeId)
+                  .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(o => o.ReviewerUser)
+                  .WithMany()
+                  .HasForeignKey(o => o.ReviewerUserId)
+                  .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(o => o.CreatedEnrollment)
+                  .WithMany()
+                  .HasForeignKey(o => o.CreatedEnrollmentId)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<StudentWalletTransaction>(entity =>
+        {
+            entity.HasIndex(t => new { t.StudentId, t.CreatedAt });
+            entity.HasOne(t => t.Student)
+                  .WithMany()
+                  .HasForeignKey(t => t.StudentId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(t => t.TermPaymentOrder)
+                  .WithMany()
+                  .HasForeignKey(t => t.TermPaymentOrderId)
+                  .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(t => t.CreatedByUser)
+                  .WithMany()
+                  .HasForeignKey(t => t.CreatedByUserId)
+                  .OnDelete(DeleteBehavior.SetNull);
         });
 
         SeedData(modelBuilder);

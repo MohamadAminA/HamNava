@@ -31,7 +31,7 @@
         {
             <a asp-area="Student" asp-controller="Dashboard" asp-action="SelectTime" class="hn-btn hn-btn-primary">تغییر زمان کلاس</a>
         }
-        <a asp-area="Student" asp-controller="Dashboard" asp-action="Enroll" class="hn-btn hn-btn-warm">ثبت‌نام / انتخاب پلن</a>
+        <a asp-area="Student" asp-controller="Dashboard" asp-action="Enroll" class="hn-btn hn-btn-warm">ثبت نام ترم</a>
         <a asp-area="" asp-controller="Requests" asp-action="Index" class="hn-btn hn-btn-outline">درخواست غیبت / جابه‌جایی</a>
     </div>
 </div>
@@ -61,6 +61,11 @@
         <span class="hn-kpi-label">جلسات حضور ثبت‌شده</span>
         <span class="hn-kpi-value">@PersianTextHelper.ToPersianDigits(Model.PresentCount)</span>
         <span class="hn-kpi-hint">درخواست‌های باز: @PersianTextHelper.ToPersianDigits(Model.PendingRequestsCount)</span>
+    </div>
+    <div class="hn-kpi-card">
+        <span class="hn-kpi-label">موجودی کیف پول</span>
+        <span class="hn-kpi-value" style="color:#1F5758;">@PersianTextHelper.ToPersianDigits(Model.WalletBalance.ToString("N0")) <span class="hn-kpi-hint">تومان</span></span>
+        <span class="hn-kpi-hint">قابل استفاده در ثبت نام ترم</span>
     </div>
     @* <div class="hn-kpi-card">
         <span class="hn-kpi-label">پلن و تعرفه هر جلسه</span>
@@ -141,6 +146,77 @@
         }
     </section>
 } *@
+
+@{
+    var activeTermAlerts = Model.MyTermOrders?
+        .Where(o => o.Status == TermPaymentOrderStatus.PendingCardReview || o.Status == TermPaymentOrderStatus.Rejected)
+        .ToList() ?? [];
+}
+@if (activeTermAlerts.Any())
+{
+    @foreach (var ord in activeTermAlerts)
+    {
+        var isRejected = ord.Status == TermPaymentOrderStatus.Rejected;
+        <div class="hn-alert @(isRejected ? "hn-alert-danger" : "hn-alert-warning")" style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div>
+                <strong>@(isRejected ? $"فیش کارت‌به‌کارت سفارش {ord.OrderNumber} رد شد:" : $"فیش کارت‌به‌کارت سفارش {ord.OrderNumber} در انتظار بررسی است")</strong>
+                <span style="font-size:0.86rem;">
+                    @ord.PlanName — @PersianTextHelper.ToPersianDigits(ord.PayableAmount.ToString("N0")) تومان
+                    @if (isRejected && !string.IsNullOrWhiteSpace(ord.ReviewerNotes))
+                    {
+                        <span> (علت: @ord.ReviewerNotes)</span>
+                    }
+                </span>
+            </div>
+            <a asp-area="Student" asp-controller="Dashboard" asp-action="Checkout" asp-route-orderId="@ord.OrderId" class="hn-btn hn-btn-outline hn-btn-sm">
+                @(isRejected ? "بارگذاری مجدد فیش" : "مشاهده جزئیات")
+            </a>
+        </div>
+    }
+}
+
+@if (Model.UpcomingPracticeAssignments is { Count: > 0 })
+{
+    <section class="hn-card" style="margin-bottom:18px;">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">تمرین جلسه پیشِ‌رو</h2>
+            <a asp-area="Student" asp-controller="Dashboard" asp-action="Practice" class="hn-btn hn-btn-outline hn-btn-sm">مشاهده همه تمرین‌ها</a>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+            @foreach (var a in Model.UpcomingPracticeAssignments)
+            {
+                <div style="border:1px solid var(--hn-border); border-radius:12px; padding:14px; background:var(--hn-surface-solid);">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+                        <div>
+                            <strong style="font-size:0.98rem;">@a.Title</strong>
+                            <div style="font-size:0.78rem; color:var(--hn-text-muted); margin-top:2px;">
+                                استاد: @a.TeacherName
+                                @(a.DueDateJalali is null ? "" : $" • مهلت: {a.DueDateJalali}")
+                            </div>
+                        </div>
+                        <span class="hn-badge @(a.IsOverdue ? "hn-badge--unauth-abs" : "hn-badge--auth-abs")">
+                            @a.StatusLabel (@PersianTextHelper.ToPersianDigits(a.StudentProgressPercent)٪)
+                        </span>
+                    </div>
+                    <p style="font-size:0.86rem; margin:10px 0 0 0; line-height:1.75; white-space:pre-line;">@a.Instructions</p>
+                    @if (!string.IsNullOrWhiteSpace(a.PracticeNotes))
+                    {
+                        <div style="font-size:0.81rem; color:var(--hn-text-muted); margin-top:8px;">
+                            <strong>نکته استاد:</strong>
+                            <div style="white-space:pre-line; margin-top:4px;">@a.PracticeNotes</div>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(a.TeacherFeedback))
+                    {
+                        <div style="padding:8px 10px; border-radius:8px; background:#EEF7F7; font-size:0.82rem; margin-top:8px;">
+                            <strong>بازخورد استاد:</strong> @a.TeacherFeedback
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+}
 
 <div class="hn-grid-2">
     <section class="hn-card">
@@ -271,6 +347,25 @@
                     });
                 });
             });
+            const remainingSessions = @(Model.CurrentEnrollment is not null ? Model.CurrentEnrollment.RemainingSessions : -1);
+            if (remainingSessions === 0 || remainingSessions === 1) {
+                const msg = remainingSessions === 0
+                    ? 'تعداد جلسات دوره شما به پایان رسیده است (۰ جلسه باقی‌مانده). برای ادامه کلاس‌ها لطفاً نسبت به ثبت نام ترم جدید اقدام نمایید.'
+                    : 'تنها ۱ جلسه از دوره فعلی شما باقی مانده است. برای جلوگیری از وقفه در برنامه کلاس‌ها، لطفاً نسبت به ثبت نام ترم جدید اقدام نمایید.';
+                D.openModal('یادآوری تمدید و ثبت نام ترم', `
+                    <div style="font-size:0.95rem; line-height:1.85; margin-bottom:18px;">
+                        <p style="margin:0 0 10px 0;">${msg}</p>
+                        <div style="padding:10px 14px; border-radius:10px; background:var(--hn-surface-muted); border:1px solid var(--hn-border); font-weight:700;">
+                            تعداد جلسات باقی‌مانده: ${D.toPersianDigits(remainingSessions)} جلسه
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+                        <button type="button" class="hn-btn hn-btn-outline" id="stu-low-sess-close">متوجه شدم</button>
+                        <a href="/Student/Dashboard/Enroll" class="hn-btn hn-btn-primary">ثبت نام ترم جدید</a>
+                    </div>
+                `);
+                document.getElementById('stu-low-sess-close')?.addEventListener('click', () => D.closeModal());
+            }
         })();
     </script>
 }

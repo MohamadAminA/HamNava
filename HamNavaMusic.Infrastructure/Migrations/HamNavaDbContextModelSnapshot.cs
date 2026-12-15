@@ -800,7 +800,7 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.Property<int>("DurationMinutesSnapshot")
                         .HasColumnType("integer");
 
-                    b.Property<int>("EnrollmentId")
+                    b.Property<int?>("EnrollmentId")
                         .HasColumnType("integer");
 
                     b.Property<string>("InvoiceNumber")
@@ -2647,6 +2647,50 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.ToTable("StudentRequests");
                 });
 
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.StudentWalletTransaction", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("BalanceAfter")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TermPaymentOrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TransactionType")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("TermPaymentOrderId");
+
+                    b.HasIndex("StudentId", "CreatedAt");
+
+                    b.ToTable("StudentWalletTransactions");
+                });
+
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.StudentWeeklySchedule", b =>
                 {
                     b.Property<int>("Id")
@@ -2917,6 +2961,154 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.ToTable("TeacherPlanPricings");
                 });
 
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.TermPaymentOrder", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AppliedDiscountCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int?>("AppliedDiscountCodeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ApprovedSessions")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CalculatedSessions")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedEnrollmentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("EnrollmentPlanId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("InstrumentId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("OrderNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<decimal>("PayableAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int?>("PaymentMethod")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PaymentType")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("PeriodEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("PeriodMonths")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("PeriodStartDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("PlanDiscountAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("PlanNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<decimal>("PricePerSession")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("PromoDiscountAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("ReceiptImagePath")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<DateTimeOffset?>("ReceiptUploadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewerNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int?>("ReviewerUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ScheduledDaysJson")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal>("StandardTotalAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TeacherId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("WalletUsedAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("ZarinpalAuthority")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("ZarinpalRefId")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppliedDiscountCodeId");
+
+                    b.HasIndex("CreatedEnrollmentId");
+
+                    b.HasIndex("EnrollmentPlanId");
+
+                    b.HasIndex("InstrumentId");
+
+                    b.HasIndex("OrderNumber")
+                        .IsUnique();
+
+                    b.HasIndex("ReviewerUserId");
+
+                    b.HasIndex("ZarinpalAuthority");
+
+                    b.HasIndex("StudentId", "Status", "CreatedAt");
+
+                    b.HasIndex("TeacherId", "Status", "CreatedAt");
+
+                    b.ToTable("TermPaymentOrders");
+                });
+
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.User", b =>
                 {
                     b.Property<int>("Id")
@@ -2992,6 +3184,9 @@ namespace HamNavaMusic.Infrastructure.Migrations
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("WalletBalance")
+                        .HasColumnType("numeric(18,2)");
 
                     b.HasKey("Id");
 
@@ -3391,8 +3586,7 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.HasOne("HamNavaMusic.Domain.Entities.StudentEnrollment", "Enrollment")
                         .WithMany("Payments")
                         .HasForeignKey("EnrollmentId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("HamNavaMusic.Domain.Entities.User", "RecordedByUser")
                         .WithMany()
@@ -3767,6 +3961,31 @@ namespace HamNavaMusic.Infrastructure.Migrations
                     b.Navigation("Teacher");
                 });
 
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.StudentWalletTransaction", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.TermPaymentOrder", "TermPaymentOrder")
+                        .WithMany()
+                        .HasForeignKey("TermPaymentOrderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Student");
+
+                    b.Navigation("TermPaymentOrder");
+                });
+
             modelBuilder.Entity("HamNavaMusic.Domain.Entities.StudentWeeklySchedule", b =>
                 {
                     b.HasOne("HamNavaMusic.Domain.Entities.StudentEnrollment", "Enrollment")
@@ -3904,6 +4123,62 @@ namespace HamNavaMusic.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("EnrollmentPlan");
+
+                    b.Navigation("Teacher");
+                });
+
+            modelBuilder.Entity("HamNavaMusic.Domain.Entities.TermPaymentOrder", b =>
+                {
+                    b.HasOne("HamNavaMusic.Domain.Entities.DiscountCode", "AppliedDiscountCodeEntity")
+                        .WithMany()
+                        .HasForeignKey("AppliedDiscountCodeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.StudentEnrollment", "CreatedEnrollment")
+                        .WithMany()
+                        .HasForeignKey("CreatedEnrollmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.EnrollmentPlan", "EnrollmentPlan")
+                        .WithMany()
+                        .HasForeignKey("EnrollmentPlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.Instrument", "Instrument")
+                        .WithMany()
+                        .HasForeignKey("InstrumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "ReviewerUser")
+                        .WithMany()
+                        .HasForeignKey("ReviewerUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HamNavaMusic.Domain.Entities.User", "Teacher")
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AppliedDiscountCodeEntity");
+
+                    b.Navigation("CreatedEnrollment");
+
+                    b.Navigation("EnrollmentPlan");
+
+                    b.Navigation("Instrument");
+
+                    b.Navigation("ReviewerUser");
+
+                    b.Navigation("Student");
 
                     b.Navigation("Teacher");
                 });

@@ -1,11 +1,16 @@
 @model List<HamNavaMusic.Application.Interfaces.AdminEnrollmentListItemDto>
 @using HamNavaMusic.Application.Common
 @using HamNavaMusic.Application.Interfaces
+@using HamNavaMusic.Domain.Entities
 @{
     Layout = "_DashboardLayout";
     ViewData["Title"] = "هنرجویان من";
     ViewData["SectionTitle"] = "هنرجویان من";
     ViewData["ActiveMenu"] = "students";
+
+    var cardReceipts = ViewData["CardReceipts"] as List<TermOrderReviewItemDto> ?? [];
+    var pendingReceipts = cardReceipts.Where(r => r.Status == TermPaymentOrderStatus.PendingCardReview).ToList();
+    var studentWallets = ViewData["StudentWallets"] as Dictionary<int, decimal> ?? new Dictionary<int, decimal>();
 }
 
 <div class="hn-page-head">
@@ -13,6 +18,99 @@
         <h1 class="hn-page-title">هنرجویان من</h1>
     </div>
 </div>
+
+@if (cardReceipts.Any())
+{
+    <section class="hn-card" style="margin-bottom:18px;">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">
+                فیش‌های کارت‌به‌کارت هنرجویان
+                @if (pendingReceipts.Count > 0)
+                {
+                    <span class="hn-badge hn-badge--pending" style="margin-inline-start:8px;">@PersianTextHelper.ToPersianDigits(pendingReceipts.Count) در انتظار بررسی</span>
+                }
+            </h2>
+        </div>
+        <div class="hn-table-wrap">
+            <table class="hn-table">
+                <thead>
+                    <tr>
+                        <th>شماره سفارش</th>
+                        <th>هنرجو</th>
+                        <th>پلن / مبلغ پرداختی</th>
+                        <th>فیش واریزی</th>
+                        <th>تعداد جلسات</th>
+                        <th>وضعیت / عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in cardReceipts)
+                    {
+                        var sessCount = r.ApprovedSessions ?? r.CalculatedSessions;
+                        <tr>
+                            <td class="hn-ltr"><strong>@r.OrderNumber</strong><div style="font-size:0.74rem; color:var(--hn-text-muted);">@r.ReceiptUploadedAtJalali</div></td>
+                            <td>
+                                <strong>@r.StudentName</strong>
+                                <div class="hn-ltr" style="font-size:0.75rem; color:var(--hn-text-muted);">@r.StudentPhone</div>
+                            </td>
+                            <td>
+                                <div>@r.PlanName (@PersianTextHelper.ToPersianDigits(r.PeriodMonths) ماهه)</div>
+                                <div class="hn-ltr" style="color:#1F5758; font-weight:700;">@PersianTextHelper.ToPersianDigits(r.PayableAmount.ToString("N0")) تومان</div>
+                                @if (r.WalletUsedAmount > 0)
+                                {
+                                    <div style="font-size:0.74rem; color:var(--hn-text-muted);">+ @PersianTextHelper.ToPersianDigits(r.WalletUsedAmount.ToString("N0")) از کیف پول</div>
+                                }
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(r.ReceiptImagePath))
+                                {
+                                    <a href="@r.ReceiptImagePath" target="_blank" class="hn-btn hn-btn-outline hn-btn-sm">مشاهده تصویر فیش</a>
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </td>
+                            <td>
+                                @if (r.Status == TermPaymentOrderStatus.PendingCardReview)
+                                {
+                                    <input type="number"
+                                           class="hn-input hn-ltr js-receipt-sessions"
+                                           data-order-id="@r.OrderId"
+                                           value="@sessCount"
+                                           min="1"
+                                           max="500"
+                                           style="width:88px;" />
+                                }
+                                else
+                                {
+                                    <strong>@PersianTextHelper.ToPersianDigits(sessCount) جلسه</strong>
+                                }
+                            </td>
+                            <td>
+                                @if (r.Status == TermPaymentOrderStatus.PendingCardReview)
+                                {
+                                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                        <button type="button" class="hn-btn hn-btn-primary hn-btn-sm js-receipt-approve" data-id="@r.OrderId">تأیید و فعال‌سازی</button>
+                                        <button type="button" class="hn-btn hn-btn-danger hn-btn-sm js-receipt-reject" data-id="@r.OrderId" data-student="@r.StudentName">رد</button>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="hn-badge @(r.Status == TermPaymentOrderStatus.Approved ? "hn-badge--present" : "hn-badge--unauth-abs")">@r.StatusLabel</span>
+                                    @if (!string.IsNullOrWhiteSpace(r.ReviewerNotes))
+                                    {
+                                        <div style="font-size:0.74rem; color:var(--hn-text-muted); margin-top:3px;">@r.ReviewerNotes</div>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
 
 <section class="hn-card">
     @if (!Model.Any())
@@ -29,8 +127,7 @@
                         <th>شماره تماس</th>
                         <th>ساز</th>
                         <th>جلسات باقی‌مانده</th>
-                        <th>غیبت موجه استفاده‌شده</th>
-                        <th>جابه‌جایی استفاده‌شده</th>
+                        <th>کیف پول</th>
                         <th>وضعیت</th>
                         <th>عملیات</th>
                     </tr>
@@ -38,13 +135,13 @@
                 <tbody>
                     @foreach (var e in Model)
                     {
+                        var walletBal = studentWallets.GetValueOrDefault(e.StudentId, 0m);
                         <tr>
                             <td><strong>@e.StudentName</strong></td>
                             <td class="hn-ltr">@e.StudentPhone</td>
                             <td>@e.InstrumentName</td>
                             <td>@PersianTextHelper.ToPersianDigits($"{e.RemainingSessions} از {e.TotalSessions}")</td>
-                            <td>@PersianTextHelper.ToPersianDigits($"{e.UsedAuthorizedAbsences} از {e.MaxAuthorizedAbsences}")</td>
-                            <td>@PersianTextHelper.ToPersianDigits($"{e.UsedReschedules} از {e.MaxReschedules}")</td>
+                            <td class="hn-ltr" style="color:#1F5758; font-weight:600;">@PersianTextHelper.ToPersianDigits(walletBal.ToString("N0")) تومان</td>
                             <td>
                                 <span class="hn-badge @(e.IsActive ? "hn-badge--present" : "hn-badge--cancelled")">
                                     @(e.IsActive ? "فعال" : "آرشیوشده")
@@ -56,6 +153,26 @@
                                 {
                                     <a asp-area="Teacher" asp-controller="Dashboard" asp-action="MakeUpClasses" asp-route-studentId="@e.StudentId" class="hn-btn hn-btn-primary hn-btn-sm">جلسات جبرانی</a>
                                 }
+                                <button type="button"
+                                        class="hn-btn hn-btn-outline hn-btn-sm js-tch-add-sessions"
+                                        data-student-id="@e.StudentId"
+                                        data-enrollment-id="@e.EnrollmentId"
+                                        data-student-name="@e.StudentName">
+                                    افزودن جلسه
+                                </button>
+                                <button type="button"
+                                        class="hn-btn hn-btn-outline hn-btn-sm js-tch-add-wallet"
+                                        data-student-id="@e.StudentId"
+                                        data-student-name="@e.StudentName">
+                                    شارژ کیف پول
+                                </button>
+                                <button type="button"
+                                        class="hn-btn hn-btn-warm hn-btn-sm js-tch-add-payment"
+                                        data-student-id="@e.StudentId"
+                                        data-enrollment-id="@e.EnrollmentId"
+                                        data-student-name="@e.StudentName">
+                                    ثبت واریزی
+                                </button>
                                 <form asp-action="ToggleEnrollmentActive" method="post" style="display:inline;">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="enrollmentId" value="@e.EnrollmentId" />
@@ -72,3 +189,165 @@
         </div>
     }
 </section>
+
+@section Scripts {
+    <script>
+        (() => {
+            const D = window.HamNavaDashboard;
+            if (!D) return;
+
+            document.querySelectorAll('.js-receipt-approve').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const orderId = Number(btn.dataset.id);
+                    const sessInput = document.querySelector(`.js-receipt-sessions[data-order-id="${orderId}"]`);
+                    const editedSessionCount = sessInput ? Number(sessInput.value) : null;
+                    btn.disabled = true;
+                    const res = await D.postJson('/Teacher/Dashboard/ReviewCardReceipt', {
+                        orderId,
+                        approve: true,
+                        editedSessionCount,
+                        notes: null
+                    });
+                    D.showToast(res.message, res.success ? 'success' : 'error');
+                    if (res.success) setTimeout(() => location.reload(), 650);
+                    else btn.disabled = false;
+                });
+            });
+
+            document.querySelectorAll('.js-receipt-reject').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const orderId = Number(btn.dataset.id);
+                    const studentName = btn.dataset.student || '';
+                    D.openModal(`رد فیش واریزی ${studentName}`, `
+                        <form id="tch-reject-receipt-form">
+                            <div class="hn-field" style="margin-bottom:14px;">
+                                <label class="hn-label">علت رد فیش</label>
+                                <textarea id="tch-reject-reason" class="hn-textarea" rows="3" required placeholder="مثال: مبلغ واریزی مغایرت دارد یا تصویر ناخواناست"></textarea>
+                            </div>
+                            <button type="submit" class="hn-btn hn-btn-danger">ثبت رد فیش</button>
+                        </form>
+                    `);
+                    document.getElementById('tch-reject-receipt-form')?.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const res = await D.postJson('/Teacher/Dashboard/ReviewCardReceipt', {
+                            orderId,
+                            approve: false,
+                            editedSessionCount: null,
+                            notes: document.getElementById('tch-reject-reason').value
+                        });
+                        D.showToast(res.message, res.success ? 'success' : 'error');
+                        if (res.success) { D.closeModal(); setTimeout(() => location.reload(), 650); }
+                    });
+                });
+            });
+
+            document.querySelectorAll('.js-tch-add-sessions').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const studentId = Number(btn.dataset.studentId);
+                    const enrollmentId = Number(btn.dataset.enrollmentId);
+                    const studentName = btn.dataset.studentName || '';
+                    D.openModal(`افزودن جلسه برای ${studentName}`, `
+                        <form id="tch-sess-form">
+                            <div class="hn-field" style="margin-bottom:12px;">
+                                <label class="hn-label">تعداد جلسه (مثبت برای افزودن، منفی برای کسر)</label>
+                                <input id="tch-sess-delta" type="number" class="hn-input hn-ltr" value="1" required />
+                            </div>
+                            <div class="hn-field" style="margin-bottom:14px;">
+                                <label class="hn-label">توضیحات (اختیاری)</label>
+                                <input id="tch-sess-reason" type="text" class="hn-input" maxlength="250" />
+                            </div>
+                            <button type="submit" class="hn-btn hn-btn-primary">ذخیره تغییرات جلسات</button>
+                        </form>
+                    `);
+                    document.getElementById('tch-sess-form')?.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const res = await D.postJson('/Teacher/Dashboard/AdjustStudentSessions', {
+                            studentId,
+                            enrollmentId,
+                            sessionDelta: Number(document.getElementById('tch-sess-delta').value),
+                            reason: document.getElementById('tch-sess-reason').value || null
+                        });
+                        D.showToast(res.message, res.success ? 'success' : 'error');
+                        if (res.success) { D.closeModal(); setTimeout(() => location.reload(), 650); }
+                    });
+                });
+            });
+
+            document.querySelectorAll('.js-tch-add-wallet').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const studentId = Number(btn.dataset.studentId);
+                    const studentName = btn.dataset.studentName || '';
+                    D.openModal(`شارژ کیف پول ${studentName}`, `
+                        <form id="tch-wallet-form">
+                            <div class="hn-field" style="margin-bottom:12px;">
+                                <label class="hn-label">مبلغ (تومان)</label>
+                                <input id="tch-wallet-amt" type="number" min="1000" step="1000" class="hn-input hn-ltr" required />
+                            </div>
+                            <div class="hn-field" style="margin-bottom:14px;">
+                                <label class="hn-label">توضیحات (اختیاری)</label>
+                                <input id="tch-wallet-desc" type="text" class="hn-input" maxlength="300" />
+                            </div>
+                            <button type="submit" class="hn-btn hn-btn-primary">افزودن به کیف پول</button>
+                        </form>
+                    `);
+                    document.getElementById('tch-wallet-form')?.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const res = await D.postJson('/Teacher/Dashboard/AddStudentWalletCredit', {
+                            studentId,
+                            amount: Number(document.getElementById('tch-wallet-amt').value),
+                            description: document.getElementById('tch-wallet-desc').value || null
+                        });
+                        D.showToast(res.message, res.success ? 'success' : 'error');
+                        if (res.success) { D.closeModal(); setTimeout(() => location.reload(), 650); }
+                    });
+                });
+            });
+
+            document.querySelectorAll('.js-tch-add-payment').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const studentId = Number(btn.dataset.studentId);
+                    const enrollmentId = Number(btn.dataset.enrollmentId);
+                    const studentName = btn.dataset.studentName || '';
+                    D.openModal(`ثبت واریزی در سوابق مالی ${studentName}`, `
+                        <form id="tch-pay-form">
+                            <div class="hn-field" style="margin-bottom:12px;">
+                                <label class="hn-label">مبلغ واریزی (تومان)</label>
+                                <input id="tch-pay-amt" type="number" min="1000" step="1000" class="hn-input hn-ltr" required />
+                            </div>
+                            <div class="hn-field" style="margin-bottom:12px;">
+                                <label class="hn-label">روش پرداخت</label>
+                                <select id="tch-pay-method" class="hn-select">
+                                    <option value="کارت به کارت">کارت به کارت</option>
+                                    <option value="نقدی">نقدی</option>
+                                    <option value="درگاه بانکی">درگاه بانکی</option>
+                                </select>
+                            </div>
+                            <div class="hn-field" style="margin-bottom:12px;">
+                                <label class="hn-label">شماره پیگیری (اختیاری)</label>
+                                <input id="tch-pay-ref" type="text" class="hn-input hn-ltr" maxlength="100" />
+                            </div>
+                            <div class="hn-field" style="margin-bottom:14px;">
+                                <label class="hn-label">توضیحات (اختیاری)</label>
+                                <input id="tch-pay-notes" type="text" class="hn-input" maxlength="400" />
+                            </div>
+                            <button type="submit" class="hn-btn hn-btn-primary">ثبت در پرداخت‌ها و سوابق مالی</button>
+                        </form>
+                    `);
+                    document.getElementById('tch-pay-form')?.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const res = await D.postJson('/Teacher/Dashboard/AddManualStudentPayment', {
+                            studentId,
+                            enrollmentId,
+                            amount: Number(document.getElementById('tch-pay-amt').value),
+                            paymentMethod: document.getElementById('tch-pay-method').value,
+                            referenceCode: document.getElementById('tch-pay-ref').value || null,
+                            notes: document.getElementById('tch-pay-notes').value || null
+                        });
+                        D.showToast(res.message, res.success ? 'success' : 'error');
+                        if (res.success) { D.closeModal(); setTimeout(() => location.reload(), 650); }
+                    });
+                });
+            });
+        })();
+    </script>
+}

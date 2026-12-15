@@ -49,8 +49,6 @@
                             <strong style="font-size:1rem;">@a.Title</strong>
                             <div style="font-size:0.78rem; color:var(--hn-text-muted); margin-top:2px;">
                                 استاد: @a.TeacherName
-                                @(a.InstrumentName is null ? "" : $" • ساز: {a.InstrumentName}")
-                                @(a.LessonTopic is null ? "" : $" • مبحث: {a.LessonTopic}")
                                 @(a.DueDateJalali is null ? "" : $" • مهلت: {a.DueDateJalali}")
                             </div>
                         </div>
@@ -58,11 +56,12 @@
                             @a.StatusLabel (@PersianTextHelper.ToPersianDigits(a.StudentProgressPercent)٪)
                         </span>
                     </div>
-                    <p style="font-size:0.87rem; margin:10px 0; line-height:1.75;">@a.Instructions</p>
+                    <p style="font-size:0.87rem; margin:10px 0; line-height:1.75; white-space:pre-line;">@a.Instructions</p>
                     @if (!string.IsNullOrWhiteSpace(a.PracticeNotes))
                     {
                         <div style="font-size:0.81rem; color:var(--hn-text-muted); margin-bottom:8px;">
-                            <strong>نکته استاد:</strong> @a.PracticeNotes
+                            <strong>نکته استاد:</strong>
+                            <div style="white-space:pre-line; margin-top:4px;">@a.PracticeNotes</div>
                         </div>
                     }
                     @if (!string.IsNullOrWhiteSpace(a.TeacherFeedback))
@@ -93,7 +92,7 @@
             <table class="hn-table">
                 <thead>
                 <tr>
-                    <th>عنوان</th><th>استاد / ساز</th><th>یادداشت شما</th><th>بازخورد استاد</th>
+                    <th>عنوان</th><th>استاد</th><th>یادداشت شما</th><th>بازخورد استاد</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -103,7 +102,7 @@
                         <td>
                             <strong>@c.Title</strong>
                         </td>
-                        <td>@c.TeacherName (@(c.InstrumentName ?? "—"))</td>
+                        <td>@c.TeacherName</td>
                         <td>@(c.StudentNotes ?? "—")</td>
                         <td>@(c.TeacherFeedback ?? "تأییدشده")</td>
                     </tr>

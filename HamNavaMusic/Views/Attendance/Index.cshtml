@@ -116,7 +116,7 @@
                         </td>
                         @* <td>@(s.IsRecorded ? "ثبت‌شده" : "در انتظار ثبت")</td> *@
                         <td>@(s.LastModifiedJalali ?? "—")</td>
-                        <td style="display:flex; gap:6px;">
+                        <td style="display:flex; gap:6px; flex-wrap:wrap;">
                             <button type="button"
                                     class="hn-btn hn-btn-primary hn-btn-sm js-att-edit"
                                     data-session-id="@s.SessionId"
@@ -128,6 +128,16 @@
                                 @(s.IsRecorded ? "اصلاح" : "ثبت حضور")
                             </button>
                             <button type="button" class="hn-btn hn-btn-outline hn-btn-sm js-att-history" data-session-id="@s.SessionId">تاریخچه</button>
+                            @if (Model.CurrentRole == UserRole.Teacher && s.StudentId.HasValue)
+                            {
+                                <a asp-area="Teacher"
+                                   asp-controller="Dashboard"
+                                   asp-action="Practice"
+                                   asp-route-studentId="@s.StudentId.Value"
+                                   class="hn-btn hn-btn-warm hn-btn-sm">
+                                    تمرین
+                                </a>
+                            }
                         </td>
                     </tr>
                 }

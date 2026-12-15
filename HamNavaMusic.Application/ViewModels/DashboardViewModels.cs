@@ -83,6 +83,7 @@ public class StudentEnrollmentPageViewModel
     public int? SelectedPaymentType { get; set; }
     public string TodayJalali { get; set; } = string.Empty;
     public AdminEnrollmentListItemDto? CurrentEnrollment { get; set; }
+    public StudentEnrollInitContextDto? TermContext { get; set; }
 }
 
 public class AdminTeachersPageViewModel
@@ -109,6 +110,8 @@ public class AdminFinancePageViewModel
     public decimal TotalCollectedTuition { get; set; }
     public decimal TotalStudentOutstandingBalance { get; set; }
     public decimal TotalDiscountsGranted { get; set; }
+    public List<TermOrderReviewItemDto> CardReceipts { get; set; } = [];
+    public List<User> Students { get; set; } = [];
 }
 
 public record RecordTeacherPayoutRequestDto(

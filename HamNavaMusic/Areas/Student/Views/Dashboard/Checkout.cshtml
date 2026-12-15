@@ -1,0 +1,383 @@
+@model HamNavaMusic.Application.Interfaces.TermOrderCheckoutDto
+@using HamNavaMusic.Application.Common
+@using HamNavaMusic.Domain.Entities
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "انتخاب روش پرداخت";
+    ViewData["SectionTitle"] = "پرداخت شهریه ترم";
+    ViewData["ActiveMenu"] = "enroll";
+
+    var cardNumberRaw = "5022291308794385";
+    var cardNumberFormatted = "5022 2913 0879 4385";
+    var cardHolder = "محمدامین آقاکبیری";
+    var defaultMethod = Model.ZarinpalEnabled ? "zarinpal" : "card";
+}
+
+<div class="hn-page-head">
+    <div>
+        <h1 class="hn-page-title">انتخاب روش پرداخت</h1>
+    </div>
+    <div class="hn-actions-row">
+        <a asp-area="Student" asp-controller="Dashboard" asp-action="Enroll" class="hn-btn hn-btn-outline">بازگشت به ثبت نام ترم</a>
+    </div>
+</div>
+
+@if (Model.Status == TermPaymentOrderStatus.Approved)
+{
+    <div class="hn-alert hn-alert-success" style="margin-bottom:18px;">
+        <strong>پرداخت این سفارش با موفقیت تأیید و ثبت‌نام ترم شما فعال شده است.</strong>
+        @if (!string.IsNullOrWhiteSpace(Model.ZarinpalRefId))
+        {
+            <span>کد پیگیری: <strong class="hn-ltr">@Model.ZarinpalRefId</strong></span>
+        }
+        <div style="margin-top:10px;">
+            <a asp-area="Student" asp-controller="Dashboard" asp-action="Index" class="hn-btn hn-btn-primary hn-btn-sm">رفتن به داشبورد</a>
+        </div>
+    </div>
+}
+else if (Model.Status == TermPaymentOrderStatus.PendingCardReview)
+{
+    <div class="hn-alert hn-alert-warning" style="margin-bottom:18px;">
+        <strong>فیش کارت‌به‌کارت شما دریافت شده و در حال بررسی توسط استاد یا مدیر است.</strong>
+        <div style="margin-top:6px; font-size:0.86rem;">
+            بلافاصله پس از تأیید، جلسات ترم جدید برای شما فعال خواهد شد.
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.ReceiptImagePath))
+        {
+            <div style="margin-top:10px;">
+                <a href="@Model.ReceiptImagePath" target="_blank" class="hn-btn hn-btn-outline hn-btn-sm">مشاهده تصویر فیش بارگذاری‌شده</a>
+            </div>
+        }
+    </div>
+}
+else if (Model.Status == TermPaymentOrderStatus.Rejected && !string.IsNullOrWhiteSpace(Model.ReviewerNotes))
+{
+    <div class="hn-alert hn-alert-danger" style="margin-bottom:18px;">
+        <strong>فیش واریزی قبلی شما تأیید نشد:</strong> @Model.ReviewerNotes
+        <div style="font-size:0.84rem; margin-top:4px;">می‌توانید مجدداً روش پرداخت را انتخاب یا فیش صحیح را بارگذاری کنید.</div>
+    </div>
+}
+
+<div class="hn-grid-2">
+    <section class="hn-card">
+        <div class="hn-card-head">
+            <h2 class="hn-card-title">خلاصه سفارش ترم</h2>
+            <span class="hn-badge hn-badge--open hn-ltr">@Model.OrderNumber</span>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px; font-size:0.9rem;">
+            <div style="display:flex; justify-content:space-between;">
+                <span>پلن انتخابی:</span>
+                <strong>@Model.PlanName (@PersianTextHelper.ToPersianDigits(Model.DurationMinutes) دقیقه)</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+                <span>استاد و ساز:</span>
+                <strong>@Model.TeacherName — @Model.InstrumentName</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+                <span>دوره انتخابی:</span>
+                <strong>@PersianTextHelper.ToPersianDigits(Model.PeriodMonths) ماه (@Model.PeriodStartJalali تا @Model.PeriodEndJalali)</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+                <span>تعداد جلسات دوره:</span>
+                <strong>@PersianTextHelper.ToPersianDigits(Model.SessionCount) جلسه</strong>
+            </div>
+            @if (Model.PromoDiscountAmount > 0)
+            {
+                <div style="display:flex; justify-content:space-between; color:#B45309;">
+                    <span>تخفیف کد (@Model.AppliedDiscountCode):</span>
+                    <strong>-@PersianTextHelper.ToPersianDigits(Model.PromoDiscountAmount.ToString("N0")) تومان</strong>
+                </div>
+            }
+            <div style="display:flex; justify-content:space-between;">
+                <span>مبلغ کل ترم:</span>
+                <strong>@PersianTextHelper.ToPersianDigits(Model.TotalAmount.ToString("N0")) تومان</strong>
+            </div>
+            @if (Model.StudentWalletBalance > 0)
+            {
+                <div style="padding:12px; border-radius:12px; border:1px solid var(--hn-border); background:var(--hn-surface-muted); margin-top:6px;">
+                    <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;">
+                        <span style="display:flex; align-items:center; gap:8px;">
+                            <input type="checkbox" id="chk-use-wallet" checked/>
+                            <span>استفاده از موجودی کیف پول</span>
+                        </span>
+                        <strong style="color:#1F5758;">@PersianTextHelper.ToPersianDigits(Model.StudentWalletBalance.ToString("N0")) تومان</strong>
+                    </label>
+                </div>
+            }
+            <hr style="border:none; border-top:1px solid var(--hn-border); margin:4px 0;"/>
+            <div style="display:flex; justify-content:space-between; font-size:1.05rem; color:var(--hn-teal-deep);">
+                <strong>مبلغ قابل پرداخت:</strong>
+                <strong id="co-payable-display">@PersianTextHelper.ToPersianDigits(Model.TotalAmount.ToString("N0")) تومان</strong>
+            </div>
+        </div>
+    </section>
+
+    @if (Model.Status != TermPaymentOrderStatus.Approved && Model.Status != TermPaymentOrderStatus.PendingCardReview)
+    {
+        <section class="hn-card">
+            <div class="hn-card-head">
+                <h2 class="hn-card-title">روش پرداخت</h2>
+            </div>
+
+            <div id="co-wallet-only-box" style="display:none; margin-bottom:16px;">
+                <div class="hn-alert hn-alert-success" style="margin-bottom:12px;">
+                    موجودی کیف پول شما کل مبلغ ترم را پوشش می‌دهد. می‌توانید بدون نیاز به واریز وجه، ترم خود را فعال کنید.
+                </div>
+                <button type="button" id="btn-pay-wallet-only" class="hn-btn hn-btn-primary" style="width:100%;">
+                    پرداخت کامل با کیف پول و فعال‌سازی ترم
+                </button>
+            </div>
+
+            <div id="co-gateway-methods">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:16px;">
+                    @if (Model.ZarinpalEnabled)
+                    {
+                        <label class="hn-slot-card @(defaultMethod == "zarinpal" ? "is-selected" : null)" data-method="zarinpal" style="cursor:pointer; text-align:right;">
+                            <input type="radio" name="pay-method-choice" value="zarinpal" @(defaultMethod == "zarinpal" ? "checked" : null) style="display:none;"/>
+                            <strong style="display:block; color:var(--hn-espresso);">پرداخت آنلاین (زرین‌پال)</strong>
+                            <span style="font-size:0.78rem; color:var(--hn-text-muted);">فعال‌سازی آنی پس از پرداخت</span>
+                        </label>
+                    }
+                    <label class="hn-slot-card @(defaultMethod == "card" ? "is-selected" : null)" data-method="card" style="cursor:pointer; text-align:right;">
+                        <input type="radio" name="pay-method-choice" value="card" @(defaultMethod == "card" ? "checked" : null) style="display:none;"/>
+                        <strong style="display:block; color:var(--hn-espresso);">کارت به کارت</strong>
+                        <span style="font-size:0.78rem; color:var(--hn-text-muted);">واریز و بارگذاری تصویر فیش</span>
+                    </label>
+                </div>
+
+                @if (Model.ZarinpalEnabled)
+                {
+                    <div id="co-zarinpal-panel" style="display:@(defaultMethod == "zarinpal" ? "block" : "none");">
+                        <p style="font-size:0.86rem; color:var(--hn-text-muted); margin-bottom:14px;">
+                            پس از کلیک روی دکمه زیر، به درگاه امن زرین‌پال منتقل می‌شوید و بلافاصله بعد از پرداخت، ترم شما فعال می‌شود.
+                        </p>
+                        <button type="button" id="btn-zarinpal-go" class="hn-btn hn-btn-primary" style="width:100%;">
+                            پرداخت آنلاین با زرین‌پال
+                        </button>
+                    </div>
+                }
+
+                <div id="co-card-panel" style="display:@(defaultMethod == "card" ? "block" : "none");">
+                    <div style="padding:14px; border-radius:12px; border:1px solid var(--hn-border-strong); background:var(--hn-surface-muted); margin-bottom:14px;">
+                        <p style="font-size:0.88rem; line-height:1.8; margin:0 0 12px 0;">
+                            لطفاً مبلغ ترم نمایش‌داده‌شده را به شماره کارت
+                            <strong class="hn-ltr" style="display:inline-block;">@cardNumberFormatted</strong>
+                            به نام <strong>@cardHolder</strong> واریز کنید و تصویر فیش واریزی را در همین قسمت بارگذاری نمایید.
+                        </p>
+
+                        <div style="display:flex; flex-direction:column; gap:10px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 12px; border-radius:10px; background:var(--hn-surface-solid); border:1px solid var(--hn-border);">
+                                <span style="font-size:0.82rem; color:var(--hn-text-muted);">شماره کارت:</span>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <button type="button"
+                                            class="js-copy-text hn-ltr"
+                                            data-copy="@cardNumberRaw"
+                                            data-label="شماره کارت"
+                                            style="background:none; border:none; padding:0; font-weight:700; font-size:0.96rem; color:var(--hn-espresso); cursor:pointer; font-family:monospace;">
+                                        @cardNumberFormatted
+                                    </button>
+                                    <button type="button"
+                                            class="hn-btn hn-btn-outline hn-btn-sm js-copy-text"
+                                            data-copy="@cardNumberRaw"
+                                            data-label="شماره کارت">
+                                        کپی
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 12px; border-radius:10px; background:var(--hn-surface-solid); border:1px solid var(--hn-border);">
+                                <span style="font-size:0.82rem; color:var(--hn-text-muted);">مبلغ واریزی (تومان):</span>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <button type="button"
+                                            id="co-copy-amount-text"
+                                            class="js-copy-text"
+                                            data-copy="@((long)Math.Round(Model.TotalAmount))"
+                                            data-label="مبلغ واریزی"
+                                            style="background:none; border:none; padding:0; font-weight:700; font-size:0.96rem; color:var(--hn-teal-deep); cursor:pointer;">
+                                        @PersianTextHelper.ToPersianDigits(Model.TotalAmount.ToString("N0")) تومان
+                                    </button>
+                                    <button type="button"
+                                            id="co-copy-amount-btn"
+                                            class="hn-btn hn-btn-outline hn-btn-sm js-copy-text"
+                                            data-copy="@((long)Math.Round(Model.TotalAmount))"
+                                            data-label="مبلغ واریزی">
+                                        کپی
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="hn-field" style="margin-bottom:12px;">
+                        <label class="hn-label" for="co-receipt-file">تصویر فیش واریزی</label>
+                        <input type="file" id="co-receipt-file" class="hn-input" accept="image/*"/>
+                    </div>
+                    <div id="co-receipt-preview-wrap" style="display:none; margin-bottom:12px;">
+                        <img id="co-receipt-preview" src="" alt="پیش‌نمایش فیش" style="max-height:220px; border-radius:10px; border:1px solid var(--hn-border);"/>
+                    </div>
+
+                    <button type="button" id="btn-upload-receipt" class="hn-btn hn-btn-primary" style="width:100%;">
+                        بارگذاری فیش واریزی
+                    </button>
+                </div>
+            </div>
+        </section>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const D = window.HamNavaDashboard;
+            const orderId = @Model.OrderId;
+            const totalAmount = @Model.TotalAmount.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            const walletBalance = @Model.StudentWalletBalance.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            const useWalletChk = document.getElementById('chk-use-wallet');
+            const payableDisplay = document.getElementById('co-payable-display');
+            const walletOnlyBox = document.getElementById('co-wallet-only-box');
+            const gatewayMethodsBox = document.getElementById('co-gateway-methods');
+            const copyAmtText = document.getElementById('co-copy-amount-text');
+            const copyAmtBtn = document.getElementById('co-copy-amount-btn');
+
+            function getPayable() {
+                const useWallet = Boolean(useWalletChk?.checked);
+                const walletUsed = useWallet ? Math.min(walletBalance, totalAmount) : 0;
+                return Math.max(0, Math.round(totalAmount - walletUsed));
+            }
+
+            function syncWalletUi() {
+                const payable = getPayable();
+                if (payableDisplay) {
+                    payableDisplay.textContent = `${payable.toLocaleString('fa-IR')} تومان`;
+                }
+                if (copyAmtText) {
+                    copyAmtText.textContent = `${payable.toLocaleString('fa-IR')} تومان`;
+                    copyAmtText.dataset.copy = String(payable);
+                }
+                if (copyAmtBtn) {
+                    copyAmtBtn.dataset.copy = String(payable);
+                }
+                if (walletOnlyBox && gatewayMethodsBox) {
+                    const isWalletOnly = payable <= 0;
+                    walletOnlyBox.style.display = isWalletOnly ? 'block' : 'none';
+                    gatewayMethodsBox.style.display = isWalletOnly ? 'none' : 'block';
+                }
+            }
+
+            useWalletChk?.addEventListener('change', syncWalletUi);
+            syncWalletUi();
+
+            document.querySelectorAll('label[data-method]').forEach((card) => {
+                card.addEventListener('click', () => {
+                    document.querySelectorAll('label[data-method]').forEach((c) => c.classList.remove('is-selected'));
+                    card.classList.add('is-selected');
+                    const radio = card.querySelector('input[type="radio"]');
+                    if (radio) radio.checked = true;
+                    const method = card.dataset.method;
+                    const zPanel = document.getElementById('co-zarinpal-panel');
+                    const cPanel = document.getElementById('co-card-panel');
+                    if (zPanel) zPanel.style.display = method === 'zarinpal' ? 'block' : 'none';
+                    if (cPanel) cPanel.style.display = method === 'card' ? 'block' : 'none';
+                });
+            });
+
+            document.querySelectorAll('.js-copy-text').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const val = btn.dataset.copy || '';
+                    const label = btn.dataset.label || 'متن';
+                    try {
+                        await navigator.clipboard.writeText(val);
+                        D?.showToast(`${label} کپی شد.`, 'success');
+                    } catch {
+                        const tmp = document.createElement('textarea');
+                        tmp.value = val;
+                        document.body.appendChild(tmp);
+                        tmp.select();
+                        document.execCommand('copy');
+                        tmp.remove();
+                        D?.showToast(`${label} کپی شد.`, 'success');
+                    }
+                });
+            });
+
+            const fileInput = document.getElementById('co-receipt-file');
+            const previewWrap = document.getElementById('co-receipt-preview-wrap');
+            const previewImg = document.getElementById('co-receipt-preview');
+            fileInput?.addEventListener('change', () => {
+                const file = fileInput.files?.[0];
+                if (file && previewWrap && previewImg) {
+                    previewImg.src = URL.createObjectURL(file);
+                    previewWrap.style.display = 'block';
+                } else if (previewWrap) {
+                    previewWrap.style.display = 'none';
+                }
+            });
+
+            document.getElementById('btn-pay-wallet-only')?.addEventListener('click', async (e) => {
+                const btn = e.currentTarget;
+                btn.disabled = true;
+                const res = await D.postJson('/Student/Dashboard/PayWithWallet', {
+                    orderId,
+                    useWallet: true
+                });
+                D.showToast(res.message, res.success ? 'success' : 'error');
+                if (res.success) {
+                    setTimeout(() => { window.location.href = res.redirectUrl || '/Student/Dashboard'; }, 700);
+                } else {
+                    btn.disabled = false;
+                }
+            });
+
+            document.getElementById('btn-zarinpal-go')?.addEventListener('click', async (e) => {
+                const btn = e.currentTarget;
+                btn.disabled = true;
+                const res = await D.postJson('/Student/Dashboard/StartZarinpalPayment', {
+                    orderId,
+                    useWallet: Boolean(useWalletChk?.checked)
+                });
+                if (res.success && res.startPayUrl) {
+                    window.location.href = res.startPayUrl;
+                } else {
+                    D.showToast(res.message || 'خطا در اتصال به درگاه زرین‌پال.', 'error');
+                    btn.disabled = false;
+                }
+            });
+
+            document.getElementById('btn-upload-receipt')?.addEventListener('click', async (e) => {
+                const btn = e.currentTarget;
+                const file = fileInput?.files?.[0];
+                if (!file) {
+                    D.showToast('لطفاً ابتدا تصویر فیش واریزی را انتخاب کنید.', 'error');
+                    return;
+                }
+
+                btn.disabled = true;
+                const formData = new FormData();
+                formData.append('orderId', String(orderId));
+                formData.append('useWallet', String(Boolean(useWalletChk?.checked)));
+                formData.append('receiptFile', file);
+
+                try {
+                    const res = await fetch('/Student/Dashboard/UploadCardReceipt', {
+                        method: 'POST',
+                        headers: {
+                            'RequestVerificationToken': D.getAntiForgeryToken()
+                        },
+                        body: formData
+                    });
+                    const data = await res.json().catch(() => null);
+                    D.showToast(data?.message || (res.ok ? 'فیش ثبت شد.' : 'خطا در بارگذاری فیش.'), res.ok && data?.success ? 'success' : 'error');
+                    if (res.ok && data?.success) {
+                        setTimeout(() => { window.location.href = data.redirectUrl || '/Student/Dashboard'; }, 900);
+                    } else {
+                        btn.disabled = false;
+                    }
+                } catch {
+                    D.showToast('خطا در ارتباط با سرور.', 'error');
+                    btn.disabled = false;
+                }
+            });
+        })();
+    </script>
+}

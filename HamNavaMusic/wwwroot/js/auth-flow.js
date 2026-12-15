@@ -28,6 +28,7 @@
     const otpRequired = loginPageEl?.dataset?.otpRequired !== 'false';
     const smsOnly = smsEnabled && !emailEnabled;
     const emailOnly = !smsEnabled && emailEnabled;
+    const bothChannelsDisabled = !smsEnabled && !emailEnabled;
 
     const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
 
@@ -37,6 +38,7 @@
     let isCooldownActive = false;
     let isSubmitting = false;
     let otpSendCount = 0;
+    let webOtpAbortController = null;
 
     function toEnglishDigits(str) {
         return (str || '')
@@ -134,6 +136,72 @@
         }
     }
 
+    function abortWebOtp() {
+        if (webOtpAbortController) {
+            webOtpAbortController.abort();
+            webOtpAbortController = null;
+        }
+    }
+
+    function startSmsOtpAutoFill() {
+        abortWebOtp();
+        if (currentChannel !== 'sms') return;
+        if (!('OTPCredential' in window) || !navigator.credentials?.get) return;
+
+        webOtpAbortController = new AbortController();
+        navigator.credentials.get({
+            otp: { transport: ['sms'] },
+            signal: webOtpAbortController.signal
+        }).then((otp) => {
+            if (otp?.code) {
+                fillOtpFromString(otp.code);
+            }
+        }).catch(() => {
+            // Ignore abort / unsupported / timeout errors
+        });
+    }
+
+    function getEmailLaunchTarget(email) {
+        const domain = (email.split('@')[1] || '').toLowerCase().trim();
+        if (domain === 'gmail.com' || domain === 'googlemail.com') {
+            return { href: 'https://mail.google.com/', external: true, title: 'باز کردن Gmail' };
+        }
+        if (domain === 'outlook.com' || domain === 'hotmail.com' || domain === 'live.com' || domain === 'msn.com') {
+            return { href: 'https://outlook.live.com/mail/', external: true, title: 'باز کردن Outlook' };
+        }
+        if (domain === 'yahoo.com' || domain === 'ymail.com' || domain === 'rocketmail.com') {
+            return { href: 'https://mail.yahoo.com/', external: true, title: 'باز کردن Yahoo Mail' };
+        }
+        if (domain === 'icloud.com' || domain === 'me.com' || domain === 'mac.com') {
+            return { href: 'https://www.icloud.com/mail/', external: true, title: 'باز کردن iCloud Mail' };
+        }
+        if (domain === 'proton.me' || domain === 'protonmail.com' || domain === 'pm.me') {
+            return { href: 'https://mail.proton.me/', external: true, title: 'باز کردن Proton Mail' };
+        }
+        return { href: `mailto:${email}`, external: false, title: 'باز کردن برنامه ایمیل' };
+    }
+
+    function renderTargetIdentifier(target, channel) {
+        if (!targetPhoneLabel) return;
+        targetPhoneLabel.textContent = '';
+
+        if (channel === 'email') {
+            const launch = getEmailLaunchTarget(target);
+            const link = document.createElement('a');
+            link.href = launch.href;
+            link.className = 'auth-otp-email-link';
+            link.title = launch.title;
+            link.textContent = target;
+            if (launch.external) {
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+            }
+            targetPhoneLabel.appendChild(link);
+        } else {
+            targetPhoneLabel.textContent = toPersianDigits(target);
+        }
+    }
+
     function showOtpStep() {
         step1El?.classList.add('is-hidden');
         step2El?.classList.remove('is-hidden');
@@ -141,6 +209,7 @@
         otpBoxes.forEach((box) => {
             box.value = '';
         });
+        startSmsOtpAutoFill();
         requestAnimationFrame(() => {
             otpBoxes[0]?.focus();
         });
@@ -148,6 +217,7 @@
 
     function showPhoneStep() {
         clearInterval(countdownTimer);
+        abortWebOtp();
         isCooldownActive = false;
         step2El?.classList.add('is-hidden');
         step1El?.classList.remove('is-hidden');
@@ -158,7 +228,7 @@
     }
 
     if (phoneInput) {
-        phoneInput.addEventListener('input', () => {
+        const handlePhoneInputUpdate = () => {
             if (smsOnly) {
                 const prevStart = phoneInput.selectionStart ?? phoneInput.value.length;
                 const formatted = sanitizePhoneDisplay(phoneInput.value);
@@ -175,7 +245,10 @@
             }
             syncPhoneInputState();
             setPhoneError('');
-        });
+        };
+
+        phoneInput.addEventListener('input', handlePhoneInputUpdate);
+        phoneInput.addEventListener('change', handlePhoneInputUpdate);
 
         syncPhoneInputState();
     }
@@ -193,7 +266,7 @@
 
         const looksLikeEmail = emailOnly || (!smsOnly && raw.includes('@'));
         if (looksLikeEmail) {
-            if (otpRequired && !emailEnabled) {
+            if (!bothChannelsDisabled && !emailEnabled) {
                 return { valid: false, message: 'ورود با ایمیل در حال حاضر غیرفعال است. لطفاً شماره موبایل خود را وارد کنید.' };
             }
             const normalizedEmail = raw.toLowerCase();
@@ -203,7 +276,7 @@
             return { valid: true, identifier: normalizedEmail, channel: 'email' };
         }
 
-        if (otpRequired && !smsEnabled) {
+        if (!bothChannelsDisabled && !smsEnabled) {
             return { valid: false, message: 'ورود با شماره موبایل در حال حاضر غیرفعال است. لطفاً ایمیل خود را وارد کنید.' };
         }
 
@@ -275,11 +348,7 @@
             if (editPhoneBtn) {
                 editPhoneBtn.textContent = currentChannel === 'email' ? 'ویرایش ایمیل' : 'ویرایش شماره موبایل';
             }
-            if (targetPhoneLabel) {
-                targetPhoneLabel.textContent = currentChannel === 'email'
-                    ? currentIdentifier
-                    : toPersianDigits(currentIdentifier);
-            }
+            renderTargetIdentifier(currentIdentifier, currentChannel);
 
             if (!isResend) {
                 showOtpStep();
@@ -288,6 +357,7 @@
                 otpBoxes.forEach((box) => {
                     box.value = '';
                 });
+                startSmsOtpAutoFill();
                 otpBoxes[0]?.focus();
             }
 
@@ -361,6 +431,15 @@
             }
         });
 
+        box.addEventListener('change', () => {
+            if (idx === 0) {
+                const clean = toEnglishDigits(box.value).replace(/\D/g, '');
+                if (clean.length > 1) {
+                    fillOtpFromString(clean);
+                }
+            }
+        });
+
         box.addEventListener('keydown', (e) => {
             if (e.key === 'Backspace' && !box.value && idx > 0) {
                 otpBoxes[idx - 1].value = '';
@@ -396,6 +475,7 @@
 
             isSubmitting = true;
             setLoading(otpBtn, true);
+            abortWebOtp();
 
             try {
                 const res = await fetch('/Account/VerifyOtp', {

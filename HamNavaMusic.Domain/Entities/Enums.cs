@@ -183,3 +183,27 @@ public enum SmsDeliveryStatus
     Simulated = 2,
     Failed = 3
 }
+
+public enum TermOrderPaymentMethod
+{
+    Zarinpal = 1,
+    CardToCard = 2,
+    WalletOnly = 3
+}
+
+public enum TermPaymentOrderStatus
+{
+    AwaitingPaymentMethod = 1,
+    PendingGateway = 2,
+    PendingCardReview = 3,
+    Approved = 4,
+    Rejected = 5,
+    Cancelled = 6
+}
+
+public enum StudentWalletTransactionType
+{
+    ManualCredit = 1,
+    TermPaymentDebit = 2,
+    Adjustment = 3
+}

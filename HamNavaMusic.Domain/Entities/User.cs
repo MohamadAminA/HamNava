@@ -35,6 +35,8 @@ public class User
 
     public decimal? CustomReferrerFixedAmount { get; set; }
 
+    public decimal WalletBalance { get; set; } = 0m;
+
     [MaxLength(300)]
     public string? Bio { get; set; }
 

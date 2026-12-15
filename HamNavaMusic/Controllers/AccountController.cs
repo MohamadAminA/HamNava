@@ -19,6 +19,7 @@ public class AccountController(
     IJalaliDateService jalali,
     IOptions<SmsSettings> smsSettings,
     IOptions<EmailSettings> emailSettings,
+    IOptions<OtpOptions> otpOptions,
     ILogger<AccountController> logger) : Controller
 {
     private readonly IAuthService _authService = authService;
@@ -26,6 +27,7 @@ public class AccountController(
     private readonly IJalaliDateService _jalali = jalali;
     private readonly SmsSettings _smsSettings = smsSettings.Value;
     private readonly EmailSettings _emailSettings = emailSettings.Value;
+    private readonly OtpOptions _otpOptions = otpOptions.Value;
     private readonly ILogger<AccountController> _logger = logger;
 
     private const string ReferralCookieName = "hn_ref_code";
@@ -101,7 +103,7 @@ public class AccountController(
 
         ViewData["SmsEnabled"] = _smsSettings.Enabled;
         ViewData["EmailEnabled"] = _emailSettings.Enabled;
-        ViewData["OtpRequired"] = _smsSettings.Enabled || _emailSettings.Enabled;
+        ViewData["OtpRequired"] = _otpOptions.ValidateCode && (_smsSettings.Enabled || _emailSettings.Enabled);
         ViewData["ReturnUrl"] = !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         return View();
     }
@@ -342,14 +344,14 @@ public class AccountController(
 
         ViewBag.RegistrationToken = token;
         ViewBag.ReferralFromLink = !string.IsNullOrWhiteSpace(effectiveRef);
-        ViewBag.OtpRequired = _smsSettings.Enabled || _emailSettings.Enabled;
+        ViewBag.OtpRequired = _otpOptions.ValidateCode && (_smsSettings.Enabled || _emailSettings.Enabled);
         var model = new RegisterViewModel
         {
             PrimaryChannel = primaryChannel,
             PhoneNumber = primaryChannel == OtpChannel.Sms ? verifiedTarget : string.Empty,
             Email = primaryChannel == OtpChannel.Email ? verifiedTarget : null,
-            SmsVerificationEnabled = _smsSettings.Enabled,
-            EmailVerificationEnabled = _emailSettings.Enabled,
+            SmsVerificationEnabled = _otpOptions.ValidateCode && _smsSettings.Enabled,
+            EmailVerificationEnabled = _otpOptions.ValidateCode && _emailSettings.Enabled,
             ReferralCode = effectiveRef,
             Instruments = await _authService.GetActiveInstrumentsAsync(null, ct)
         };
@@ -367,8 +369,8 @@ public class AccountController(
         }
 
         model.PrimaryChannel = primaryChannel;
-        model.SmsVerificationEnabled = _smsSettings.Enabled;
-        model.EmailVerificationEnabled = _emailSettings.Enabled;
+        model.SmsVerificationEnabled = _otpOptions.ValidateCode && _smsSettings.Enabled;
+        model.EmailVerificationEnabled = _otpOptions.ValidateCode && _emailSettings.Enabled;
         if (primaryChannel == OtpChannel.Sms)
         {
             model.PhoneNumber = verifiedTarget;
@@ -384,7 +386,7 @@ public class AccountController(
 
         model.Instruments = await _authService.GetActiveInstrumentsAsync(null, ct);
         ViewBag.RegistrationToken = registrationToken;
-        ViewBag.OtpRequired = _smsSettings.Enabled || _emailSettings.Enabled;
+        ViewBag.OtpRequired = _otpOptions.ValidateCode && (_smsSettings.Enabled || _emailSettings.Enabled);
 
         if (!ModelState.IsValid)
             return View(model);

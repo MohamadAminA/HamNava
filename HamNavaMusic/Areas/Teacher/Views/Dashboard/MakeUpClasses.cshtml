@@ -40,22 +40,42 @@
         <form id="teacher-add-makeup-form" class="hn-form-grid" style="align-items:end;">
             @Html.AntiForgeryToken()
             <div class="hn-field">
-                <label class="hn-label" for="mk-student">هنرجو</label>
-                <select id="mk-student" class="hn-select" required>
-                    @foreach (var e in enrollments)
-                    {
-                        <option value="@e.StudentId"
-                                data-duration="@e.DurationMinutes"
-                                selected="@(selectedStudentId == e.StudentId ? "selected" : null)">
-                            @e.StudentName (@e.InstrumentName)
-                        </option>
-                    }
-                </select>
+                <label class="hn-label" for="mk-student-trigger">هنرجو</label>
+                <div class="hn-searchable-select" id="mk-student-combobox">
+                    <select id="mk-student" class="hn-select hn-searchable-native" required tabindex="-1" aria-hidden="true">
+                        @foreach (var e in enrollments)
+                        {
+                            <option value="@e.StudentId"
+                                    data-duration="@e.DurationMinutes"
+                                    selected="@(selectedStudentId == e.StudentId ? "selected" : null)">
+                                @e.StudentName (@e.InstrumentName)
+                            </option>
+                        }
+                    </select>
+                    <button type="button"
+                            id="mk-student-trigger"
+                            class="hn-select hn-ss-trigger"
+                            aria-haspopup="listbox"
+                            aria-expanded="false">
+                        <span id="mk-student-label" class="hn-ss-label"></span>
+                        <span class="hn-ss-caret" aria-hidden="true">▾</span>
+                    </button>
+                    <div id="mk-student-panel" class="hn-ss-panel is-hidden" role="dialog" aria-label="انتخاب هنرجو">
+                        <div class="hn-ss-search-wrap">
+                            <input type="search"
+                                   id="mk-student-search"
+                                   class="hn-input hn-ss-search"
+                                   placeholder="جستجوی نام هنرجو یا ساز..."
+                                   autocomplete="off" />
+                        </div>
+                        <ul id="mk-student-list" class="hn-ss-list" role="listbox"></ul>
+                    </div>
+                </div>
             </div>
 
             <div class="hn-field">
                 <label class="hn-label" for="mk-date">تاریخ شمسی</label>
-                <input id="mk-date" type="text" class="hn-input hn-ltr" value="@todayJalali" placeholder="1405/09/25" required />
+                <input id="mk-date" type="text" class="hn-input hn-ltr" value="@todayJalali" placeholder="1405/09/25" data-jdp autocomplete="off" readonly style="cursor:pointer;" required />
             </div>
 
             <div class="hn-field">
@@ -159,7 +179,109 @@
     </section>
 </div>
 
+@section Styles {
+    <style>
+        .hn-searchable-select {
+            position: relative;
+        }
+        .hn-searchable-native {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .hn-ss-trigger {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            text-align: right;
+            cursor: pointer;
+            background-image: none;
+        }
+        .hn-ss-label {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .hn-ss-caret {
+            font-size: 0.78rem;
+            color: var(--hn-text-muted);
+            flex-shrink: 0;
+        }
+        .hn-ss-panel {
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            left: 0;
+            z-index: 60;
+            background: var(--hn-surface-solid);
+            border: 1px solid var(--hn-border-strong);
+            border-radius: var(--hn-radius-sm);
+            box-shadow: var(--hn-shadow-md);
+            padding: 8px;
+        }
+        .hn-ss-panel.is-hidden {
+            display: none;
+        }
+        .hn-ss-search-wrap {
+            margin-bottom: 6px;
+        }
+        .hn-ss-search {
+            min-height: 36px;
+            padding: 6px 10px;
+            font-size: 0.86rem;
+        }
+        .hn-ss-list {
+            list-style: none;
+            max-height: 220px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .hn-ss-option {
+            width: 100%;
+            text-align: right;
+            border: none;
+            background: transparent;
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: 0.86rem;
+            color: var(--hn-text);
+            cursor: pointer;
+            transition: background-color 0.14s ease;
+        }
+        .hn-ss-option:hover,
+        .hn-ss-option.is-focused {
+            background: var(--hn-bg-soft);
+        }
+        .hn-ss-option.is-selected {
+            background: var(--st-present-bg);
+            color: var(--st-present-fg);
+            font-weight: 700;
+        }
+        .hn-ss-empty {
+            padding: 10px;
+            text-align: center;
+            font-size: 0.82rem;
+            color: var(--hn-text-muted);
+        }
+    </style>
+}
+
 @section Scripts {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@majidh1/jalalidatepicker/dist/jalalidatepicker.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@@majidh1/jalalidatepicker/dist/jalalidatepicker.min.js"></script>
+    <script>
+        jalaliDatepicker.startWatch({
+            persianDigits: false,
+            autoShow: true,
+            hideAfterChange: true
+        });
+    </script>
     <script>
         (() => {
             const D = window.HamNavaDashboard;
@@ -174,6 +296,109 @@
             };
             studentSel?.addEventListener('change', syncDuration);
             syncDuration();
+
+            // Searchable Student Combobox (search input in the first field inside dropdown)
+            const combobox = document.getElementById('mk-student-combobox');
+            const triggerBtn = document.getElementById('mk-student-trigger');
+            const labelEl = document.getElementById('mk-student-label');
+            const panelEl = document.getElementById('mk-student-panel');
+            const searchInput = document.getElementById('mk-student-search');
+            const listEl = document.getElementById('mk-student-list');
+
+            if (studentSel && combobox && triggerBtn && labelEl && panelEl && searchInput && listEl) {
+                const normalizeFa = (s) => D.toEnglishDigits(String(s || ''))
+                    .replace(/ي/g, 'ی')
+                    .replace(/ك/g, 'ک')
+                    .trim()
+                    .toLowerCase();
+
+                const allOptions = Array.from(studentSel.options).map((opt) => ({
+                    value: opt.value,
+                    text: opt.textContent?.trim() || ''
+                }));
+
+                const syncSelectedLabel = () => {
+                    const selected = studentSel.selectedOptions?.[0];
+                    labelEl.textContent = selected ? selected.textContent.trim() : 'انتخاب هنرجو...';
+                };
+
+                const closePanel = () => {
+                    panelEl.classList.add('is-hidden');
+                    triggerBtn.setAttribute('aria-expanded', 'false');
+                };
+
+                const renderOptions = (query) => {
+                    const q = normalizeFa(query);
+                    const matches = q
+                        ? allOptions.filter((o) => normalizeFa(o.text).includes(q))
+                        : allOptions;
+
+                    listEl.textContent = '';
+                    if (!matches.length) {
+                        const emptyLi = document.createElement('li');
+                        emptyLi.className = 'hn-ss-empty';
+                        emptyLi.textContent = 'هنرجویی یافت نشد.';
+                        listEl.appendChild(emptyLi);
+                        return;
+                    }
+
+                    matches.forEach((opt) => {
+                        const li = document.createElement('li');
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'hn-ss-option' + (opt.value === studentSel.value ? ' is-selected' : '');
+                        btn.setAttribute('role', 'option');
+                        btn.setAttribute('aria-selected', opt.value === studentSel.value ? 'true' : 'false');
+                        btn.textContent = opt.text;
+                        btn.addEventListener('click', () => {
+                            studentSel.value = opt.value;
+                            studentSel.dispatchEvent(new Event('change', { bubbles: true }));
+                            syncSelectedLabel();
+                            closePanel();
+                            triggerBtn.focus();
+                        });
+                        li.appendChild(btn);
+                        listEl.appendChild(li);
+                    });
+                };
+
+                const openPanel = () => {
+                    panelEl.classList.remove('is-hidden');
+                    triggerBtn.setAttribute('aria-expanded', 'true');
+                    searchInput.value = '';
+                    renderOptions('');
+                    requestAnimationFrame(() => searchInput.focus());
+                };
+
+                triggerBtn.addEventListener('click', () => {
+                    const isHidden = panelEl.classList.contains('is-hidden');
+                    if (isHidden) openPanel();
+                    else closePanel();
+                });
+
+                searchInput.addEventListener('input', () => {
+                    renderOptions(searchInput.value);
+                });
+
+                searchInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        closePanel();
+                        triggerBtn.focus();
+                    } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const firstBtn = listEl.querySelector('.hn-ss-option');
+                        firstBtn?.click();
+                    }
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (!combobox.contains(e.target)) {
+                        closePanel();
+                    }
+                });
+
+                syncSelectedLabel();
+            }
 
             const form = document.getElementById('teacher-add-makeup-form');
             const addBtn = document.getElementById('mk-add-btn');

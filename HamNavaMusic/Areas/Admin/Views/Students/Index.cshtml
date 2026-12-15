@@ -251,6 +251,26 @@
                             </button>
                         }
                         <button type="button"
+                                class="hn-btn hn-btn-outline hn-btn-sm js-adm-add-sessions"
+                                data-student-id="@e.StudentId"
+                                data-enrollment-id="@e.EnrollmentId"
+                                data-student-name="@e.StudentName">
+                            افزودن جلسه
+                        </button>
+                        <button type="button"
+                                class="hn-btn hn-btn-outline hn-btn-sm js-adm-add-wallet"
+                                data-student-id="@e.StudentId"
+                                data-student-name="@e.StudentName">
+                            شارژ کیف پول
+                        </button>
+                        <button type="button"
+                                class="hn-btn hn-btn-warm hn-btn-sm js-adm-add-manual-pay"
+                                data-student-id="@e.StudentId"
+                                data-enrollment-id="@e.EnrollmentId"
+                                data-student-name="@e.StudentName">
+                            ثبت واریزی
+                        </button>
+                        <button type="button"
                                 class="hn-btn hn-btn-outline hn-btn-sm js-view-payments"
                                 data-id="@e.EnrollmentId"
                                 data-student="@e.StudentName">
@@ -446,6 +466,114 @@
                                     `).join('')}</tbody>
                                   </table></div>`;
                     D.openModal(`سوابق پرداخت و فاکتورهای ${studentName}`, body);
+                });
+            });
+
+            document.querySelectorAll('.js-adm-add-sessions').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const studentId = Number(btn.dataset.studentId);
+                    const enrollmentId = Number(btn.dataset.enrollmentId);
+                    const studentName = btn.dataset.studentName || '';
+                    D.openModal(`افزودن جلسه برای ${studentName}`, `
+                        <form id="adm-st-sess-form">
+                            <div class="hn-field" style="margin-bottom:12px;">
+                                <label class="hn-label">تعداد جلسه (مثبت برای افزودن، منفی برای کسر)</label>
+                                <input id="adm-st-sess-delta" type="number" class="hn-input hn-ltr" value="1" required />
+                            </div>
+                            <div class="hn-field" style="margin-bottom:14px;">
+                                <label class="hn-label">توضیحات (اختیاری)</label>
+                                <input id="adm-st-sess-reason" type="text" class="hn-input" maxlength="250" />
+                            </div>
+                            <button type="submit" class="hn-btn hn-btn-primary">ذخیره</button>
+                        </form>
+                    `);
+                    document.getElementById('adm-st-sess-form')?.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const res = await D.postJson('/Admin/Students/AdjustStudentSessions', {
+                            studentId,
+                            enrollmentId,
+                            sessionDelta: Number(document.getElementById('adm-st-sess-delta').value),
+                            reason: document.getElementById('adm-st-sess-reason').value || null
+                        });
+                        D.showToast(res.message, res.success ? 'success' : 'error');
+                        if (res.success) { D.closeModal(); setTimeout(() => location.reload(), 600); }
+                    });
+                });
+            });
+
+            document.querySelectorAll('.js-adm-add-wallet').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const studentId = Number(btn.dataset.studentId);
+                    const studentName = btn.dataset.studentName || '';
+                    D.openModal(`شارژ کیف پول ${studentName}`, `
+                        <form id="adm-st-wallet-form">
+                            <div class="hn-field" style="margin-bottom:12px;">
+                                <label class="hn-label">مبلغ (تومان)</label>
+                                <input id="adm-st-wallet-amt" type="number" min="1000" step="1000" class="hn-input hn-ltr" required />
+                            </div>
+                            <div class="hn-field" style="margin-bottom:14px;">
+                                <label class="hn-label">توضیحات (اختیاری)</label>
+                                <input id="adm-st-wallet-desc" type="text" class="hn-input" maxlength="300" />
+                            </div>
+                            <button type="submit" class="hn-btn hn-btn-primary">افزودن به کیف پول</button>
+                        </form>
+                    `);
+                    document.getElementById('adm-st-wallet-form')?.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const res = await D.postJson('/Admin/Students/AddStudentWalletCredit', {
+                            studentId,
+                            amount: Number(document.getElementById('adm-st-wallet-amt').value),
+                            description: document.getElementById('adm-st-wallet-desc').value || null
+                        });
+                        D.showToast(res.message, res.success ? 'success' : 'error');
+                        if (res.success) { D.closeModal(); setTimeout(() => location.reload(), 600); }
+                    });
+                });
+            });
+
+            document.querySelectorAll('.js-adm-add-manual-pay').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const studentId = Number(btn.dataset.studentId);
+                    const enrollmentId = Number(btn.dataset.enrollmentId);
+                    const studentName = btn.dataset.studentName || '';
+                    D.openModal(`ثبت واریزی در سوابق مالی ${studentName}`, `
+                        <form id="adm-st-mpay-form">
+                            <div class="hn-field" style="margin-bottom:12px;">
+                                <label class="hn-label">مبلغ واریزی (تومان)</label>
+                                <input id="adm-st-mpay-amt" type="number" min="1000" step="1000" class="hn-input hn-ltr" required />
+                            </div>
+                            <div class="hn-field" style="margin-bottom:12px;">
+                                <label class="hn-label">روش پرداخت</label>
+                                <select id="adm-st-mpay-method" class="hn-select">
+                                    <option value="کارت به کارت">کارت به کارت</option>
+                                    <option value="نقدی">نقدی</option>
+                                    <option value="درگاه بانکی">درگاه بانکی</option>
+                                </select>
+                            </div>
+                            <div class="hn-field" style="margin-bottom:12px;">
+                                <label class="hn-label">شماره پیگیری (اختیاری)</label>
+                                <input id="adm-st-mpay-ref" type="text" class="hn-input hn-ltr" maxlength="100" />
+                            </div>
+                            <div class="hn-field" style="margin-bottom:14px;">
+                                <label class="hn-label">توضیحات (اختیاری)</label>
+                                <input id="adm-st-mpay-notes" type="text" class="hn-input" maxlength="400" />
+                            </div>
+                            <button type="submit" class="hn-btn hn-btn-primary">ثبت در پرداخت‌ها و سوابق مالی</button>
+                        </form>
+                    `);
+                    document.getElementById('adm-st-mpay-form')?.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const res = await D.postJson('/Admin/Students/AddManualStudentPayment', {
+                            studentId,
+                            enrollmentId,
+                            amount: Number(document.getElementById('adm-st-mpay-amt').value),
+                            paymentMethod: document.getElementById('adm-st-mpay-method').value,
+                            referenceCode: document.getElementById('adm-st-mpay-ref').value || null,
+                            notes: document.getElementById('adm-st-mpay-notes').value || null
+                        });
+                        D.showToast(res.message, res.success ? 'success' : 'error');
+                        if (res.success) { D.closeModal(); setTimeout(() => location.reload(), 600); }
+                    });
                 });
             });
         })();

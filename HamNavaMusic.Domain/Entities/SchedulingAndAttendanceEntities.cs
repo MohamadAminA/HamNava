@@ -258,8 +258,8 @@ public class EnrollmentPayment
     [Required, MaxLength(40)]
     public string InvoiceNumber { get; set; } = string.Empty;
 
-    public int EnrollmentId { get; set; }
-    public StudentEnrollment Enrollment { get; set; } = null!;
+    public int? EnrollmentId { get; set; }
+    public StudentEnrollment? Enrollment { get; set; }
 
     public int StudentId { get; set; }
     public User Student { get; set; } = null!;

@@ -11,6 +11,8 @@
     var enrollments = ViewBag.Enrollments as List<AdminEnrollmentListItemDto> ?? [];
     var instruments = ViewBag.Instruments as List<Instrument> ?? [];
     var todayJalali = ViewBag.TodayJalali as string ?? "";
+    var selectedStudentFilter = ViewBag.StudentFilter as int?;
+    var nextSessionDates = ViewBag.StudentNextSessionDates as Dictionary<int, string> ?? new Dictionary<int, string>();
 
     var myStudents = enrollments
         .GroupBy(e => e.StudentId)
@@ -41,7 +43,6 @@
     <section class="hn-card">
         <div class="hn-card-head">
             <h2 class="hn-card-title" id="pa-form-title">ثبت تمرین جدید برای هنرجو</h2>
-            <button type="button" id="pa-reset-btn" class="hn-btn hn-btn-outline hn-btn-sm">تمرین جدید</button>
         </div>
         @if (!myStudents.Any())
         {
@@ -54,20 +55,11 @@
                 <div class="hn-form-grid">
                     <div class="hn-field">
                         <label class="hn-label">هنرجو</label>
-                        <select id="pa-student" class="hn-select" required>
+                        <select id="pa-student" class="hn-select js-searchable-select" data-search-placeholder="جستجوی هنرجو..." required>
                             @foreach (var s in myStudents)
                             {
-                                <option value="@s.StudentId" data-inst="@s.InstrumentId">@s.StudentName (@s.InstrumentName)</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="hn-field">
-                        <label class="hn-label">ساز مرتبط</label>
-                        <select id="pa-inst" class="hn-select">
-                            <option value="">ساز ثبت‌نامی هنرجو</option>
-                            @foreach (var i in instruments)
-                            {
-                                <option value="@i.Id">@i.Name</option>
+                                var isSel = selectedStudentFilter.HasValue && selectedStudentFilter.Value == s.StudentId;
+                                <option value="@s.StudentId" selected="@(isSel ? "selected" : null)">@s.StudentName</option>
                             }
                         </select>
                     </div>
@@ -75,13 +67,14 @@
                         <label class="hn-label">عنوان تمرین</label>
                         <input type="text" id="pa-title" class="hn-input" required placeholder="مثلاً: تمرین گام دو ماژور و آرپژ" maxlength="200"/>
                     </div>
-                    <div class="hn-field">
-                        <label class="hn-label">مبحث درس (اختیاری)</label>
-                        <input type="text" id="pa-topic" class="hn-input" placeholder="تکنیک دست چپ / ریتم ۶/۸" maxlength="200"/>
-                    </div>
-                    <div class="hn-field">
-                        <label class="hn-label">مهلت انجام (اختیاری)</label>
-                        <input type="text" id="pa-due" class="hn-input hn-ltr" placeholder="@todayJalali"/>
+                    <div class="hn-field" style="position:relative;">
+                        <label class="hn-label" for="pa-due">مهلت انجام (اختیاری)</label>
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                            <input type="text" id="pa-due" class="hn-input hn-ltr" readonly placeholder="انتخاب تاریخ..." style="cursor:pointer; background:var(--hn-surface-solid); flex:1; min-width:130px;" />
+                            <button type="button" id="pa-due-next" class="hn-btn hn-btn-warm hn-btn-sm" title="تنظیم مهلت تا جلسه آینده هنرجو">تا جلسه بعد</button>
+                            <button type="button" id="pa-due-clear" class="hn-btn hn-btn-outline hn-btn-sm" title="پاک کردن تاریخ" style="display:none;">✕</button>
+                        </div>
+                        <div id="pa-due-picker" style="display:none; position:absolute; top:100%; right:0; z-index:40; margin-top:6px; width:276px; padding:12px; border-radius:12px; border:1px solid var(--hn-border-strong); background:var(--hn-surface-solid); box-shadow:0 12px 30px rgba(0,0,0,0.12);"></div>
                     </div>
                 </div>
                 <div class="hn-field" style="margin-top:12px;">
@@ -102,6 +95,16 @@
     <section class="hn-card">
         <div class="hn-card-head">
             <h2 class="hn-card-title">فهرست تمرین‌ها و گزارش هنرجویان</h2>
+            <form method="get" asp-action="Practice" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <select name="studentId" id="pa-filter-student" class="hn-select js-searchable-select" data-search-placeholder="جستجوی هنرجو..." onchange="this.form.submit()" style="min-width:190px;">
+                    <option value="">همه هنرجویان</option>
+                    @foreach (var s in myStudents)
+                    {
+                        var selectedFilter = ViewBag.StudentFilter is int sid && sid == s.StudentId;
+                        <option value="@s.StudentId" selected="@(selectedFilter ? "selected" : null)">@s.StudentName</option>
+                    }
+                </select>
+            </form>
         </div>
         @if (!assignments.Any())
         {
@@ -118,16 +121,21 @@
                                 <strong style="font-size:0.96rem;">@a.Title</strong>
                                 <div style="font-size:0.78rem; color:var(--hn-text-muted); margin-top:2px;">
                                     هنرجو: <strong>@a.StudentName</strong>
-                                    @(string.IsNullOrWhiteSpace(a.InstrumentName) ? "" : $"• ساز: {a.InstrumentName}")
-                                    @(string.IsNullOrWhiteSpace(a.LessonTopic) ? "" : $"• مبحث: {a.LessonTopic}")
-                                    @(string.IsNullOrWhiteSpace(a.DueDateJalali) ? "" : $"• مهلت: {a.DueDateJalali}")
+                                    @(string.IsNullOrWhiteSpace(a.DueDateJalali) ? "" : $" • مهلت: {a.DueDateJalali}")
                                 </div>
                             </div>
                             <span class="hn-badge @(a.Status == PracticeAssignmentStatus.Completed ? "hn-badge--present" : a.Status == PracticeAssignmentStatus.Submitted ? "hn-badge--auth-abs" : a.IsOverdue ? "hn-badge--unauth-abs" : "hn-badge--pending")">
                                 @a.StatusLabel (@PersianTextHelper.ToPersianDigits(a.StudentProgressPercent)٪)
                             </span>
                         </div>
-                        <p style="font-size:0.85rem; margin:8px 0; line-height:1.7;">@a.Instructions</p>
+                        <p style="font-size:0.85rem; margin:8px 0; line-height:1.7; white-space:pre-line;">@a.Instructions</p>
+                        @if (!string.IsNullOrWhiteSpace(a.PracticeNotes))
+                        {
+                            <div style="padding:8px 10px; border-radius:8px; background:var(--hn-surface-muted); font-size:0.81rem; margin-bottom:8px;">
+                                <strong>یادداشت آموزشی:</strong>
+                                <div style="white-space:pre-line; margin-top:4px;">@a.PracticeNotes</div>
+                            </div>
+                        }
                         @if (!string.IsNullOrWhiteSpace(a.StudentNotes))
                         {
                             <div style="padding:8px 10px; border-radius:8px; background:var(--hn-surface-muted); font-size:0.81rem; margin-bottom:8px;">
@@ -155,15 +163,299 @@
     <script>
         (() => {
             const D = window.HamNavaDashboard;
+            const nextSessionDates = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(nextSessionDates));
+
+            function normalizeFa(str) {
+                return D.toEnglishDigits(String(str || ''))
+                    .replace(/ي/g, 'ی')
+                    .replace(/ك/g, 'ک')
+                    .trim()
+                    .toLowerCase();
+            }
+
+            const searchableRegistry = new Map();
+
+            function syncSearchableSelect(selectEl) {
+                const syncFn = searchableRegistry.get(selectEl);
+                if (syncFn) syncFn();
+            }
+
+            function initSearchableSelect(selectEl) {
+                if (!selectEl || searchableRegistry.has(selectEl)) return;
+
+                const wrapper = document.createElement('div');
+                wrapper.style.position = 'relative';
+                wrapper.style.minWidth = selectEl.style.minWidth || '170px';
+                wrapper.style.width = '100%';
+
+                const trigger = document.createElement('button');
+                trigger.type = 'button';
+                trigger.className = 'hn-select';
+                trigger.style.width = '100%';
+                trigger.style.textAlign = 'right';
+                trigger.style.display = 'flex';
+                trigger.style.justifyContent = 'space-between';
+                trigger.style.alignItems = 'center';
+                trigger.style.cursor = 'pointer';
+
+                const labelSpan = document.createElement('span');
+                labelSpan.style.overflow = 'hidden';
+                labelSpan.style.textOverflow = 'ellipsis';
+                labelSpan.style.whiteSpace = 'nowrap';
+                const arrowSpan = document.createElement('span');
+                arrowSpan.textContent = '▾';
+                arrowSpan.style.fontSize = '0.75rem';
+                arrowSpan.style.color = 'var(--hn-text-muted)';
+                trigger.appendChild(labelSpan);
+                trigger.appendChild(arrowSpan);
+
+                const panel = document.createElement('div');
+                panel.style.display = 'none';
+                panel.style.position = 'absolute';
+                panel.style.top = '100%';
+                panel.style.right = '0';
+                panel.style.left = '0';
+                panel.style.zIndex = '50';
+                panel.style.marginTop = '4px';
+                panel.style.padding = '8px';
+                panel.style.borderRadius = '10px';
+                panel.style.border = '1px solid var(--hn-border-strong)';
+                panel.style.background = 'var(--hn-surface-solid)';
+                panel.style.boxShadow = '0 10px 26px rgba(0,0,0,0.12)';
+
+                const searchInput = document.createElement('input');
+                searchInput.type = 'text';
+                searchInput.className = 'hn-input';
+                searchInput.placeholder = selectEl.dataset.searchPlaceholder || 'جستجو...';
+                searchInput.style.marginBottom = '6px';
+                searchInput.style.padding = '6px 10px';
+                searchInput.style.fontSize = '0.84rem';
+
+                const listEl = document.createElement('div');
+                listEl.style.maxHeight = '210px';
+                listEl.style.overflowY = 'auto';
+                listEl.style.display = 'flex';
+                listEl.style.flexDirection = 'column';
+                listEl.style.gap = '2px';
+
+                panel.appendChild(searchInput);
+                panel.appendChild(listEl);
+
+                selectEl.style.display = 'none';
+                selectEl.parentNode.insertBefore(wrapper, selectEl);
+                wrapper.appendChild(selectEl);
+                wrapper.appendChild(trigger);
+                wrapper.appendChild(panel);
+
+                function renderList() {
+                    const q = normalizeFa(searchInput.value);
+                    const opts = [...selectEl.options].filter((o) => !q || normalizeFa(o.textContent).includes(q));
+                    if (opts.length === 0) {
+                        listEl.innerHTML = '<div style="padding:8px; font-size:0.8rem; color:var(--hn-text-muted); text-align:center;">موردی یافت نشد</div>';
+                        return;
+                    }
+                    listEl.innerHTML = '';
+                    opts.forEach((opt) => {
+                        const item = document.createElement('button');
+                        item.type = 'button';
+                        const isSel = opt.value === selectEl.value;
+                        item.textContent = opt.textContent;
+                        item.style.textAlign = 'right';
+                        item.style.padding = '7px 10px';
+                        item.style.borderRadius = '8px';
+                        item.style.border = 'none';
+                        item.style.cursor = 'pointer';
+                        item.style.fontSize = '0.85rem';
+                        item.style.background = isSel ? 'var(--hn-surface-muted)' : 'transparent';
+                        item.style.fontWeight = isSel ? '700' : '400';
+                        item.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            selectEl.value = opt.value;
+                            panel.style.display = 'none';
+                            sync();
+                            selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                        });
+                        listEl.appendChild(item);
+                    });
+                }
+
+                function sync() {
+                    const selOpt = selectEl.selectedOptions[0] || selectEl.options[0];
+                    labelSpan.textContent = selOpt ? selOpt.textContent : '';
+                    trigger.disabled = selectEl.disabled;
+                    trigger.style.opacity = selectEl.disabled ? '0.6' : '1';
+                    trigger.style.cursor = selectEl.disabled ? 'not-allowed' : 'pointer';
+                }
+
+                trigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (selectEl.disabled) return;
+                    const opening = panel.style.display === 'none';
+                    panel.style.display = opening ? 'block' : 'none';
+                    if (opening) {
+                        searchInput.value = '';
+                        renderList();
+                        searchInput.focus();
+                    }
+                });
+
+                searchInput.addEventListener('input', renderList);
+                searchInput.addEventListener('click', (e) => e.stopPropagation());
+                document.addEventListener('click', (e) => {
+                    if (!wrapper.contains(e.target)) panel.style.display = 'none';
+                });
+
+                searchableRegistry.set(selectEl, sync);
+                sync();
+            }
+
+            document.querySelectorAll('.js-searchable-select').forEach(initSearchableSelect);
+
+            const dueInput = document.getElementById('pa-due');
+            const dueNextBtn = document.getElementById('pa-due-next');
+            const dueClearBtn = document.getElementById('pa-due-clear');
+            const duePickerEl = document.getElementById('pa-due-picker');
+
+            const PERSIAN_MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+            const persianPartsFmt = new Intl.DateTimeFormat('en-US-u-ca-persian', { year: 'numeric', month: 'numeric', day: 'numeric' });
+
+            function getPersianParts(date) {
+                const parts = persianPartsFmt.formatToParts(date);
+                return {
+                    year: Number(parts.find(p => p.type === 'year')?.value || 1405),
+                    month: Number(parts.find(p => p.type === 'month')?.value || 1),
+                    day: Number(parts.find(p => p.type === 'day')?.value || 1)
+                };
+            }
+
+            function getFirstDayOfJalaliMonth(jYear, jMonth) {
+                const approx = new Date();
+                const cur = getPersianParts(approx);
+                const approxDiffDays = ((jYear - cur.year) * 365) + ((jMonth - cur.month) * 30) - cur.day + 15;
+                let probe = new Date(approx.getTime() + approxDiffDays * 86400000);
+                for (let i = 0; i < 60; i++) {
+                    const p = getPersianParts(probe);
+                    if (p.year === jYear && p.month === jMonth && p.day === 1) return probe;
+                    const cmp = (p.year * 10000 + p.month * 100 + p.day) - (jYear * 10000 + jMonth * 100 + 1);
+                    probe = new Date(probe.getTime() + (cmp < 0 ? 1 : -1) * 86400000);
+                }
+                return probe;
+            }
+
+            const todayParts = getPersianParts(new Date());
+            let viewYear = todayParts.year;
+            let viewMonth = todayParts.month;
+
+            function syncDueClearBtn() {
+                if (dueClearBtn && dueInput) {
+                    dueClearBtn.style.display = dueInput.value ? 'inline-flex' : 'none';
+                }
+            }
+
+            function renderDuePicker() {
+                if (!duePickerEl) return;
+                const firstDate = getFirstDayOfJalaliMonth(viewYear, viewMonth);
+                const startWeekday = (firstDate.getDay() + 1) % 7; // Saturday = 0
+                const days = [];
+                for (let d = 0; d < 32; d++) {
+                    const dt = new Date(firstDate.getTime() + d * 86400000);
+                    const p = getPersianParts(dt);
+                    if (p.year !== viewYear || p.month !== viewMonth) break;
+                    days.push({ day: p.day, iso: `${p.year}/${String(p.month).padStart(2, '0')}/${String(p.day).padStart(2, '0')}` });
+                }
+
+                const curVal = dueInput?.value || '';
+                let gridHtml = '';
+                for (let i = 0; i < startWeekday; i++) gridHtml += '<span></span>';
+                for (const item of days) {
+                    const isSel = curVal === item.iso;
+                    gridHtml += `<button type="button" class="hn-btn hn-btn-sm ${isSel ? 'hn-btn-primary' : 'hn-btn-outline'}" data-pick="${item.iso}" style="padding:4px 0; font-size:0.8rem; justify-content:center;">${D.toPersianDigits(item.day)}</button>`;
+                }
+
+                duePickerEl.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <button type="button" id="dp-prev" class="hn-btn hn-btn-outline hn-btn-sm" style="padding:2px 8px;">‹</button>
+                        <strong style="font-size:0.86rem;">${PERSIAN_MONTHS[viewMonth - 1]} ${D.toPersianDigits(viewYear)}</strong>
+                        <button type="button" id="dp-next" class="hn-btn hn-btn-outline hn-btn-sm" style="padding:2px 8px;">›</button>
+                    </div>
+                    <div style="display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; text-align:center; font-size:0.74rem; color:var(--hn-text-muted); margin-bottom:6px;">
+                        <span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span>
+                    </div>
+                    <div style="display:grid; grid-template-columns:repeat(7, 1fr); gap:4px;">${gridHtml}</div>
+                    <div style="display:flex; justify-content:space-between; margin-top:10px;">
+                        <button type="button" id="dp-today" class="hn-btn hn-btn-outline hn-btn-sm">امروز</button>
+                        <button type="button" id="dp-close" class="hn-btn hn-btn-outline hn-btn-sm">بستن</button>
+                    </div>
+                `;
+
+                duePickerEl.querySelector('#dp-prev')?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    viewMonth -= 1;
+                    if (viewMonth < 1) { viewMonth = 12; viewYear -= 1; }
+                    renderDuePicker();
+                });
+                duePickerEl.querySelector('#dp-next')?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    viewMonth += 1;
+                    if (viewMonth > 12) { viewMonth = 1; viewYear += 1; }
+                    renderDuePicker();
+                });
+                duePickerEl.querySelector('#dp-today')?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const tp = getPersianParts(new Date());
+                    if (dueInput) dueInput.value = `${tp.year}/${String(tp.month).padStart(2, '0')}/${String(tp.day).padStart(2, '0')}`;
+                    syncDueClearBtn();
+                    duePickerEl.style.display = 'none';
+                });
+                duePickerEl.querySelector('#dp-close')?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    duePickerEl.style.display = 'none';
+                });
+                duePickerEl.querySelectorAll('[data-pick]').forEach((b) => {
+                    b.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (dueInput) dueInput.value = b.dataset.pick;
+                        syncDueClearBtn();
+                        duePickerEl.style.display = 'none';
+                    });
+                });
+            }
+
+            dueInput?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                renderDuePicker();
+                if (duePickerEl) duePickerEl.style.display = duePickerEl.style.display === 'none' ? 'block' : 'none';
+            });
+            dueClearBtn?.addEventListener('click', () => {
+                if (dueInput) dueInput.value = '';
+                syncDueClearBtn();
+            });
+            dueNextBtn?.addEventListener('click', () => {
+                const studentId = String(document.getElementById('pa-student')?.value || '');
+                const nextDate = nextSessionDates[studentId];
+                if (!nextDate) {
+                    D.showToast('جلسه آینده‌ای در برنامه این هنرجو یافت نشد.', 'error');
+                    return;
+                }
+                if (dueInput) dueInput.value = nextDate;
+                syncDueClearBtn();
+            });
+            document.addEventListener('click', (e) => {
+                if (duePickerEl && !duePickerEl.contains(e.target) && e.target !== dueInput) {
+                    duePickerEl.style.display = 'none';
+                }
+            });
 
             document.getElementById('pa-reset-btn')?.addEventListener('click', () => {
                 document.getElementById('pa-id').value = '';
                 document.getElementById('pa-title').value = '';
-                document.getElementById('pa-topic').value = '';
-                document.getElementById('pa-due').value = '';
+                if (dueInput) dueInput.value = '';
+                syncDueClearBtn();
                 document.getElementById('pa-instructions').value = '';
                 document.getElementById('pa-notes').value = '';
-                document.getElementById('pa-student').disabled = false;
+                const stSel = document.getElementById('pa-student');
+                stSel.disabled = false;
+                syncSearchableSelect(stSel);
                 document.getElementById('pa-form-title').textContent = 'ثبت تمرین جدید برای هنرجو';
             });
 
@@ -171,12 +463,13 @@
                 btn.addEventListener('click', () => {
                     const a = JSON.parse(btn.dataset.json);
                     document.getElementById('pa-id').value = a.Id;
-                    document.getElementById('pa-student').value = String(a.StudentId);
-                    document.getElementById('pa-student').disabled = true;
-                    document.getElementById('pa-inst').value = a.InstrumentId ? String(a.InstrumentId) : '';
+                    const stSel = document.getElementById('pa-student');
+                    stSel.value = String(a.StudentId);
+                    stSel.disabled = true;
+                    syncSearchableSelect(stSel);
                     document.getElementById('pa-title').value = a.Title;
-                    document.getElementById('pa-topic').value = a.LessonTopic || '';
-                    document.getElementById('pa-due').value = D.toEnglishDigits(a.DueDateJalali || '');
+                    if (dueInput) dueInput.value = D.toEnglishDigits(a.DueDateJalali || '');
+                    syncDueClearBtn();
                     document.getElementById('pa-instructions').value = a.Instructions;
                     document.getElementById('pa-notes').value = a.PracticeNotes || '';
                     document.getElementById('pa-form-title').textContent = `ویرایش «${a.Title}»`;
@@ -187,17 +480,16 @@
             document.getElementById('pa-form')?.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const idVal = Number(document.getElementById('pa-id').value || 0);
-                const instVal = Number(document.getElementById('pa-inst').value || 0);
                 const res = await D.postJson('/Teacher/Dashboard/SaveAssignment', {
                     id: idVal > 0 ? idVal : null,
                     studentId: Number(document.getElementById('pa-student').value),
-                    instrumentId: instVal > 0 ? instVal : null,
+                    instrumentId: null,
                     classSessionId: null,
                     title: document.getElementById('pa-title').value,
-                    lessonTopic: document.getElementById('pa-topic').value || null,
+                    lessonTopic: null,
                     instructions: document.getElementById('pa-instructions').value,
                     practiceNotes: document.getElementById('pa-notes').value || null,
-                    dueDateJalali: document.getElementById('pa-due').value || null
+                    dueDateJalali: dueInput?.value || null
                 });
                 D.showToast(res.message, res.success ? 'success' : 'error');
                 if (res.success) setTimeout(() => location.reload(), 550);
@@ -207,22 +499,22 @@
                 btn.addEventListener('click', () => {
                     const id = Number(btn.dataset.id);
                     D.openModal(`بررسی و بازخورد: ${btn.dataset.title}`, `
-                    <div class="hn-field">
-                        <label class="hn-label">وضعیت جدید تمرین</label>
-                        <select id="rev-status" class="hn-select">
-                            <option value="5">تکمیل و تأییدشده</option>
-                            <option value="4">نیازمند تمرین بیشتر</option>
-                            <option value="2">در حال تمرین</option>
-                        </select>
-                    </div>
-                    <div class="hn-field" style="margin-top:10px;">
-                        <label class="hn-label">بازخورد و نکات استاد</label>
-                        <textarea id="rev-feedback" class="hn-textarea" rows="3" placeholder="نظر و راهنمایی برای جلسه آینده..."></textarea>
-                    </div>
-                    <div style="margin-top:14px;">
-                        <button type="button" id="rev-submit" class="hn-btn hn-btn-primary">ثبت بازخورد</button>
-                    </div>
-                `);
+                                <div class="hn-field">
+                                    <label class="hn-label">وضعیت جدید تمرین</label>
+                                    <select id="rev-status" class="hn-select">
+                                        <option value="5">تکمیل و تأییدشده</option>
+                                        <option value="4">نیازمند تمرین بیشتر</option>
+                                        <option value="2">در حال تمرین</option>
+                                    </select>
+                                </div>
+                                <div class="hn-field" style="margin-top:10px;">
+                                    <label class="hn-label">بازخورد و نکات استاد</label>
+                                    <textarea id="rev-feedback" class="hn-textarea" rows="3" placeholder="نظر و راهنمایی برای جلسه آینده..."></textarea>
+                                </div>
+                                <div style="margin-top:14px;">
+                                    <button type="button" id="rev-submit" class="hn-btn hn-btn-primary">ثبت بازخورد</button>
+                                </div>
+                            `);
                     document.getElementById('rev-submit')?.addEventListener('click', async () => {
                         const res = await D.postJson('/Teacher/Dashboard/ReviewAssignment', {
                             assignmentId: id,

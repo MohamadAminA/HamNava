@@ -36,7 +36,8 @@ public class EmailAndDualAuthTests
 
     private static (HamNavaDbContext Db, FakeSmsSender Sms, FakeEmailSender Email, AuthService Auth, AcademyManagementService Management) CreateAuth(
         bool smsEnabled,
-        bool emailEnabled)
+        bool emailEnabled,
+        bool validateCode = true)
     {
         var options = new DbContextOptionsBuilder<HamNavaDbContext>()
             .UseInMemoryDatabase($"HamNavaAuthTest_{Guid.NewGuid():N}")
@@ -58,7 +59,7 @@ public class EmailAndDualAuthTests
             db,
             sms,
             email,
-            Options.Create(new OtpOptions { HmacSecret = "test-secret-key-1234567890" }),
+            Options.Create(new OtpOptions { HmacSecret = "test-secret-key-1234567890", ValidateCode = validateCode }),
             Options.Create(new SmsSettings { Enabled = smsEnabled }),
             Options.Create(new EmailSettings { Enabled = emailEnabled }));
         var management = new AcademyManagementService(db, jalali, scheduling, requests, nav);
@@ -366,5 +367,59 @@ public class EmailAndDualAuthTests
         Assert.Contains("4829", html);
         Assert.DoesNotContain("#F4E3D3", html);
         Assert.DoesNotContain("#FFFDF9", html);
+    }
+
+    [Fact]
+    public async Task ValidateCodeFalse_SkipsOtpEvenWhenSmsEnabled_AndStillEnforcesChannelFlags()
+    {
+        var (db, sms, email, auth, _) = CreateAuth(smsEnabled: true, emailEnabled: false, validateCode: false);
+        db.Users.Add(new User
+        {
+            PhoneNumber = "09127778899",
+            FirstName = "پویا",
+            LastName = "کریمی",
+            Role = UserRole.Student,
+            ReferralCode = "HNBYP001",
+            IsActive = true,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        });
+        await db.SaveChangesAsync();
+
+        // Disabled email channel is still rejected because SmsSettings.Enabled is true
+        var emailAttempt = await auth.RequestOtpAsync("user@example.com");
+        Assert.False(emailAttempt.Success);
+        Assert.Equal(OtpErrorKind.MethodDisabled, emailAttempt.ErrorKind);
+
+        // Existing phone user skips OTP step completely
+        var existingLogin = await auth.RequestOtpAsync("09127778899");
+        Assert.True(existingLogin.Success);
+        Assert.False(existingLogin.RequiresOtp);
+        Assert.False(existingLogin.NeedsRegistration);
+        Assert.NotNull(existingLogin.User);
+        Assert.Empty(sms.Sent);
+        Assert.Empty(email.Sent);
+
+        // New phone user skips OTP and proceeds directly to registration
+        var newPhone = await auth.RequestOtpAsync("09120009988");
+        Assert.True(newPhone.Success);
+        Assert.False(newPhone.RequiresOtp);
+        Assert.True(newPhone.NeedsRegistration);
+        Assert.Empty(sms.Sent);
+
+        // Register succeeds without secondary OTP token even if email is provided
+        var regToken = auth.CreateRegistrationToken(OtpChannel.Sms, "09120009988");
+        var regRes = await auth.RegisterStudentAsync(
+            new RegisterViewModel
+            {
+                PhoneNumber = "09120009988",
+                FirstName = "ندا",
+                LastName = "صادقی",
+                Email = "neda@example.com"
+            },
+            OtpChannel.Sms,
+            "09120009988",
+            secondaryVerificationToken: null);
+        Assert.True(regRes.Success, regRes.Message);
     }
 }

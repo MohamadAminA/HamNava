@@ -11,10 +11,12 @@ namespace HamNavaMusic.Areas.Admin.Controllers;
 [Authorize(Roles = nameof(UserRole.Admin))]
 public class FinanceController(
     IAcademyManagementService management,
-    IWalletService wallet) : BaseDashboardController
+    IWalletService wallet,
+    ITermPaymentService termPayments) : BaseDashboardController
 {
     private readonly IAcademyManagementService _management = management;
     private readonly IWalletService _wallet = wallet;
+    private readonly ITermPaymentService _termPayments = termPayments;
 
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -25,6 +27,8 @@ public class FinanceController(
         var enrollmentPayments = await _management.GetEnrollmentPaymentsAsync(null, null, ct);
         var studentBalances = await _management.GetStudentBalanceSummariesAsync(ct);
         var withdrawalRequests = await _wallet.GetAllWithdrawalRequestsAsync(null, null, ct);
+        var cardReceipts = await _termPayments.GetCardReceiptsForReviewerAsync(CurrentUserId, UserRole.Admin, ct);
+        var students = await _management.GetUsersByRoleAsync(UserRole.Student, ct);
 
         ViewBag.WithdrawalRequests = withdrawalRequests;
 
@@ -35,6 +39,8 @@ public class FinanceController(
             TeacherPayouts = payouts,
             EnrollmentPayments = enrollmentPayments,
             StudentBalances = studentBalances,
+            CardReceipts = cardReceipts,
+            Students = students,
             TeacherTotal =
                 txs.Where(t => t.TransactionType == FinancialTransactionType.TeacherShare).Sum(t => t.Amount),
             AcademyTotal =
@@ -73,6 +79,46 @@ public class FinanceController(
     public async Task<IActionResult> ProcessWithdrawal([FromBody] ProcessWithdrawalRequestDto req, CancellationToken ct)
     {
         var res = await _wallet.ProcessWithdrawalRequestAsync(CurrentUserId, req, ct);
+        return res.Success
+            ? Ok(new { success = true, message = res.Message })
+            : BadRequest(new { success = false, message = res.Message });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReviewCardReceipt([FromBody] ReviewCardReceiptRequestDto req, CancellationToken ct)
+    {
+        var res = await _termPayments.ReviewCardReceiptAsync(CurrentUserId, UserRole.Admin, req, ct);
+        return res.Success
+            ? Ok(new { success = true, message = res.Message, id = res.CreatedId })
+            : BadRequest(new { success = false, message = res.Message });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddStudentWalletCredit([FromBody] AddStudentWalletCreditRequestDto req, CancellationToken ct)
+    {
+        var res = await _termPayments.AddStudentWalletCreditAsync(CurrentUserId, UserRole.Admin, req, ct);
+        return res.Success
+            ? Ok(new { success = true, message = res.Message })
+            : BadRequest(new { success = false, message = res.Message });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddManualStudentPayment([FromBody] AddManualStudentPaymentRequestDto req, CancellationToken ct)
+    {
+        var res = await _termPayments.AddManualStudentPaymentAsync(CurrentUserId, UserRole.Admin, req, ct);
+        return res.Success
+            ? Ok(new { success = true, message = res.Message, id = res.CreatedId })
+            : BadRequest(new { success = false, message = res.Message });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AdjustStudentSessions([FromBody] AdjustStudentSessionsRequestDto req, CancellationToken ct)
+    {
+        var res = await _termPayments.AdjustStudentSessionsAsync(CurrentUserId, UserRole.Admin, req, ct);
         return res.Success
             ? Ok(new { success = true, message = res.Message })
             : BadRequest(new { success = false, message = res.Message });

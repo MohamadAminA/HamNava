@@ -8,9 +8,9 @@
     ViewData["ActiveMenu"] = "sms";
 
     var students = ViewBag.Students as List<TeacherSmsStudentOptionDto> ?? [];
-    var templates = ViewBag.Templates as List<SmsTemplateItemDto> ?? [];
     var history = ViewBag.History as List<SmsHistoryItemDto> ?? [];
     var settings = ViewBag.Settings as AcademySetting ?? new AcademySetting();
+    var todayJalali = ViewBag.TodayJalali as string ?? "";
 }
 
 <div class="hn-page-head">
@@ -27,7 +27,18 @@
     <section class="hn-card">
         <div class="hn-card-head">
             <h2 class="hn-card-title">ارسال پیامک جدید</h2>
-            <button type="button" id="sms-select-all" class="hn-btn hn-btn-outline hn-btn-sm">انتخاب همه</button>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <input type="text"
+                       id="sms-class-date"
+                       class="hn-input hn-ltr"
+                       placeholder="کلاس‌های تاریخ (@todayJalali)"
+                       title="انتخاب هنرجویان دارای کلاس در این تاریخ"
+                       data-jdp
+                       autocomplete="off"
+                       readonly
+                       style="width:170px; min-height:34px; padding:5px 10px; font-size:0.82rem; cursor:pointer;" />
+                <button type="button" id="sms-select-all" class="hn-btn hn-btn-outline hn-btn-sm">انتخاب همه</button>
+            </div>
         </div>
 
         @if (!settings.TeacherSmsEnabled)
@@ -42,17 +53,6 @@
         {
             <form id="sms-form">
                 <div class="hn-field">
-                    <label class="hn-label">انتخاب قالب آماده (اختیاری)</label>
-                    <select id="sms-template" class="hn-select">
-                        <option value="">— نوشتن پیام دلخواه —</option>
-                        @foreach (var t in templates)
-                        {
-                            <option value="@t.Id" data-body="@t.Body">@t.Title (@(t.Category ?? "عمومی"))</option>
-                        }
-                    </select>
-                </div>
-
-                <div class="hn-field" style="margin-top:12px;">
                     <label class="hn-label">انتخاب هنرجویان گیرنده (فقط هنرجویان مجاز شما)</label>
                     <div style="max-height:180px; overflow-y:auto; border:1px solid var(--hn-border); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:6px;">
                         @foreach (var s in students)
@@ -110,31 +110,88 @@
 </div>
 
 @section Scripts {
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@majidh1/jalalidatepicker/dist/jalalidatepicker.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/@@majidh1/jalalidatepicker/dist/jalalidatepicker.min.js"></script>
+<script>
+    jalaliDatepicker.startWatch({
+        persianDigits: false,
+        autoShow: true,
+        hideAfterChange: true
+    });
+</script>
 <script>
 (() => {
     const D = window.HamNavaDashboard;
 
-    document.getElementById('sms-template')?.addEventListener('change', (e) => {
-        const opt = e.target.selectedOptions[0];
-        if (opt?.dataset?.body) {
-            document.getElementById('sms-body').value = opt.dataset.body;
-        }
+    const selectAllBtn = document.getElementById('sms-select-all');
+    const classDateInput = document.getElementById('sms-class-date');
+    const getCheckboxes = () => Array.from(document.querySelectorAll('.sms-student-cb'));
+
+    const syncSelectAllButtonText = () => {
+        if (!selectAllBtn) return;
+        const boxes = getCheckboxes();
+        const allChecked = boxes.length > 0 && boxes.every(cb => cb.checked);
+        selectAllBtn.textContent = allChecked ? 'لغو انتخاب همه' : 'انتخاب همه';
+    };
+
+    let lastLoadedDate = '';
+    selectAllBtn?.addEventListener('click', () => {
+        const boxes = getCheckboxes();
+        const allChecked = boxes.length > 0 && boxes.every(cb => cb.checked);
+        const nextState = !allChecked;
+        boxes.forEach(cb => { cb.checked = nextState; });
+        if (classDateInput) classDateInput.value = '';
+        lastLoadedDate = '';
+        syncSelectAllButtonText();
     });
 
-    let allSelected = false;
-    document.getElementById('sms-select-all')?.addEventListener('click', () => {
-        allSelected = !allSelected;
-        document.querySelectorAll('.sms-student-cb').forEach(cb => { cb.checked = allSelected; });
+    getCheckboxes().forEach(cb => {
+        cb.addEventListener('change', syncSelectAllButtonText);
     });
+
+    const selectStudentsByDate = async () => {
+        const rawDate = (classDateInput?.value || '').trim();
+        if (!rawDate || rawDate === lastLoadedDate) return;
+        lastLoadedDate = rawDate;
+
+        try {
+            const res = await fetch(`/Teacher/Dashboard/StudentsWithClassOnDate?jalaliDate=${encodeURIComponent(rawDate)}`);
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data?.success) {
+                D.showToast(data?.message || 'خطا در دریافت لیست کلاس‌های این تاریخ.', 'error');
+                return;
+            }
+
+            const targetSet = new Set((data.studentIds || []).map(Number));
+            let matchedCount = 0;
+            getCheckboxes().forEach(cb => {
+                const match = targetSet.has(Number(cb.value));
+                cb.checked = match;
+                if (match) matchedCount++;
+            });
+
+            syncSelectAllButtonText();
+
+            if (matchedCount === 0) {
+                D.showToast(`هیچ هنرجویی در تاریخ ${data.jalaliDate || rawDate} کلاس ثبت‌شده ندارد.`, 'info');
+            } else {
+                D.showToast(`${D.toPersianDigits(matchedCount)} هنرجو برای تاریخ ${data.jalaliDate || rawDate} انتخاب شدند.`, 'success');
+            }
+        } catch {
+            D.showToast('خطا در ارتباط با سرور.', 'error');
+        }
+    };
+
+    classDateInput?.addEventListener('jdp:change', selectStudentsByDate);
+    classDateInput?.addEventListener('change', selectStudentsByDate);
 
     document.getElementById('sms-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const studentIds = Array.from(document.querySelectorAll('.sms-student-cb:checked')).map(cb => Number(cb.value));
-        const templateId = Number(document.getElementById('sms-template')?.value || 0);
+        const studentIds = getCheckboxes().filter(cb => cb.checked).map(cb => Number(cb.value));
         const res = await D.postJson('/Teacher/Dashboard/SendSms', {
             studentIds,
             messageBody: document.getElementById('sms-body').value,
-            templateId: templateId > 0 ? templateId : null
+            templateId: null
         });
         D.showToast(res.message, res.success ? 'success' : 'error');
         if (res.success) setTimeout(() => location.reload(), 650);

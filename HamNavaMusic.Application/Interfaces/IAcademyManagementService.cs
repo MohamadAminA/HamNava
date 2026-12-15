@@ -63,7 +63,11 @@ public record StudentOverviewDto(
     decimal TotalTuitionAmount = 0m,
     decimal TotalPaidAmount = 0m,
     decimal TotalRemainingBalance = 0m,
-    decimal TotalDiscountSaved = 0m);
+    decimal TotalDiscountSaved = 0m,
+    decimal WalletBalance = 0m,
+    List<StudentWalletTransactionDto>? WalletTransactions = null,
+    List<PracticeAssignmentItemDto>? UpcomingPracticeAssignments = null,
+    List<TermOrderReviewItemDto>? MyTermOrders = null);
 
 public record ReferrerOverviewDto(
     string ReferralCode,

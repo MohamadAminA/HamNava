@@ -1,11 +1,15 @@
 using System.Globalization;
 using HamNavaMusic.Application.Common;
+using HamNavaMusic.Application.Configuration;
 using HamNavaMusic.Application.Interfaces;
 using HamNavaMusic.Application.ViewModels;
 using HamNavaMusic.Controllers;
 using HamNavaMusic.Domain.Entities;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace HamNavaMusic.Areas.Student.Controllers;
 
@@ -21,7 +25,10 @@ public class DashboardController(
     IDiscountService discounts,
     IPracticeNotebookService practice,
     IRentalService rentals,
-    ICertificateService certificates) : BaseDashboardController
+    ICertificateService certificates,
+    ITermPaymentService termPayments,
+    IWebHostEnvironment env,
+    IOptions<ZarinpalSettings> zarinpalOptions) : BaseDashboardController
 {
     private readonly IAcademyManagementService _management = management;
     private readonly ISchedulingService _scheduling = scheduling;
@@ -33,6 +40,9 @@ public class DashboardController(
     private readonly IPracticeNotebookService _practice = practice;
     private readonly IRentalService _rentals = rentals;
     private readonly ICertificateService _certificates = certificates;
+    private readonly ITermPaymentService _termPayments = termPayments;
+    private readonly IWebHostEnvironment _env = env;
+    private readonly ZarinpalSettings _zarinpalSettings = zarinpalOptions.Value;
 
     public sealed record StudentQuoteRequestDto(
         int PlanId,
@@ -51,40 +61,128 @@ public class DashboardController(
     [HttpGet]
     public async Task<IActionResult> Enroll(int? teacherId = null, int? planId = null, int? paymentType = null, CancellationToken ct = default)
     {
-        var teachers = (await _management.GetUsersByRoleAsync(UserRole.Teacher, ct))
-            .Where(t => t.IsActive)
-            .ToList();
-        var instruments = await _management.GetInstrumentsAsync(ct);
-        var teacherInstruments = await _management.GetTeacherInstrumentIdsMapAsync(ct);
-        var enrollments = await _management.GetEnrollmentsAsync(null, ct);
-        var currentEnrollment = enrollments.FirstOrDefault(e => e.StudentId == CurrentUserId && e.IsActive);
-
-        var selectedTeacherId = teacherId ?? currentEnrollment?.TeacherId ?? teachers.FirstOrDefault()?.Id;
-        var initialPlans = await _pricing.GetActivePlansForTeacherAsync(selectedTeacherId, ct);
-
-        var allRules = await _availability.GetRulesAsync(null, ct);
-        var availableDaysMap = allRules
-            .Where(r => r.IsActive)
-            .GroupBy(r => r.TeacherId)
-            .ToDictionary(g => g.Key, g => g.Select(x => x.DayOfWeek).Distinct().ToList());
+        var context = await _termPayments.GetStudentEnrollContextAsync(CurrentUserId, planId, paymentType, ct);
+        if (!context.HasPriorInfo)
+        {
+            TempData["ErrorMessage"] = context.RedirectReasonMessage ?? "لطفاً ابتدا ساز و ساعت هفتگی کلاس خود را انتخاب کنید.";
+            return RedirectToAction(nameof(SelectTime));
+        }
 
         var vm = new StudentEnrollmentPageViewModel
         {
-            Teachers = teachers,
-            Instruments = instruments,
-            TeacherInstrumentIds = teacherInstruments,
-            TeacherAvailableDays = availableDaysMap,
-            InitialPlans = initialPlans,
-            SelectedTeacherId = selectedTeacherId,
-            SelectedInstrumentId = currentEnrollment?.InstrumentId,
-            SelectedPlanId = planId,
-            SelectedPaymentType = paymentType is 1 or 2 ? paymentType : null,
-            TodayJalali = _jalali.FormatJalaliDate(_jalali.TodayIran(), persianDigits: false),
-            CurrentEnrollment = currentEnrollment
+            SelectedTeacherId = context.TeacherId,
+            SelectedInstrumentId = context.InstrumentId,
+            SelectedPlanId = context.CurrentPlanId,
+            SelectedPaymentType = context.CurrentPaymentType.HasValue ? (int)context.CurrentPaymentType.Value : null,
+            TodayJalali = context.TodayJalali,
+            TermContext = context
         };
 
         ViewBag.BirthdayDiscount = await _discounts.EnsureStudentBirthdayDiscountAsync(CurrentUserId, ct);
         return View(vm);
+    }
+
+    public sealed record StudentTermQuoteInputDto(int PlanId, EnrollmentPaymentType PaymentType);
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CalculateTermQuote([FromBody] StudentTermQuoteInputDto req, CancellationToken ct = default)
+    {
+        var quote = await _termPayments.CalculateStudentTermQuoteAsync(CurrentUserId, req.PlanId, req.PaymentType, ct);
+        return quote.Success
+            ? Ok(quote)
+            : BadRequest(new { success = false, message = quote.ErrorMessage });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateTermOrder([FromBody] CreateTermOrderRequestDto req, CancellationToken ct = default)
+    {
+        var res = await _termPayments.CreateTermOrderAsync(CurrentUserId, req, ct);
+        return res.Success
+            ? Ok(new { success = true, message = res.Message, orderId = res.CreatedId, redirectUrl = Url.Action(nameof(Checkout), new { orderId = res.CreatedId }) })
+            : BadRequest(new { success = false, message = res.Message });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Checkout(int orderId, CancellationToken ct = default)
+    {
+        var dto = await _termPayments.GetTermOrderForCheckoutAsync(orderId, CurrentUserId, ct);
+        if (dto is null)
+        {
+            TempData["ErrorMessage"] = "سفارش پرداخت یافت نشد.";
+            return RedirectToAction(nameof(Enroll));
+        }
+        return View(dto);
+    }
+
+    public sealed record CheckoutOrderActionDto(int OrderId, bool UseWallet);
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PayWithWallet([FromBody] CheckoutOrderActionDto req, CancellationToken ct = default)
+    {
+        var res = await _termPayments.CompleteOrderWithWalletOnlyAsync(req.OrderId, CurrentUserId, ct);
+        return res.Success
+            ? Ok(new { success = true, message = res.Message, redirectUrl = Url.Action(nameof(Index)) })
+            : BadRequest(new { success = false, message = res.Message });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> StartZarinpalPayment([FromBody] CheckoutOrderActionDto req, CancellationToken ct = default)
+    {
+        var baseUrl = string.IsNullOrWhiteSpace(_zarinpalSettings.CallbackBaseUrl)
+            ? $"{Request.Scheme}://{Request.Host}"
+            : _zarinpalSettings.CallbackBaseUrl.TrimEnd('/');
+        var callbackUrl = $"{baseUrl}/Student/Dashboard/ZarinpalCallback?orderId={req.OrderId}";
+
+        var res = await _termPayments.InitiateZarinpalPaymentAsync(req.OrderId, CurrentUserId, req.UseWallet, callbackUrl, ct);
+        return res.Success
+            ? Ok(new { success = true, startPayUrl = res.StartPayUrl })
+            : BadRequest(new { success = false, message = res.ErrorMessage });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ZarinpalCallback(int orderId, string? Authority, string? Status, CancellationToken ct = default)
+    {
+        var res = await _termPayments.VerifyZarinpalCallbackAsync(
+            orderId,
+            CurrentUserId,
+            Authority ?? string.Empty,
+            Status ?? string.Empty,
+            ct);
+
+        TempData[res.Success ? "SuccessMessage" : "ErrorMessage"] = res.Message;
+        return res.Success
+            ? RedirectToAction(nameof(Index))
+            : RedirectToAction(nameof(Checkout), new { orderId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UploadCardReceipt(int orderId, bool useWallet, IFormFile? receiptFile, CancellationToken ct = default)
+    {
+        if (receiptFile is null)
+        {
+            return BadRequest(new { success = false, message = "لطفاً تصویر فیش واریزی را انتخاب کنید." });
+        }
+
+        var webRoot = _env.WebRootPath ?? Path.Combine(_env.ContentRootPath, "wwwroot");
+        await using var stream = receiptFile.OpenReadStream();
+        var res = await _termPayments.SubmitCardToCardReceiptAsync(
+            orderId,
+            CurrentUserId,
+            useWallet,
+            stream,
+            receiptFile.FileName,
+            receiptFile.Length,
+            webRoot,
+            ct);
+
+        return res.Success
+            ? Ok(new { success = true, message = res.Message, redirectUrl = Url.Action(nameof(Index)) })
+            : BadRequest(new { success = false, message = res.Message });
     }
 
     public sealed record StudentDiscountPreviewDto(string? Code, int PlanId, int InstrumentId, decimal OriginalAmount);

@@ -177,9 +177,130 @@ public class AcademyManagementService(
 
         var totalTuition =
             studentEnrollments.Sum(e => e.TotalAmount > 0 ? e.TotalAmount : e.SessionFee * e.TotalSessions);
-        var totalPaid = studentEnrollments.Sum(e => e.PaidAmount);
-        var totalRemaining = Math.Max(0m, totalTuition - totalPaid);
+        var standalonePaid = paymentHistory.Where(p => p.EnrollmentId == 0).Sum(p => p.Amount);
+        var totalPaid = studentEnrollments.Sum(e => e.PaidAmount) + standalonePaid;
+        var totalRemaining = Math.Max(0m, totalTuition - studentEnrollments.Sum(e => e.PaidAmount));
         var totalDiscount = studentEnrollments.Sum(e => e.DiscountAmount);
+
+        var walletBalance = await _db.Users
+            .AsNoTracking()
+            .Where(u => u.Id == studentId)
+            .Select(u => u.WalletBalance)
+            .FirstOrDefaultAsync(ct);
+
+        var walletTxEntities = await _db.StudentWalletTransactions
+            .AsNoTracking()
+            .Include(t => t.CreatedByUser)
+            .Where(t => t.StudentId == studentId)
+            .OrderByDescending(t => t.CreatedAt)
+            .Take(25)
+            .ToListAsync(ct);
+
+        var walletTransactions = walletTxEntities.Select(t => new StudentWalletTransactionDto(
+            t.Id,
+            t.TransactionType,
+            t.TransactionType switch
+            {
+                StudentWalletTransactionType.ManualCredit => "شارژ کیف پول",
+                StudentWalletTransactionType.TermPaymentDebit => "پرداخت شهریه ترم از کیف پول",
+                StudentWalletTransactionType.Adjustment => "تعدیل کیف پول",
+                _ => "تراکنش"
+            },
+            t.Amount,
+            t.BalanceAfter,
+            t.Description,
+            t.CreatedByUser?.FullName ?? "سیستم",
+            _jalali.FormatJalaliDateTime(t.CreatedAt))).ToList();
+
+        var today = _jalali.TodayIran();
+        var practiceEntities = await _db.PracticeAssignments
+            .AsNoTracking()
+            .Include(a => a.Teacher)
+            .Include(a => a.Student)
+            .Include(a => a.Instrument)
+            .Where(a => a.StudentId == studentId && a.Status != PracticeAssignmentStatus.Completed)
+            .OrderByDescending(a => a.CreatedAt)
+            .Take(10)
+            .ToListAsync(ct);
+
+        var upcomingPractices = practiceEntities.Select(a => new PracticeAssignmentItemDto(
+            a.Id,
+            a.TeacherId,
+            a.Teacher.FullName,
+            a.StudentId,
+            a.Student.FullName,
+            a.EnrollmentId,
+            a.InstrumentId,
+            a.Instrument?.Name,
+            a.ClassSessionId,
+            a.Title,
+            a.LessonTopic,
+            a.Instructions,
+            a.PracticeNotes,
+            a.DueDate.HasValue ? _jalali.FormatJalaliDate(a.DueDate.Value) : null,
+            a.DueDate.HasValue && a.DueDate.Value < today && a.Status != PracticeAssignmentStatus.Completed,
+            a.Status,
+            a.Status switch
+            {
+                PracticeAssignmentStatus.Pending => "در انتظار شروع",
+                PracticeAssignmentStatus.InProgress => "در حال تمرین",
+                PracticeAssignmentStatus.Submitted => "ارسال‌شده برای بررسی استاد",
+                PracticeAssignmentStatus.NeedsRevision => "نیازمند تمرین بیشتر",
+                PracticeAssignmentStatus.Completed => "تکمیل و تأییدشده",
+                _ => "نامشخص"
+            },
+            a.StudentProgressPercent,
+            a.StudentNotes,
+            a.StudentSubmittedAt.HasValue ? _jalali.FormatJalaliDateTime(a.StudentSubmittedAt.Value) : null,
+            a.TeacherFeedback,
+            a.TeacherReviewedAt.HasValue ? _jalali.FormatJalaliDateTime(a.TeacherReviewedAt.Value) : null,
+            _jalali.FormatJalaliDateTime(a.CreatedAt))).ToList();
+
+        var termOrders = await _db.TermPaymentOrders
+            .AsNoTracking()
+            .Include(o => o.Student)
+            .Include(o => o.Teacher)
+            .Include(o => o.Instrument)
+            .Include(o => o.ReviewerUser)
+            .Where(o => o.StudentId == studentId && o.Status != TermPaymentOrderStatus.AwaitingPaymentMethod)
+            .OrderByDescending(o => o.CreatedAt)
+            .Take(10)
+            .ToListAsync(ct);
+
+        var myTermOrders = termOrders.Select(o => new TermOrderReviewItemDto(
+            o.Id,
+            o.OrderNumber,
+            o.StudentId,
+            o.Student.FullName,
+            JalaliDateService.ToPersianDigits(o.Student.PhoneNumber),
+            o.TeacherId,
+            o.Teacher.FullName,
+            o.Instrument.Name,
+            o.PlanNameSnapshot,
+            o.DurationMinutes,
+            o.PaymentType,
+            o.PeriodMonths,
+            o.CalculatedSessions,
+            o.ApprovedSessions,
+            o.TotalAmount,
+            o.WalletUsedAmount,
+            o.PayableAmount,
+            o.Status,
+            o.Status switch
+            {
+                TermPaymentOrderStatus.PendingGateway => "در انتظار درگاه",
+                TermPaymentOrderStatus.PendingCardReview => "در انتظار بررسی فیش",
+                TermPaymentOrderStatus.Approved => "تأیید و فعال‌شده",
+                TermPaymentOrderStatus.Rejected => "فیش رد شده",
+                TermPaymentOrderStatus.Cancelled => "لغو شده",
+                _ => "در انتظار پرداخت"
+            },
+            o.ReceiptImagePath,
+            o.ReceiptUploadedAt.HasValue ? _jalali.FormatJalaliDateTime(o.ReceiptUploadedAt.Value) : null,
+            o.ReviewerUser?.FullName,
+            o.ReviewedAt.HasValue ? _jalali.FormatJalaliDateTime(o.ReviewedAt.Value) : null,
+            o.ReviewerNotes,
+            _jalali.FormatJalaliDateTime(o.CreatedAt))).ToList();
 
         return new StudentOverviewDto(
             bookingContext,
@@ -193,7 +314,11 @@ public class AcademyManagementService(
             totalTuition,
             totalPaid,
             totalRemaining,
-            totalDiscount);
+            totalDiscount,
+            walletBalance,
+            walletTransactions,
+            upcomingPractices,
+            myTermOrders);
     }
 
     public async Task<ReferrerOverviewDto> GetReferrerOverviewAsync(int referrerId, CancellationToken ct = default)
@@ -1062,9 +1187,9 @@ public class AcademyManagementService(
             .Include(p => p.Student)
             .Include(p => p.RecordedByUser)
             .Include(p => p.Enrollment)
-            .ThenInclude(e => e.Teacher)
+            .ThenInclude(e => e!.Teacher)
             .Include(p => p.Enrollment)
-            .ThenInclude(e => e.Instrument)
+            .ThenInclude(e => e!.Instrument)
             .AsQueryable();
 
         if (studentId.HasValue)
@@ -1081,11 +1206,11 @@ public class AcademyManagementService(
         return items.Select(p => new EnrollmentPaymentItemDto(
             p.Id,
             p.InvoiceNumber,
-            p.EnrollmentId,
+            p.EnrollmentId ?? 0,
             p.StudentId,
             p.Student.FullName,
-            p.Enrollment.Teacher.FullName,
-            p.Enrollment.Instrument.Name,
+            p.Enrollment?.Teacher?.FullName ?? "—",
+            p.Enrollment?.Instrument?.Name ?? "—",
             p.Amount,
             p.PaymentTypeSnapshot,
             p.PaymentTypeSnapshot == EnrollmentPaymentType.Upfront ? "پرداخت یکجا (تخفیف‌دار)" : "پرداخت عادی",

@@ -14,13 +14,15 @@ public class StudentsController(
     IPricingService pricing,
     ITeacherAvailabilityService availability,
     IJalaliDateService jalali,
-    ICertificateService certificates) : BaseDashboardController
+    ICertificateService certificates,
+    ITermPaymentService termPayments) : BaseDashboardController
 {
     private readonly IAcademyManagementService _management = management;
     private readonly IPricingService _pricing = pricing;
     private readonly ITeacherAvailabilityService _availability = availability;
     private readonly IJalaliDateService _jalali = jalali;
     private readonly ICertificateService _certificates = certificates;
+    private readonly ITermPaymentService _termPayments = termPayments;
 
     public sealed record AdminQuotePreviewRequestDto(
         int PlanId,
@@ -191,5 +193,35 @@ public class StudentsController(
         var res = await _certificates.IssueCertificateAsync(CurrentUserId, UserRole.Admin, enrollmentId, null, ct);
         TempData[res.Success ? "SuccessMessage" : "ErrorMessage"] = res.Message;
         return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AdjustStudentSessions([FromBody] AdjustStudentSessionsRequestDto req, CancellationToken ct)
+    {
+        var res = await _termPayments.AdjustStudentSessionsAsync(CurrentUserId, UserRole.Admin, req, ct);
+        return res.Success
+            ? Ok(new { success = true, message = res.Message })
+            : BadRequest(new { success = false, message = res.Message });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddStudentWalletCredit([FromBody] AddStudentWalletCreditRequestDto req, CancellationToken ct)
+    {
+        var res = await _termPayments.AddStudentWalletCreditAsync(CurrentUserId, UserRole.Admin, req, ct);
+        return res.Success
+            ? Ok(new { success = true, message = res.Message })
+            : BadRequest(new { success = false, message = res.Message });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddManualStudentPayment([FromBody] AddManualStudentPaymentRequestDto req, CancellationToken ct)
+    {
+        var res = await _termPayments.AddManualStudentPaymentAsync(CurrentUserId, UserRole.Admin, req, ct);
+        return res.Success
+            ? Ok(new { success = true, message = res.Message, id = res.CreatedId })
+            : BadRequest(new { success = false, message = res.Message });
     }
 }

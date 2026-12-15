@@ -428,4 +428,109 @@ public class RequestsAndJalaliTests
         attList = await attendance.GetAttendanceSessionsAsync(teacher1.Id, UserRole.Teacher, "all", false, null, student1.Id, null);
         Assert.DoesNotContain(attList, a => a.SessionId == teacherMakeupId);
     }
+
+    [Fact]
+    public async Task StudentBookingContext_UpcomingSessions_OnlyIncludesNextTwoWeeks()
+    {
+        var (db, jalali, _, _, scheduling, _, _) = TestFixtureFactory.CreateContext();
+        var (_, teacher1, _, _, student1, _, inst1, enroll1) = await TestFixtureFactory.SeedActorsAsync(db);
+
+        var today = jalali.TodayIran();
+        var withinTwoWeeks = today.AddDays(10);
+        var onDay14 = today.AddDays(14);
+        var beyondTwoWeeks = today.AddDays(15);
+        var farSession = today.AddDays(22);
+
+        db.ClassSessions.AddRange(
+            new ClassSession
+            {
+                EnrollmentId = enroll1.Id,
+                TeacherId = teacher1.Id,
+                StudentId = student1.Id,
+                InstrumentId = inst1.Id,
+                SessionDate = withinTwoWeeks,
+                StartTime = new TimeOnly(10, 0),
+                EndTime = new TimeOnly(10, 20),
+                DurationMinutes = 20,
+                SessionType = SessionType.Regular,
+                BookingStatus = SessionBookingStatus.Booked,
+                AttendanceStatus = AttendanceStatus.Pending,
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow
+            },
+            new ClassSession
+            {
+                EnrollmentId = enroll1.Id,
+                TeacherId = teacher1.Id,
+                StudentId = student1.Id,
+                InstrumentId = inst1.Id,
+                SessionDate = onDay14,
+                StartTime = new TimeOnly(11, 0),
+                EndTime = new TimeOnly(11, 20),
+                DurationMinutes = 20,
+                SessionType = SessionType.Regular,
+                BookingStatus = SessionBookingStatus.Booked,
+                AttendanceStatus = AttendanceStatus.Pending,
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow
+            },
+            new ClassSession
+            {
+                EnrollmentId = enroll1.Id,
+                TeacherId = teacher1.Id,
+                StudentId = student1.Id,
+                InstrumentId = inst1.Id,
+                SessionDate = beyondTwoWeeks,
+                StartTime = new TimeOnly(12, 0),
+                EndTime = new TimeOnly(12, 20),
+                DurationMinutes = 20,
+                SessionType = SessionType.Regular,
+                BookingStatus = SessionBookingStatus.Booked,
+                AttendanceStatus = AttendanceStatus.Pending,
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow
+            },
+            new ClassSession
+            {
+                EnrollmentId = enroll1.Id,
+                TeacherId = teacher1.Id,
+                StudentId = student1.Id,
+                InstrumentId = inst1.Id,
+                SessionDate = farSession,
+                StartTime = new TimeOnly(13, 0),
+                EndTime = new TimeOnly(13, 20),
+                DurationMinutes = 20,
+                SessionType = SessionType.Regular,
+                BookingStatus = SessionBookingStatus.Booked,
+                AttendanceStatus = AttendanceStatus.Pending,
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow
+            });
+
+        // Also add a recurring weekly schedule and verify projected occurrences stop at today + 14
+        db.StudentWeeklySchedules.Add(new StudentWeeklySchedule
+        {
+            EnrollmentId = enroll1.Id,
+            TeacherId = teacher1.Id,
+            StudentId = student1.Id,
+            InstrumentId = inst1.Id,
+            DayOfWeek = today.AddDays(3).DayOfWeek,
+            StartTime = new TimeOnly(16, 0),
+            EndTime = new TimeOnly(16, 20),
+            DurationMinutes = 20,
+            StartDate = today,
+            IsActive = true,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        });
+
+        await db.SaveChangesAsync();
+
+        var ctx = await scheduling.GetStudentBookingContextAsync(student1.Id);
+        Assert.NotEmpty(ctx.UpcomingSessions);
+        Assert.All(ctx.UpcomingSessions, s => Assert.InRange(s.SessionDate, today, onDay14));
+        Assert.Contains(ctx.UpcomingSessions, s => s.SessionDate == withinTwoWeeks);
+        Assert.Contains(ctx.UpcomingSessions, s => s.SessionDate == onDay14);
+        Assert.DoesNotContain(ctx.UpcomingSessions, s => s.SessionDate == beyondTwoWeeks || s.SessionDate == farSession);
+    }
 }
