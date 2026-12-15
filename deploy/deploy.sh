@@ -4,6 +4,8 @@ set -Eeuo pipefail
 DEPLOY_DIR="${DEPLOY_DIR:-/opt/hamnavamusic}"
 COMPOSE_FILE="$DEPLOY_DIR/docker-compose.prod.yml"
 ENV_FILE="$DEPLOY_DIR/.env"
+APPSETTINGS_FILE="$DEPLOY_DIR/appsettings.Production.json"
+FFMPEG_BIN="$DEPLOY_DIR/tools/ffmpeg"
 IMAGE_ARCHIVE="${1:-$DEPLOY_DIR/incoming/hamnavamusic-image.tar.gz}"
 APP_PORT="${APP_PORT:-5001}"
 CONTAINER_NAME="hamnava-app"
@@ -12,6 +14,16 @@ LAST_HEALTHY_FILE="$DEPLOY_DIR/.last_healthy_image"
 
 if [ ! -f "$ENV_FILE" ]; then
   echo "ERROR: Missing secrets file $ENV_FILE"
+  exit 1
+fi
+
+if [ ! -f "$APPSETTINGS_FILE" ]; then
+  echo "ERROR: Missing production appsettings file $APPSETTINGS_FILE"
+  exit 1
+fi
+
+if [ ! -x "$FFMPEG_BIN" ]; then
+  echo "ERROR: Missing executable ffmpeg binary $FFMPEG_BIN"
   exit 1
 fi
 

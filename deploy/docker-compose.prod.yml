@@ -53,12 +53,12 @@ services:
       Seq__ApiKey: "${SEQ_INGESTION_API_KEY}"
       DataProtection__KeysPath: "/app/keys"
       Database__AutoMigrate: "true"
-      SmsSettings__Enabled: "${SMS_SETTINGS_ENABLED:-true}"
-      SmsSettings__ProviderName: "${SMS_PROVIDER_NAME:-Kavenegar}"
     volumes:
       - hamnava_uploads:/app/wwwroot/uploads
       - hamnava_keys:/app/keys
       - hamnava_appdata:/app/App_Data
+      - ./appsettings.Production.json:/app/appsettings.Production.json:ro
+      - ./tools/ffmpeg:/usr/local/bin/ffmpeg:ro
     networks:
       - hamnava_net
     healthcheck:
